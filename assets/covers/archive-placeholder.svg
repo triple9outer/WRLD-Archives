@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" role="img" aria-label="WRLD Archives artwork">
+  <defs>
+    <radialGradient id="glow" cx="25%" cy="18%" r="95%">
+      <stop offset="0" stop-color="#754c9c"/>
+      <stop offset=".48" stop-color="#241932"/>
+      <stop offset="1" stop-color="#08070c"/>
+    </radialGradient>
+    <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#f1d4ff" stop-opacity=".78"/>
+      <stop offset="1" stop-color="#a286d2" stop-opacity=".12"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="640" fill="url(#glow)"/>
+  <circle cx="320" cy="290" r="206" fill="none" stroke="url(#ring)" stroke-width="2" opacity=".68"/>
+  <ellipse cx="320" cy="290" rx="255" ry="81" fill="none" stroke="url(#ring)" stroke-width="3" opacity=".6" transform="rotate(-24 320 290)"/>
+  <circle cx="320" cy="290" r="154" fill="#09080d" fill-opacity=".72" stroke="#f2e7ff" stroke-opacity=".28"/>
+  <text x="320" y="312" fill="#f7efff" font-family="Arial, sans-serif" font-size="98" font-weight="700" letter-spacing="-8" text-anchor="middle">999</text>
+  <text x="320" y="548" fill="#d9c8ed" font-family="Arial, sans-serif" font-size="19" font-weight="700" letter-spacing="7" text-anchor="middle">WRLD ARCHIVES</text>
+</svg>

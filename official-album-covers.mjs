@@ -1,5 +1,5 @@
 const covers = {
-  fallback: 'assets/covers/official-legends-never-die.jpg',
+  fallback: 'assets/covers/archive-placeholder.svg',
   tracks: {
     'hide': 'assets/covers/official-hide.jpg',
     'lean wit me': 'assets/covers/official-lean-wit-me.jpg'

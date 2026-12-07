@@ -1,0 +1,74 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { artworkImageUrl, resolveAlbumArtwork, resolveJuicewrldTrackEntry, resolveTrackArtwork } from './artwork.mjs';
+import coverIndex from './cover-index.mjs';
+import officialAlbumCovers from './official-album-covers.mjs';
+import appleArtwork from './itunes-artwork-index.mjs';
+import juicewrldArtwork from './juicewrldio-artwork-index.mjs';
+
+const dependencies = { coverIndex, officialAlbumCovers, appleArtwork, juicewrldArtwork };
+
+test('released songs use official store artwork matched to their album', () => {
+  const artwork = resolveTrackArtwork({
+    title: 'The Light',
+    album: 'The Party Never Ends',
+    status: 'released',
+  }, dependencies);
+  assert.match(artwork, /^https:\/\/is\d-ssl\.mzstatic\.com\//);
+});
+
+test('released single artwork is selected when there is no album hint', () => {
+  const artwork = resolveTrackArtwork({ title: 'Face 2 Face', status: 'released' }, dependencies);
+  assert.match(artwork, /^https:\/\/is\d-ssl\.mzstatic\.com\//);
+});
+
+test('an exact released title can use a unique source entry classified as misc', () => {
+  const track = { title: "5 A.M. Outro (I'm Cool)", status: 'released' };
+  const entry = resolveJuicewrldTrackEntry(track, dependencies);
+  assert.equal(entry?.id, '5-a-m-outro-aff');
+  assert.equal(resolveTrackArtwork(track, dependencies), entry?.cover);
+});
+
+test('unreleased versions do not inherit released Apple artwork by title', () => {
+  const artwork = resolveTrackArtwork({ title: 'Lucid Dreams', version: 'Demo', status: 'unreleased' }, dependencies);
+  assert.equal(artwork, coverIndex.trackKeys['lucid dreams|demo'] || coverIndex.names['lucid dreams'] || '');
+});
+
+test('unreleased version matches use the matching JuiceWRLD.io cover', () => {
+  const v1 = resolveJuicewrldTrackEntry({ title: '27 Club', version: 'v1', status: 'unreleased', era: 'GBGR' }, dependencies);
+  const v2 = resolveJuicewrldTrackEntry({ title: '27 Club', version: 'v2', status: 'unreleased', era: 'POST' }, dependencies);
+  assert.equal(v1?.id, '27-club-gbgr');
+  assert.equal(v2?.id, '27-club-post');
+  assert.notEqual(v1?.cover, v2?.cover);
+});
+
+test('unreleased title without enough version detail avoids a wrong exact cover', () => {
+  assert.equal(resolveJuicewrldTrackEntry({ title: '27 Club', status: 'unreleased' }, dependencies), null);
+});
+
+test('community artwork retains the artist credit and source page', () => {
+  const entry = resolveJuicewrldTrackEntry({ title: '2 Seat', version: 'v1.1', status: 'unreleased', era: 'OUT' }, dependencies);
+  assert.equal(entry?.id, '2-seat-out');
+  assert.equal(entry?.coverCredit, 'Cover by Raiden');
+  assert.equal(entry?.url, 'https://juicewrld.io/song/2-seat-out');
+});
+
+test('unknown unreleased titles can use an era cover', () => {
+  const artwork = resolveTrackArtwork({ title: 'No Exact Catalog Match', status: 'unreleased', era: 'AFF' }, {
+    coverIndex: {},
+    officialAlbumCovers: { albums: {}, tracks: {}, fallback: 'assets/covers/archive-placeholder.svg' },
+    appleArtwork: { albums: [], tracks: {} },
+    juicewrldArtwork,
+  });
+  assert.match(artwork, /^https:\/\/juicewrld\.io\/art\//);
+});
+
+test('official album variants resolve to their own available artwork', () => {
+  assert.ok(resolveAlbumArtwork('The Party Never Ends 2.0', dependencies));
+  assert.ok(resolveAlbumArtwork('Goodbye & Good Riddance (5 Year Anniversary Edition)', dependencies));
+});
+
+test('cover URLs keep Apple hosts absolute and resolve bundled paths relative to the app', () => {
+  assert.equal(artworkImageUrl('https://is1-ssl.mzstatic.com/art.jpg'), 'https://is1-ssl.mzstatic.com/art.jpg');
+  assert.equal(artworkImageUrl('assets/covers/official-legends-never-die.jpg', 'https://example.test/WRLD-Archives/'), 'https://example.test/WRLD-Archives/assets/covers/official-legends-never-die.jpg');
+});

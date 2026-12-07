@@ -18,6 +18,7 @@ const authConfig = readFileSync(join(root, 'auth-config.js'), 'utf8');
 const discordWorkflow = readFileSync(join(root, '.github', 'workflows', 'discord-update-notice.yml'), 'utf8');
 const manifest = JSON.parse(readFileSync(join(root, 'manifest.webmanifest'), 'utf8'));
 const { default: coverIndex } = await import('../cover-index.mjs');
+const { default: juicewrldArtwork } = await import('../juicewrldio-artwork-index.mjs');
 
 assert.match(html, /<script type="module">[\s\S]*?import \{ filterCatalogTracks, mergeApiAlbums, mergeApiCatalog \} from '\.\/catalog\.mjs';/);
 assert.match(html, /src="\.\/auth-config\.js"/, 'the static app must load its public auth config');
@@ -37,10 +38,21 @@ assert.match(discordWorkflow, /allowed_mentions: \{parse: \[\]\}/, 'Discord noti
 assert.doesNotMatch(discordWorkflow, /https:\/\/discord\.com\/api\/webhooks\/\d+\//, 'Discord webhook credentials must never be hard-coded');
 assert.match(worker, /'\.\/catalog\.mjs'/, 'service worker must cache the catalog module');
 assert.match(worker, /'\.\/cover-index\.mjs'/, 'service worker must cache the bundled cover map');
+assert.match(worker, /'\.\/juicewrldio-artwork-index\.mjs'/, 'service worker must cache the unreleased artwork catalog');
+assert.match(worker, /'\.\/itunes-artwork-index\.mjs'/, 'service worker must cache the released artwork catalog');
 assert.match(worker, /'\.\/library-tools\.mjs'/, 'service worker must cache the local library tools module');
 assert.match(worker, /wrld-archives-shell-v[0-9]+/, 'service worker cache must use a versioned shell key');
 assert.match(worker, /'\.\/auth-config\.js'/, 'service worker must cache the public auth configuration file');
 assert.match(worker, /'\.\/account-auth\.mjs'/, 'service worker must cache the account sign-in module');
+assert.match(html, /name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/, 'mobile safe areas must be enabled');
+assert.match(html, /rel="apple-touch-icon"[^>]*href="apple-touch-icon.png"/, 'iOS home-screen icon must be declared');
+assert.match(html, /playsinline webkit-playsinline/, 'audio playback must stay in the app viewport on mobile browsers');
+assert.match(html, /--wrld-side-width:0px/, 'mobile player must not reserve a desktop sidebar gutter');
+assert.match(html, /position:fixed!important;left:calc\(8px \+ env\(safe-area-inset-left,0px\)\)!important/, 'mobile player must stay visible above the safe area');
+assert.match(html, /playerDockHeader\{grid-template-columns:minmax\(0,1fr\) auto auto auto\}/, 'all four player actions must fit on a single row');
+assert.ok(manifest.icons?.some(icon => icon.sizes === '192x192' && icon.type === 'image/png'), 'Android install icon must be 192 pixels');
+assert.ok(manifest.icons?.some(icon => icon.sizes === '512x512' && icon.type === 'image/png'), 'Android install icon must be 512 pixels');
+assert.match(worker, /'\.\/apple-touch-icon\.png'/, 'service worker must include the Apple home-screen icon');
 assert.match(html, /id="deviceFilesPicker"[^>]*multiple hidden/, 'iOS must have a multi-file device picker');
 assert.match(html, /id="audioFilesPicker" accept="audio\/\*[^"]*" multiple hidden/, 'phone users must have a dedicated multi-audio picker');
 assert.match(html, /id="deviceFolderPicker"[^>]*multiple webkitdirectory directory hidden/, 'folder selection must use the browser directory upload input when supported');
@@ -55,20 +67,12 @@ assert.match(html, /id="tierShare"/, 'the tier list must be shareable without an
 assert.match(html, /id="eraFilter"/, 'the catalog must expose the recording-era filter');
 assert.ok(worker.includes('/api\\/(lyrics|cloud-audio|music-video|catalog)'), 'service worker must never cache API responses');
 assert.match(html, /import coverIndex from '\.\/cover-index\.mjs'/, 'app must import the bundled cover map');
+assert.match(html, /import juicewrldArtwork from '\.\/juicewrldio-artwork-index\.mjs'/, 'app must import community artwork for unreleased songs');
+assert.match(html, /Artwork and cover credits:[\s\S]*JuiceWRLD\.io/, 'the app must credit its artwork source');
 assert.match(html, /staticCoverPathForTrack\(track\)\|\|staticCoverPathForAlbum/, 'covers must have a public bundled fallback');
 assert.equal(manifest.name, 'WRLD Archives');
 assert.equal(manifest.start_url, './');
 assert.ok(manifest.icons?.length, 'manifest must declare an icon');
-assert.match(html, /name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/, 'mobile safe areas must be enabled');
-assert.match(html, /rel="apple-touch-icon"[^>]*href="apple-touch-icon.png"/, 'iOS home-screen icon must be declared');
-assert.match(html, /playsinline webkit-playsinline/, 'audio playback must stay in the app viewport on mobile browsers');
-assert.match(html, /--wrld-side-width:0px/, 'mobile player must not reserve a desktop sidebar gutter');
-assert.match(html, /position:fixed!important;left:calc\(8px \+ env\(safe-area-inset-left,0px\)\)!important/, 'mobile player must stay visible above the safe area');
-assert.match(html, /playerDockHeader\{grid-template-columns:minmax\(0,1fr\) auto auto auto\}/, 'all four player actions must fit on a single row');
-assert.ok(manifest.icons?.some(icon => icon.sizes === '192x192' && icon.type === 'image/png'), 'Android install icon must be 192 pixels');
-assert.ok(manifest.icons?.some(icon => icon.sizes === '512x512' && icon.type === 'image/png'), 'Android install icon must be 512 pixels');
-assert.match(worker, /'\.\/apple-touch-icon\.png'/, 'service worker must include the Apple home-screen icon');
-
 assert.ok(catalog.includes('export function mergeApiCatalog'));
 assert.match(catalogApi, /songs\/?\?all=true&versions=true/);
 assert.match(catalogApi, /function metadataOnly\(/, 'the public catalog API must return metadata only');
@@ -103,6 +107,8 @@ const bundledCovers = readdirSync(join(root, 'assets', 'covers')).filter(name =>
 assert.ok(bundledCovers.length > 0, 'the repository must include public cover images');
 const indexedCoverPaths = [...new Set(Object.values(coverIndex).flatMap(mapping => Object.values(mapping)))];
 assert.ok(indexedCoverPaths.length > 0, 'the cover map must include track or album mappings');
+assert.ok(juicewrldArtwork.tracks.length >= 1000, 'the unreleased artwork index must cover the public archive catalog');
+assert.ok(juicewrldArtwork.tracks.every(track => /^https:\/\/juicewrld\.io\/(?:art|media)\//.test(track.cover)), 'every unreleased archive entry must have a hosted song or era cover');
 for (const path of indexedCoverPaths) {
   assert.match(path, /^assets\/covers\/[a-f0-9]+\.jpg$/, `unexpected bundled cover path: ${path}`);
   assert.ok(statSync(join(root, path)).size > 0, `bundled cover image is empty: ${path}`);

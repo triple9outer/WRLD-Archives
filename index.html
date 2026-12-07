@@ -601,16 +601,213 @@
     .projects { gap: 7px; }
   }
 </style>
+<style id="spotify-inspired-home">
+  /* A familiar streaming-library layout, with WRLD Archives branding and controls. */
+  :root { --wrld-side-width: 250px; --spotify-green: #1ed760; }
+  body { background-color: var(--app-canvas,#121212) !important; background-image: linear-gradient(rgba(8,8,8,var(--app-dim,.82)),rgba(8,8,8,var(--app-dim,.82))),var(--app-user-image,linear-gradient(180deg,#202020,#121212 360px,#121212)) !important; color: #f7f7f7; }
+  .sidebar { gap: 0; padding: 12px 8px 14px; background: #000 !important; border: 0 !important; box-shadow: none !important; }
+  .sideBrand { min-height: 54px; margin: 0 4px 12px; padding: 4px 6px 13px; border-bottom: 1px solid #252525; }
+  .sideMark { width: 38px; height: 38px; border: 0; border-radius: 50%; background: var(--app-accent,#1ed760); color: #071108; box-shadow: none; }
+  .sideBrand span { color: #a7a7a7; }
+  .sideLabel { margin: 10px 10px 5px; color: #a7a7a7; font-size: 10px; letter-spacing: .04em; text-transform: uppercase; }
+  .sideNav { gap: 2px; margin: 0; padding: 4px; }
+  .sideNav[aria-label="Browse"], .sideNav[aria-label="Your library"] { border-radius: 9px; background: #121212; }
+  .sideNav[aria-label="Browse"] { margin-bottom: 8px; }
+  .sideNav[aria-label="Your library"] { min-height: 0; }
+  .sideNav[aria-label="Tools"] { margin-top: 8px; padding-top: 8px; border-top: 1px solid #252525; }
+  .sideLink { min-height: 40px; padding: 0 10px; border: 0; border-radius: 6px; color: #b3b3b3; font-size: 13px; font-weight: 600; }
+  .sideLink:hover, .sideLink[aria-pressed="true"] { transform: none; border: 0; background: #242424; color: #fff; }
+  .sideLink.active { border: 0; background: #242424; box-shadow: inset 3px 0 var(--app-accent,#1ed760); color: #fff; }
+  .sideIcon { width: 23px; color: #b3b3b3; }
+  .sideBottom { margin: auto 4px 0; border: 1px solid #2b2b2b; border-radius: 8px; background: #121212; box-shadow: none; }
+
+  main { min-height: 100vh; padding: 10px clamp(14px,2vw,28px) 150px !important; background: linear-gradient(180deg,rgba(40,40,40,.9),rgba(24,24,24,.97) 250px,rgba(18,18,18,.985) 500px); }
+  .top { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; min-height: 56px; margin: -10px 0 14px !important; padding: 8px 4px !important; border: 0 !important; border-radius: 0 !important; background: rgba(28,28,28,.78) !important; box-shadow: none !important; backdrop-filter: blur(18px); }
+  .top:after, .top .sub, .top .badge { display: none !important; }
+  .top h1 { margin: 0; font-size: 20px !important; letter-spacing: -.02em !important; background: none !important; color: #fff !important; -webkit-text-fill-color: #fff !important; }
+  .catalogHome { margin: 0 0 22px; }
+  .quickSearch { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 10px; padding: 0; border: 0; background: transparent; box-shadow: none; backdrop-filter: none; }
+  .quickSearch>input { min-height: 46px; padding: 0 17px; border: 0 !important; border-radius: 999px !important; background: #242424 !important; color: #fff; font-size: 14px; }
+  .quickSearch>input:focus { outline: 2px solid var(--app-accent,#1ed760) !important; }
+  .moreFilters summary { min-height: 42px; padding: 0 15px; border: 1px solid #363636; border-radius: 999px; background: #242424; color: #eee; box-shadow: none; backdrop-filter: none; }
+  .moreFilters[open] .controls { border: 1px solid #333; border-radius: 12px; background: #242424; box-shadow: 0 14px 40px #0009; }
+  .catalogTabs { gap: 8px; margin-top: 12px; border: 0; }
+  .catalogTab { min-height: 34px; padding: 7px 15px; border: 0; border-radius: 999px; background: #242424; color: #eee; font-size: 12px; }
+  .catalogTab.active { background: var(--app-accent,#1ed760); color: #071108; box-shadow: none; }
+  .catalogTab:hover { background: #333; color: #fff; }
+  .localImportCard, .archiveStats { display: none !important; }
+
+  .homeHub { gap: 20px; margin: 0 0 30px; }
+  .homeWelcome { min-height: 58px; align-items: center; padding: 2px 0 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+  .homeWelcome:after, .homeWelcomeCopy>.homeEyebrow, .homeWelcomeCopy>p { display: none; }
+  .homeWelcome h2 { margin: 0; color: #fff; font: 750 clamp(25px,3vw,34px)/1.12 'DM Sans',system-ui,sans-serif; letter-spacing: -.04em; }
+  .homeWelcomeActions { gap: 8px; }
+  .homeWelcomeActions button { min-height: 36px; padding: 8px 15px; border-radius: 999px; font-size: 12px; }
+  .homeWelcomeActions button:first-child { background: var(--app-accent,#1ed760) !important; color: #071108 !important; }
+  .homeWelcomeActions button.secondary { background: #242424 !important; color: #f2f2f2 !important; }
+  .homeFeatureGrid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+  .homeMiniGrid { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; }
+  .homeCard { border: 0; border-radius: 8px; background: #181818; box-shadow: none; backdrop-filter: none; transition: background .18s ease; }
+  .homeCard:hover { background: #222; }
+  .homeCardHead { margin-bottom: 12px; }
+  .homeCard h3 { color: #fff; font-size: 15px; }
+  .homeEyebrow, .homeCard time, .homePill { color: #a7a7a7; }
+  .homeTrackRow { border-radius: 6px; }
+  .homeTrackRow:hover { background: #2a2a2a; }
+  .homeTrackMain { color: #fff; }
+  .homeCover { border-radius: 4px; }
+  .homeTrackCopy b { font-weight: 600; }
+  .homeSimpleRow { border: 0; border-radius: 6px; background: #222; }
+  .homeSimpleRow:hover { background: #2b2b2b; }
+  .homeDiscordCard { background: #181818; }
+  .homeSwitch input { accent-color: var(--app-accent,#1ed760); }
+
+  .archiveSectionHeading { margin: 24px 0 12px; }
+  .archiveSectionHeading h2 { color: #fff; font: 700 21px/1.2 'DM Sans',system-ui,sans-serif; letter-spacing: -.02em; }
+  .archiveSectionMeta { color: #a7a7a7; }
+  .projects { display: flex; gap: 14px; overflow-x: auto; overflow-y: hidden; padding: 4px 2px 14px; scroll-snap-type: x proximity; scrollbar-width: thin; }
+  .projects>.project { flex: 0 0 clamp(150px,16vw,190px); display: grid; grid-template-columns: minmax(0,1fr); gap: 9px; min-height: 0; padding: 11px; border: 1px solid transparent; border-radius: 8px; background: transparent; box-shadow: none; scroll-snap-align: start; }
+  .projects>.project:hover, .projects>.project.active { transform: none; border-color: transparent; background: #242424; box-shadow: none; }
+  .projectCover { width: 100% !important; height: auto !important; aspect-ratio: 1; border-radius: 5px !important; box-shadow: 0 8px 24px #0007; }
+  .projectCopy b { color: #fff; font-size: 13px; line-height: 1.35; }
+  .projectCopy>span { color: #a7a7a7; font-size: 11px; }
+  .libraryTabs { gap: 7px; margin: 10px 0 18px; border: 0; }
+  .libraryTabs button { border: 0; border-radius: 999px; background: #242424; color: #ddd; }
+  .libraryTabs button.active { background: var(--app-accent,#1ed760); color: #071108; }
+
+  .list { overflow: hidden; border: 0; border-radius: 8px; background: transparent; box-shadow: none; }
+  .row,.row:nth-child(even) { grid-template-columns: minmax(0,1.6fr) minmax(110px,.55fr) minmax(180px,.8fr); align-items: center; gap: 12px; padding: 8px 12px; border: 0; border-bottom: 1px solid #ffffff0b; border-radius: 4px; background: transparent; }
+  .row:hover,.row:focus-within { background: #2a2a2a; }
+  .row .title { color: #fff; font-size: 13px; font-weight: 600; }
+  .row .meta,.row .trackCopy .meta { color: #a7a7a7; }
+  .row .coverTile { width: 48px; height: 48px; flex-basis: 48px; border-radius: 4px; box-shadow: none; }
+  .row>div:last-child { min-width: 0; flex-wrap: nowrap; overflow-x: auto; opacity: 0; scrollbar-width: none; transition: opacity .14s ease; }
+  .row:hover>div:last-child,.row:focus-within>div:last-child { opacity: 1; }
+  .row>div:last-child::-webkit-scrollbar { display: none; }
+  .row>div:last-child>* { flex: 0 0 auto; }
+  .row .sourceLink,.row .audioBtn,.row button.secondary { border-radius: 999px; }
+  .row .trackDetailsButton { color: var(--app-accent,#1ed760) !important; }
+
+  .player { left: calc(var(--wrld-side-width) + 8px) !important; right: 8px !important; bottom: 8px !important; min-height: 74px; padding: 9px 16px 12px !important; border: 1px solid #ffffff12 !important; border-radius: 8px !important; background: #181818 !important; box-shadow: 0 -2px 20px #0008 !important; backdrop-filter: blur(18px); }
+  .playerDockHeader { display: grid; grid-template-columns: minmax(180px,1fr) auto minmax(140px,1fr); align-items: center; gap: 16px; min-height: 48px; }
+  .player .nowExpand { grid-column: 1; min-width: 0; gap: 11px; }
+  .playerDockCover { width: 48px; height: 48px; border-radius: 4px !important; }
+  .playerDockTransport { grid-column: 2; justify-self: center; gap: 7px; }
+  .playerDockTransportButton { width: 34px; min-width: 34px; height: 34px; min-height: 34px; border: 0; background: transparent !important; color: #b3b3b3 !important; }
+  .playerDockTransportButton:hover { color: #fff !important; background: transparent !important; transform: scale(1.05); }
+  .player #playerCompactToggle { width: 38px; min-width: 38px; height: 38px; min-height: 38px; background: #fff !important; color: #111 !important; }
+  .playerDockHeader>#playerCollapseToggle { grid-column: 3; justify-self: end; width: 30px; min-width: 30px; height: 30px; min-height: 30px; }
+  .player.player-collapsed { left: calc(var(--wrld-side-width) + 8px) !important; right: 8px !important; width: auto !important; min-height: 76px; padding-bottom: 14px !important; }
+  .player.player-collapsed>.playerDockHeader { display: grid; width: 100%; grid-template-columns: minmax(180px,1fr) auto minmax(140px,1fr); }
+  .player.player-collapsed>.playerProgress { display: grid !important; position: absolute; left: 31%; right: 17%; bottom: 5px; grid-template-columns: 0 minmax(0,1fr) 0; gap: 0; height: 4px; padding: 0; overflow: hidden; }
+  .player.player-collapsed>.playerProgress span { display: none; }
+  .player.player-collapsed>.playerProgress .playerSeek { height: 4px; min-height: 4px; border-radius: 999px; }
+  .player.player-collapsed>.playerControls,.player.player-collapsed>.playerTools,.player.player-collapsed>.playerPanel { display: none !important; }
+
+  @media (min-width:701px) and (max-width:1000px) {
+    :root { --wrld-side-width: 210px; }
+    .homeMiniGrid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    .row,.row:nth-child(even) { grid-template-columns: minmax(0,1.4fr) minmax(96px,.5fr) minmax(150px,.75fr); }
+    .playerDockHeader,.player.player-collapsed>.playerDockHeader { grid-template-columns: minmax(140px,1fr) auto 30px; gap: 8px; }
+  }
+  @media (max-width:700px) {
+    main { padding: 8px 12px calc(158px + env(safe-area-inset-bottom)) !important; background: linear-gradient(180deg,#202020,#121212 240px); }
+    .top { min-height: 50px; margin: -8px 0 12px !important; padding: 6px 2px !important; }
+    .top h1 { font-size: 18px !important; }
+    .quickSearch { grid-template-columns: minmax(0,1fr) auto; gap: 7px; }
+    .quickSearch>input { min-height: 42px; padding-inline: 13px; font-size: 13px; }
+    .moreFilters summary { min-height: 38px; padding-inline: 12px; font-size: 11px; }
+    .catalogTabs { gap: 6px; overflow-x: auto; }
+    .catalogTab { flex: 0 0 auto; min-height: 32px; padding: 6px 11px; }
+    .homeHub { gap: 14px; margin-bottom: 24px; }
+    .homeWelcome { flex-wrap: wrap; gap: 10px; min-height: 50px; }
+    .homeWelcome h2 { font-size: 25px; }
+    .homeWelcomeActions { width: auto; }
+    .homeWelcomeActions button { min-height: 34px; padding: 7px 12px; }
+    .homeFeatureGrid,.homeMiniGrid { grid-template-columns: minmax(0,1fr); gap: 9px; }
+    .homeCard { padding: 12px; }
+    .projects { gap: 8px; }
+    .projects>.project { flex-basis: 142px; padding: 8px; }
+    .row,.row:nth-child(even) { grid-template-columns: minmax(0,1fr) !important; gap: 5px; padding: 10px 8px; }
+    .row>div:last-child { opacity: 1; }
+    .player { left: 8px !important; right: 8px !important; bottom: calc(72px + env(safe-area-inset-bottom)) !important; min-height: 60px; max-height: min(42dvh,340px); padding: 6px 9px 10px !important; }
+    .playerDockHeader,.player.player-collapsed>.playerDockHeader { grid-template-columns: minmax(0,1fr) auto 26px; gap: 4px; min-height: 42px; }
+    .player .nowExpand { gap: 7px; }
+    .playerDockCover { width: 38px; height: 38px; }
+    .player .nowExpand b { font-size: 11px !important; }
+    .player .nowExpand .playerDockCopy>span { font-size: 9px !important; }
+    .playerDockTransport { gap: 1px; }
+    .playerDockTransportButton { width: 28px; min-width: 28px; height: 30px; min-height: 30px; padding: 3px; font-size: 11px; }
+    .player #playerCompactToggle { width: 33px; min-width: 33px; height: 33px; min-height: 33px; }
+    .playerDockHeader>#playerCollapseToggle { width: 26px; min-width: 26px; height: 26px; min-height: 26px; }
+    .player.player-collapsed { left: 8px !important; right: 8px !important; bottom: calc(72px + env(safe-area-inset-bottom)) !important; width: auto !important; min-height: 64px; }
+    .player.player-collapsed>.playerProgress { left: 10px; right: 10px; bottom: 3px; }
+    .player:not(.player-collapsed) { overflow: auto; }
+    .player.player-collapsed>.playerTools,.player.player-collapsed>.playerControls { display: none !important; }
+  }
+  @media (max-width:390px) {
+    .homeWelcomeActions button { padding-inline: 9px; font-size: 10px; }
+    .projects>.project { flex-basis: 128px; }
+    .playerDockHeader,.player.player-collapsed>.playerDockHeader { grid-template-columns: minmax(0,1fr) auto 24px; gap: 2px; }
+    .playerDockTransportButton { width: 26px; min-width: 26px; }
+  }
+  @media (prefers-reduced-motion:reduce) { .homeCard,.projects>.project,.row>div:last-child { transition: none !important; } }
+</style>
+<style id="spotify-home-fixes">
+  /* Keep the streaming layout readable even when a listener has an empty history. */
+  .sidebar { min-height: 0; height: 100dvh; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #3a3a3a transparent; }
+  .sideBrand, .sideLabel, .sideNav, .sideBottom { flex: 0 0 auto; }
+  .sideLabel { min-height: 14px; line-height: 1.2; }
+  .sideNav { align-content: start; grid-auto-rows: minmax(38px,auto); }
+  .sideBottom { margin-top: 12px; }
+  .homeFeatureGrid { grid-template-columns: repeat(auto-fit,minmax(min(100%,420px),1fr)); }
+  button.homeTrackMain { width: 100%; border: 0 !important; border-radius: 6px; background: transparent !important; box-shadow: none !important; color: #f3f3f3; }
+  button.homeTrackMain:hover { background: #242424 !important; }
+  button.homeTrackAction { width: 36px; min-width: 36px; height: 36px; min-height: 36px; border: 0 !important; border-radius: 50%; background: var(--app-accent,#1ed760) !important; box-shadow: 0 5px 14px #0007 !important; color: #071108; }
+  button.homeTrackAction:disabled { background: #282828 !important; box-shadow: none !important; color: #888; }
+  details.homeDiscordCard { display: block; padding: 0; border: 1px solid #303030; border-radius: 10px; background: #181818; box-shadow: none; }
+  .homeDiscordSummary { display: flex; align-items: center; gap: 14px; min-height: 66px; padding: 12px 16px; list-style: none; cursor: pointer; }
+  .homeDiscordSummary::-webkit-details-marker { display: none; }
+  .homeDiscordSummaryCopy { display: grid; gap: 3px; }
+  .homeDiscordSummaryCopy strong { color: #fff; font-size: 14px; }
+  .homeDiscordSummaryCopy small { color: #a7a7a7; font-size: 11px; }
+  .homeDiscordChevron { margin-left: auto; color: #b3b3b3; transition: transform .18s ease; }
+  .homeDiscordCard[open] .homeDiscordChevron { transform: rotate(180deg); }
+  .homeDiscordContent { display: grid; grid-template-columns: minmax(0,1fr) minmax(220px,300px); gap: 18px; padding: 14px 16px 16px; border-top: 1px solid #303030; }
+  .homeDiscordCopy p { margin: 0 0 8px; color: #b3b3b3; font-size: 12px; line-height: 1.5; }
+  .homeDiscordCopy small { display: block; margin-top: 4px; color: #a7a7a7; font-size: 10px; }
+  .homeDiscordControls { min-width: 0; }
+  @media (max-width:700px) {
+    .sidebar { height: 100dvh; }
+    .homeFeatureGrid { grid-template-columns: minmax(0,1fr); }
+    .homeDiscordContent { grid-template-columns: minmax(0,1fr); }
+    .homeDiscordControls { min-width: 0; }
+  }
+
+  /* Offset section links below the sticky bar and surface the album art at home. */
+  #homeHub, #catalog, #releasedProjects, #projects, #list, #addForm { scroll-margin-top: 78px; }
+  .homeWelcome { min-height: 72px; }
+  .homeWelcome h2 { display: block !important; color: #fff !important; }
+  .homeWelcomeActions { display: flex !important; }
+  .homeCardIntro { color: #c4c4c4; }
+  .homeTrackCopy b { color: #fff; }
+  .homeTrackCopy small { color: #b3b3b3; }
+  .homeCardFooter:disabled { display: none; }
+  .archiveSectionHeading { margin-top: 20px; }
+</style>
 </head>
 <body>
   <aside class="sidebar" id="sidebar" aria-label="Main navigation">
     <div class="sideBrand"><div class="sideMark">W</div><div><b>WRLD Archives</b><span>JUICE WRLD · 999</span></div><button class="sideClose" id="sideClose" aria-label="Close menu">×</button></div>
-    <div class="sideLabel">Library</div>
-    <nav class="sideNav" aria-label="Sections">
-      <a class="sideLink" href="#homeHub" data-nav="homeHub"><span class="sideIcon">⌂</span>Listen home</a>
-      <a class="sideLink active" href="#catalog" data-nav="catalog"><span class="sideIcon">⌕</span>Catalog search</a>
+    <div class="sideLabel">Browse</div>
+    <nav class="sideNav" aria-label="Browse">
+      <a class="sideLink active" href="#homeHub" data-nav="homeHub"><span class="sideIcon">⌂</span>Listen home</a>
+      <a class="sideLink" href="#catalog" data-nav="catalog"><span class="sideIcon">⌕</span>Catalog search</a>
       <a class="sideLink" href="#releasedProjects" data-nav="releasedProjects"><span class="sideIcon">▦</span>Released albums</a>
       <a class="sideLink" href="#projects" data-nav="projects"><span class="sideIcon">◈</span>Unreleased projects</a>
+    </nav>
+    <div class="sideLabel">Your Library</div>
+    <nav class="sideNav" aria-label="Your library">
       <a class="sideLink" href="#list" data-nav="list"><span class="sideIcon">♫</span>Song library</a>
       <button class="sideLink" id="sideDriveLibrary" aria-pressed="false"><span class="sideIcon">▣</span>Drive songs<span class="sideCount" id="driveCount">0</span></button>
       <button class="sideLink" id="sideCloudAudio"><span class="sideIcon">☁</span>Cloud audio<span class="sideCount" id="cloudAudioCount">0</span></button>
@@ -618,6 +815,9 @@
       <a class="sideLink" href="#addForm" data-nav="addForm"><span class="sideIcon">＋</span>Add a track</a>
       <button class="sideLink" id="sideAddAudioFiles"><span class="sideIcon">♫</span>Add audio files</button>
       <a class="sideLink" href="#player" data-nav="player"><span class="sideIcon">▶</span>Player & playlists</a>
+    </nav>
+    <div class="sideLabel">Tools</div>
+    <nav class="sideNav" aria-label="Tools">
       <button class="sideLink" id="sideMixLab"><span class="sideIcon">✦</span>Mix Lab</button>
       <button class="sideLink" id="sideVisualizer"><span class="sideIcon">✧</span>Audio visualizer</button>
       <button class="sideLink" id="sideDesktopMode"><span class="sideIcon">◉</span>Ambient desktop</button>
@@ -654,7 +854,7 @@
       <article class="homeCard" aria-labelledby="homePlaylistsTitle"><header class="homeCardHead"><div><span class="homeEyebrow">YOUR MIXES</span><h3 id="homePlaylistsTitle">Playlists</h3></div><button type="button" class="homeTextButton" id="homeOpenPlaylists">All ↗</button></header><div class="homeSimpleList" id="homePlaylistRows"></div></article>
       <article class="homeCard" aria-labelledby="homeGrailsTitle"><header class="homeCardHead"><div><span class="homeEyebrow">WISH LIST</span><h3 id="homeGrailsTitle">Your grails</h3></div><button type="button" class="homeTextButton" id="homeOpenGrails">Browse ↗</button></header><div class="homeTrackList" id="homeGrailRows"></div></article>
     </div>
-    <article class="homeCard homeDiscordCard" aria-labelledby="discordPresenceTitle"><div class="homeDiscordCopy"><span class="homeEyebrow">OPTIONAL · DISCORD DESKTOP</span><h3 id="discordPresenceTitle">Listening status</h3><p>Share the current song and its public cover on your Discord profile. Covers saved only in this browser stay private unless you opt in below; this never uploads song audio.</p><small id="discordPresenceStatus" role="status" aria-live="polite">Off · your listening stays private.</small><small id="discordCoverStatus" role="status" aria-live="polite">Local covers stay on this device.</small></div><div class="homeDiscordControls"><label class="homeSwitch"><input type="checkbox" id="discordPresenceToggle"><span>Share my listening status</span></label><label class="homeSwitch"><input type="checkbox" id="discordShowUnreleased" checked><span>Show unreleased titles</span></label><label class="homeSwitch"><input type="checkbox" id="discordPublishLocalCovers"><span>Publish local covers for Discord</span></label><button type="button" class="secondary" id="discordCoverSetup">Cover setup</button><button type="button" class="secondary" id="discordPresenceSetup">Setup details</button></div></article>
+    <details class="homeCard homeDiscordCard" aria-labelledby="discordPresenceTitle"><summary class="homeDiscordSummary"><span class="homeEyebrow">OPTIONAL · DISCORD DESKTOP</span><span class="homeDiscordSummaryCopy"><strong id="discordPresenceTitle">Listening status</strong><small>Show your current song on Discord</small></span><span class="homeDiscordChevron" aria-hidden="true">⌄</span></summary><div class="homeDiscordContent"><div class="homeDiscordCopy"><p>Share the current song and its public cover on your Discord profile. Covers saved only in this browser stay private unless you opt in below; this never uploads song audio.</p><small id="discordPresenceStatus" role="status" aria-live="polite">Off · your listening stays private.</small><small id="discordCoverStatus" role="status" aria-live="polite">Local covers stay on this device.</small></div><div class="homeDiscordControls"><label class="homeSwitch"><input type="checkbox" id="discordPresenceToggle"><span>Share my listening status</span></label><label class="homeSwitch"><input type="checkbox" id="discordShowUnreleased" checked><span>Show unreleased titles</span></label><label class="homeSwitch"><input type="checkbox" id="discordPublishLocalCovers"><span>Publish local covers for Discord</span></label><button type="button" class="secondary" id="discordCoverSetup">Cover setup</button><button type="button" class="secondary" id="discordPresenceSetup">Setup details</button></div></div></details>
   </section>
   <header class="archiveSectionHeading"><div><span class="homeEyebrow">THE WRLD CATALOG</span><h2>Released albums</h2></div><span class="archiveSectionMeta">Official releases</span></header><section class="projects" id="releasedProjects"></section><nav class="libraryTabs" aria-label="More library views" role="group"><button class="secondary" id="singlesTab" type="button" aria-pressed="false">Singles</button><button class="secondary" id="remastersTab" type="button" aria-pressed="false">Remasters</button><button class="secondary" id="grailsTab" type="button" aria-pressed="false">Grails (0)</button><button class="secondary" id="tiersTab" type="button" aria-pressed="false">Tier list (0)</button><button class="secondary" id="tierShare" type="button">Share tier list</button></nav>
   <header class="archiveSectionHeading"><div><span class="homeEyebrow">FROM THE VAULT</span><h2>Unreleased projects</h2></div><span class="archiveSectionMeta">Explore by era and project</span></header><section class="projects" id="projects"></section><p class="archiveSectionMeta artworkAttribution">Artwork and cover credits: <a href="https://juicewrld.io/covers" target="_blank" rel="noopener noreferrer">JuiceWRLD.io</a> · Released art: <a href="https://music.apple.com/us/artist/juice-wrld/1368733420" target="_blank" rel="noopener noreferrer">Apple Music</a>.</p>
@@ -1229,6 +1429,8 @@ Karate||LQ`;
   document.querySelector('#songMetadataClose').onclick=()=>document.querySelector('#songMetadataDialog').close();setupAppAppearance();setAmbientDesktopTheme(activeAmbientThemeId,false);bindDesktopBackgroundControls();setPlayerCollapsed(readSaved('wrld-player-collapsed-v1',true),false);syncPlayerCompactButton();setupMediaSession();render();renderPlayerPanels();loadCloudAudioCatalog();syncCatalog();setInterval(()=>syncCatalog(),6*60*60*1000);
   initAccountAuth();
 </script><script>
+  const streamMain=document.querySelector('main'),streamHome=document.querySelector('#homeHub'),streamSearch=document.querySelector('#catalog'),releasedHeading=[...document.querySelectorAll('.archiveSectionHeading')].find(heading=>heading.querySelector('h2')?.textContent.trim()==='Released albums'),releasedShelf=document.querySelector('#releasedProjects');
+  if(streamMain&&streamHome&&streamSearch){streamMain.insertBefore(streamHome,streamSearch);if(releasedHeading&&releasedShelf){streamMain.insertBefore(releasedHeading,streamSearch);streamMain.insertBefore(releasedShelf,streamSearch)}if(location.hash==='#homeHub')requestAnimationFrame(()=>streamHome.scrollIntoView({block:'start'}))}
   const mobileNavLinks=[...document.querySelectorAll('.mobileNavLink[data-nav]')];
   mobileNavLinks.forEach(link=>link.addEventListener('click',()=>{
     mobileNavLinks.forEach(item=>item.classList.toggle('active',item===link));

@@ -480,6 +480,127 @@
     .nowPlayingLyricsColumn { min-height: 240px; }
   }
 </style>
+<style id="wrld-streaming-native-layout">
+  :root { --wrld-side-width: 248px; --app-canvas: #121212; --panel: #181818; --line: #303030; }
+  body { background-color: #121212 !important; }
+  main { padding-top: 16px; }
+  .sidebar { background: #000 !important; border-right: 0 !important; }
+  .sideNav { gap: 4px; }
+  .sideLink { min-height: 40px; border-radius: 8px; }
+  .sideLink.active { background: #242424; box-shadow: inset 3px 0 var(--app-accent); }
+  .top {
+    position: sticky; top: 0; z-index: 20; min-height: 68px; margin: -16px 0 18px;
+    padding: 12px clamp(14px, 2vw, 24px); border: 0; border-bottom: 1px solid #292929;
+    border-radius: 0 0 12px 12px; background: rgba(18,18,18,.94); box-shadow: none;
+    backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+  }
+  .top:after { display: none; }
+  .top h1 { font-size: clamp(23px, 3vw, 32px); letter-spacing: -.04em; background: none; color: #fff; -webkit-text-fill-color: #fff; }
+  .top .sub { color: #b3b3b3; font-size: 12px; }
+  .top .badge { border-color: #393939; background: #232323; color: #dedede; }
+  .homeWelcome { background: linear-gradient(115deg,#174b35,#15382d 48%,#1c2421); border-color: #34624a; }
+  .homeWelcome:after { color: rgba(255,255,255,.05); }
+  .homeCard,.form,.archiveStats article,.stat { background: #181818; border-color: #2a2a2a; box-shadow: none; }
+  .projects>.project { border-radius: 10px; background: #181818; border-color: #242424; box-shadow: none; }
+  .projects>.project:hover { background: #242424; }
+  .row,.row:nth-child(even) { background: transparent; border-color: #292929; }
+  .row:hover { background: #1d1d1d; }
+  .quickSearch { background: transparent; }
+  .quickSearch>input,.quickSearch>select,.controls input,.controls select { background: #242424; border-color: #3c3c3c; }
+  .player { background: rgba(24,24,24,.97) !important; border-color: #393939 !important; border-radius: 14px !important; box-shadow: 0 8px 28px #0009 !important; }
+  .playerDockTransportButton,.playerControls button,.playerTools>button { border-radius: 999px; }
+  .player #playerCompactToggle { background: #f4f4f4 !important; color: #111 !important; }
+  .playerDockCover { border-radius: 6px !important; }
+  .mobileBottomNav { display: none; }
+
+  /* Apple Music-inspired Now Playing: large artwork, centered transport, lyrics beside it. */
+  .nowPlayingDialog[open] { position: fixed; inset: 0; width: 100vw; max-width: none; height: 100vh; height: 100dvh; max-height: none; margin: 0; border: 0; border-radius: 0; overflow: auto; }
+  .nowPlayingShell { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+  .nowPlayingTop { flex: none; }
+  .nowPlayingMain { grid-template-columns: minmax(0,1.05fr) minmax(300px,.95fr); gap: clamp(22px,4vw,54px); flex: 1; min-height: 0; }
+  .nowPlayingArtworkDeck { grid-template-columns: minmax(0,min(34dvh,420px)) minmax(0,1fr); grid-template-rows: minmax(0,1fr); grid-template-areas: "cover details"; align-items: center; align-content: stretch; gap: clamp(18px,3vw,40px); overflow: visible; }
+  .nowPlayingCover { grid-area: cover; width: 100%; max-width: min(34dvh,420px); aspect-ratio: 1; border-radius: 10px; box-shadow: 0 26px 78px #000a; }
+  .nowPlayingInfo { grid-area: details; width: 100%; min-width: 0; text-align: left; align-content: center; }
+  .nowPlayingInfo h2 { font-size: clamp(25px,3vw,40px); }
+  .nowPlayingControls { justify-content: flex-start; flex-wrap: wrap; gap: 10px; margin: 18px 0 12px; }
+  .nowPlayingControls #nowPlayingToggle { min-width: 62px !important; min-height: 62px !important; border-radius: 50%; }
+  .nowPlayingLyricsPanel { background: rgba(15,15,15,.7); border-color: #ffffff28; backdrop-filter: blur(22px); }
+  .nowPlayingLyrics p.active { color: #fff; text-shadow: 0 0 22px #fff6; }
+
+  @media (min-width: 701px) and (max-width: 1000px) {
+    :root { --wrld-side-width: 210px; }
+    main { padding-inline: 18px; }
+    .projects { grid-template-columns: repeat(auto-fill,minmax(150px,1fr)); }
+    .nowPlayingDialog[open] { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; margin: 0; border-radius: 0; overflow: auto; }
+    .nowPlayingMain { grid-template-columns: minmax(0,1fr); grid-template-rows: auto minmax(240px,1fr); gap: 16px; }
+    .nowPlayingArtworkDeck { grid-template-columns: minmax(0,min(30dvh,280px)) minmax(0,1fr); grid-template-rows: minmax(0,1fr); grid-template-areas: "cover details"; align-items: center; align-content: stretch; align-self: stretch; gap: 16px; }
+    .nowPlayingCover { width: 100%; max-width: min(30dvh,280px); }
+    .nowPlayingInfo { width: 100%; text-align: left; }
+    .nowPlayingLyricsColumn { min-height: 240px; }
+  }
+  @media (max-width: 700px) {
+    main { padding: 10px 12px calc(390px + env(safe-area-inset-bottom)); }
+    .top { top: 0; min-height: 60px; margin: -10px -12px 12px; padding: 9px 14px; border-radius: 0; }
+    .top h1 { font-size: clamp(21px,6vw,27px); }
+    .top .badge,.mobileMenuButton { display: none !important; }
+    .mobileBottomNav {
+      position: fixed; z-index: 42; left: 0; right: 0; bottom: 0;
+      display: grid; grid-template-columns: repeat(5,minmax(0,1fr));
+      min-height: calc(66px + env(safe-area-inset-bottom));
+      padding: 7px 6px calc(7px + env(safe-area-inset-bottom));
+      border-top: 1px solid #292929; background: rgba(13,13,13,.96);
+      backdrop-filter: blur(24px) saturate(150%); -webkit-backdrop-filter: blur(24px) saturate(150%);
+    }
+    .mobileNavLink {
+      display: grid; place-items: center; align-content: center; gap: 4px; min-width: 0;
+      padding: 3px 2px; border: 0; border-radius: 10px; background: transparent;
+      color: #aaa; text-decoration: none; font: inherit; cursor: pointer;
+    }
+    .mobileBottomNav>.mobileNavLink { background: transparent !important; border: 0 !important; box-shadow: none !important; color: #aaa !important; }
+    .mobileBottomNav>.mobileNavLink:hover { background: #1a1a1a !important; color: #fff !important; transform: none; }
+    .mobileNavLink.active { color: #fff; }
+    .mobileNavIcon { color: #aaa; font-size: 20px; line-height: 1; }
+    .mobileNavLink.active .mobileNavIcon { color: var(--app-accent); }
+    .mobileNavLink>span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 9px; }
+    .player { left: 8px !important; right: 8px !important; bottom: calc(74px + env(safe-area-inset-bottom)) !important; padding: 7px 9px !important; border-radius: 14px !important; }
+    .player.player-collapsed { left: 8px !important; right: 8px !important; bottom: calc(74px + env(safe-area-inset-bottom)) !important; width: auto !important; }
+    .player:not(.player-collapsed) { max-height: 42dvh; overflow: auto; }
+    .playerDockHeader { min-height: 38px; }
+    .playerDockCover { width: 38px; height: 38px; }
+    .playerDockTransport { gap: 3px; }
+    .playerDockTransportButton { width: 32px; min-width: 32px; height: 32px; min-height: 32px; padding: 4px; }
+    .playerDockToggle { width: 34px; min-width: 34px; height: 34px; min-height: 34px; }
+    .playerControls,.playerTools { gap: 5px; }
+    .playerControls button { min-height: 32px; padding: 6px 8px; font-size: 10px; }
+    .archiveStats { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    .homeFeatureGrid,.homeMiniGrid { grid-template-columns: minmax(0,1fr); }
+    .projects { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; }
+    .projects>.project { min-height: 0; padding: 9px; }
+    .row,.row:nth-child(even) { grid-template-columns: minmax(0,1fr) !important; gap: 7px; padding: 11px 9px; }
+    .row>div:first-child,.row>div:nth-child(2),.row>div:last-child { grid-column: 1 !important; grid-row: auto !important; }
+    .row>div:last-child { display: flex !important; flex-wrap: nowrap; width: 100%; overflow-x: auto; justify-content: flex-start; scrollbar-width: thin; }
+    .row>div:last-child>* { flex: 0 0 auto; min-height: 34px; padding: 6px 9px; font-size: 10px; }
+    .nowPlayingDialog[open] { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; margin: 0; border-radius: 0; overflow: hidden; }
+    .nowPlayingShell { height: 100dvh; padding: 12px 16px calc(18px + env(safe-area-inset-bottom)); overflow: auto; }
+    .nowPlayingTop { position: sticky; top: 0; z-index: 2; padding: 5px 0 10px; background: rgba(18,18,18,.35); backdrop-filter: blur(12px); }
+    .nowPlayingMain { grid-template-columns: minmax(0,1fr); grid-template-rows: auto minmax(260px,1fr); gap: 16px; padding: 8px 0 18px; }
+    .nowPlayingArtworkDeck { grid-template-columns: minmax(0,1fr); grid-template-rows: auto auto; grid-template-areas: "cover" "details"; justify-items: center; align-content: start; align-self: auto; gap: 13px; overflow: visible; }
+    .nowPlayingCover { width: min(74vw,38dvh,340px); max-width: 340px; border-radius: 9px; }
+    .nowPlayingInfo { width: 100%; text-align: center; }
+    .nowPlayingInfo h2 { font-size: clamp(23px,7vw,32px); }
+    .nowPlayingControls { justify-content: center; gap: 10px; margin: 10px 0; }
+    .nowPlayingControls button { min-width: 40px; min-height: 40px; }
+    .nowPlayingControls #nowPlayingToggle { min-width: 58px !important; min-height: 58px !important; }
+    .nowPlayingLyricsColumn { min-height: 260px; }
+    .nowPlayingLyricsPanel { min-height: 240px; }
+    .songMetadataDialog,.appAppearanceDialog { width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border-radius: 0; }
+  }
+  @media (max-width: 390px) {
+    .mobileNavLink>span:last-child { font-size: 8px; }
+    .playerDockTransportButton { width: 29px; min-width: 29px; }
+    .projects { gap: 7px; }
+  }
+</style>
 </head>
 <body>
   <aside class="sidebar" id="sidebar" aria-label="Main navigation">
@@ -554,7 +675,7 @@
   <input type="file" id="deviceFilesPicker" accept="audio/*,.mp3,.m4a,.mp4,.flac,.wav,.aac,.ogg,.opus,.aiff,.aif,.alac,image/*,.lrc,.txt,video/mp4" multiple hidden>
   <input type="file" id="audioFilesPicker" accept="audio/*,.mp3,.m4a,.mp4,.flac,.wav,.aac,.ogg,.opus,.aiff,.aif,.alac" multiple hidden>
   <input type="file" id="deviceFolderPicker" accept="audio/*,.mp3,.m4a,.mp4,.flac,.wav,.aac,.ogg,.opus,.aiff,.aif,.alac,image/*,.lrc,.txt,video/mp4" multiple webkitdirectory directory hidden>
-</main><dialog class="featureDialog appAppearanceDialog" id="appAppearanceDialog" aria-labelledby="appAppearanceTitle"><div class="featureDialogShell"><header class="featureDialogHeader"><div><span class="featureEyebrow">YOUR WRLD · SAVED ON THIS DEVICE</span><h2 id="appAppearanceTitle">Appearance</h2><p>Choose a color mood, set an accent, or use your own background image.</p></div><button class="secondary" id="appAppearanceClose" type="button" aria-label="Close appearance settings">×</button></header><section class="appearanceSection"><h3>Color moods</h3><div class="appThemeChoices" id="appThemeChoices"></div></section><section class="appearanceSection appAppearanceControls"><label>Accent color<input type="color" id="appAccentColor" value="#1ed760"></label><label>Background dim<input type="range" id="appBackgroundDim" min="45" max="94" value="82"><span id="appBackgroundDimValue">82%</span></label><label class="appearanceUpload">Background image<input type="file" id="appBackgroundImage" accept="image/*"></label><button class="secondary" id="appBackgroundClear" type="button">Remove image</button></section><p class="appAppearanceStatus" id="appAppearanceStatus" role="status" aria-live="polite">Appearance settings are stored in this browser. Your background image stays on this device.</p></div></dialog>
+</main><nav class="mobileBottomNav" id="mobileBottomNav" aria-label="Primary navigation"><a class="mobileNavLink active" data-nav="homeHub" href="#homeHub"><span class="mobileNavIcon" aria-hidden="true">⌂</span><span>Home</span></a><a class="mobileNavLink" data-nav="catalog" href="#catalog"><span class="mobileNavIcon" aria-hidden="true">⌕</span><span>Search</span></a><a class="mobileNavLink" data-nav="list" href="#list"><span class="mobileNavIcon" aria-hidden="true">♫</span><span>Library</span></a><a class="mobileNavLink" data-nav="releasedProjects" href="#releasedProjects"><span class="mobileNavIcon" aria-hidden="true">▦</span><span>Albums</span></a><button class="mobileNavLink" id="mobileMoreButton" type="button" aria-label="More sections"><span class="mobileNavIcon" aria-hidden="true">☰</span><span>More</span></button></nav><dialog class="featureDialog appAppearanceDialog" id="appAppearanceDialog" aria-labelledby="appAppearanceTitle"><div class="featureDialogShell"><header class="featureDialogHeader"><div><span class="featureEyebrow">YOUR WRLD · SAVED ON THIS DEVICE</span><h2 id="appAppearanceTitle">Appearance</h2><p>Choose a color mood, set an accent, or use your own background image.</p></div><button class="secondary" id="appAppearanceClose" type="button" aria-label="Close appearance settings">×</button></header><section class="appearanceSection"><h3>Color moods</h3><div class="appThemeChoices" id="appThemeChoices"></div></section><section class="appearanceSection appAppearanceControls"><label>Accent color<input type="color" id="appAccentColor" value="#1ed760"></label><label>Background dim<input type="range" id="appBackgroundDim" min="45" max="94" value="82"><span id="appBackgroundDimValue">82%</span></label><label class="appearanceUpload">Background image<input type="file" id="appBackgroundImage" accept="image/*"></label><button class="secondary" id="appBackgroundClear" type="button">Remove image</button></section><p class="appAppearanceStatus" id="appAppearanceStatus" role="status" aria-live="polite">Appearance settings are stored in this browser. Your background image stays on this device.</p></div></dialog>
 <dialog class="featureDialog songMetadataDialog" id="songMetadataDialog" aria-labelledby="songMetadataTitle"><div class="featureDialogShell"><header class="featureDialogHeader"><div><span class="featureEyebrow">TRACK ARCHIVE · SOURCE-LINKED DETAILS</span><h2 id="songMetadataTitle">Song details</h2><p id="songMetadataSubtitle"></p></div><button class="secondary" id="songMetadataClose" type="button" aria-label="Close song details">×</button></header><div id="songMetadataContent" class="songMetadataContent" aria-live="polite"></div></div></dialog>
 <script src="./auth-config.js"></script><script type="module">
   import { filterCatalogTracks, mergeApiAlbums, mergeApiCatalog } from './catalog.mjs';
@@ -1107,4 +1228,18 @@ Karate||LQ`;
   cloudLibrarySync=initCloudLibrarySync({getLocalState:getCloudLibraryState,applyRemoteState:applyCloudLibraryState,onStatus:(message,kind)=>{const status=document.querySelector('#cloudSyncStatus');if(status){status.textContent=message;status.dataset.kind=kind}}});
   document.querySelector('#songMetadataClose').onclick=()=>document.querySelector('#songMetadataDialog').close();setupAppAppearance();setAmbientDesktopTheme(activeAmbientThemeId,false);bindDesktopBackgroundControls();setPlayerCollapsed(readSaved('wrld-player-collapsed-v1',true),false);syncPlayerCompactButton();setupMediaSession();render();renderPlayerPanels();loadCloudAudioCatalog();syncCatalog();setInterval(()=>syncCatalog(),6*60*60*1000);
   initAccountAuth();
+</script><script>
+  const mobileNavLinks=[...document.querySelectorAll('.mobileNavLink[data-nav]')];
+  mobileNavLinks.forEach(link=>link.addEventListener('click',()=>{
+    mobileNavLinks.forEach(item=>item.classList.toggle('active',item===link));
+    if(link.dataset.nav==='catalog')setTimeout(()=>document.querySelector('#search')?.focus({preventScroll:true}),100);
+  }));
+  document.querySelector('#mobileMoreButton')?.addEventListener('click',()=>document.querySelector('#menuToggle')?.click());
+  if('IntersectionObserver'in window){
+    const mobileNavObserver=new IntersectionObserver(entries=>{
+      const visible=entries.filter(entry=>entry.isIntersecting).sort((a,b)=>b.intersectionRatio-a.intersectionRatio)[0];
+      if(visible)mobileNavLinks.forEach(link=>link.classList.toggle('active',link.dataset.nav===visible.target.id));
+    },{rootMargin:'-15% 0px -70% 0px',threshold:[0,.2,.6]});
+    ['homeHub','catalog','releasedProjects','list'].forEach(id=>{const target=document.getElementById(id);if(target)mobileNavObserver.observe(target)});
+  }
 </script><script>if('serviceWorker'in navigator&&location.protocol!=='file:')window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js').catch(()=>{}));</script></body></html>

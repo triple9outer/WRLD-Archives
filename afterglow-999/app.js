@@ -1,4 +1,4 @@
-const releases = [
+let releases = [
   { id: 'juiced-up', title: 'JUICED UP THE EP', year: 2016, kind: 'ep', type: 'EP', tone: 1, glyph: '✳', posthumous: false, tracks: ['I Swear', 'Dome', 'Lost Too Many'], description: 'An early snapshot from the beginnings of Juice WRLD’s public catalog.' },
   { id: 'affliction', title: 'Affliction', year: 2017, kind: 'ep', type: 'EP', tone: 4, glyph: 'A', posthumous: false, tracks: ['Affliction', 'Let Me Know', 'You Don’t Know Me'], description: 'A short early project from the period when his sound was taking shape.' },
   { id: 'heartbroken', title: 'Heartbroken in Hollywood 9 9 9', year: 2017, kind: 'ep', type: 'EP', tone: 6, glyph: '♡', posthumous: false, tracks: ['Moonlight', 'Two Cups', 'Eyes Closed'], description: 'An early release that helped establish the 999 identity.' },
@@ -29,7 +29,7 @@ const releases = [
   { id: 'face-2-face', title: 'Face 2 Face', year: 2022, kind: 'single', type: 'Single', tone: 4, posthumous: true, tracks: ['Face 2 Face'], description: 'A standalone single, later featured in official anniversary-era catalog material.' }
 ];
 
-const tracks = [
+let tracks = [
   { id: 'wishing-well', title: 'Wishing Well', album: 'Legends Never Die', year: 2020, mood: 'reflective', video: 'C5i-UnuUKUI', note: 'An expressive highlight from Legends Never Die.' },
   { id: 'come-and-go', title: 'Come & Go', album: 'Legends Never Die', year: 2020, mood: 'energy', video: 'Dxm3cHrKcbA', note: 'A bright, high-energy collaboration with Marshmello.' },
   { id: 'righteous', title: 'Righteous', album: 'Legends Never Die', year: 2020, mood: 'reflective', video: 'ZengOKCUBHo', note: 'A melodic single from the opening chapter of Legends Never Die.' },
@@ -137,6 +137,135 @@ const dayOfYear = (date = new Date()) => Math.floor((Date.UTC(date.getFullYear()
 const todayIndex = dayOfYear() % dailyPrompts.length;
 const videoTracks = tracks.filter(track => track.video);
 const releaseByTitle = (title) => releases.find(release => release.title === title);
+const appleArtistId = 1368733420;
+const officialCatalogBaseline = '2026-03-06';
+
+function cleanOfficialTitle(value) {
+  return String(value || '').replace(/\s*-\s*(?:single|ep|album)$/i, '').trim();
+}
+
+function applyOfficialCatalog(entries) {
+  if (!Array.isArray(entries)) return false;
+  let added = false;
+  for (const entry of entries) {
+    const collectionId = String(entry?.collectionId || '');
+    const title = String(entry?.title || '').trim();
+    const year = Number(entry?.year);
+    const names = Array.isArray(entry?.tracks) ? entry.tracks.map(name => String(name || '').trim()).filter(Boolean) : [];
+    if (!collectionId || !title || !Number.isFinite(year) || !names.length) continue;
+    const normalizedTitle = title.toLocaleLowerCase();
+    if (releases.some(release => String(release.appleCollectionId || '') === collectionId || release.title.toLocaleLowerCase() === normalizedTitle)) continue;
+    const kind = ['single', 'ep', 'studio'].includes(entry.kind) ? entry.kind : 'single';
+    releases.unshift({
+      id: `apple-${collectionId}`,
+      appleCollectionId: collectionId,
+      title,
+      year,
+      kind,
+      type: String(entry.type || 'Official release'),
+      tone: 6,
+      glyph: '✦',
+      posthumous: true,
+      tracks: names,
+      description: `Official Juice WRLD catalog listing · released ${entry.releaseDate || year}.`
+    });
+    names.forEach((trackTitle, index) => {
+      const alreadyListed = tracks.some(track => track.title.toLocaleLowerCase() === trackTitle.toLocaleLowerCase() && Number(track.year) === year);
+      if (!alreadyListed) tracks.push({
+        id: `apple-${collectionId}-${index + 1}`,
+        title: trackTitle,
+        album: title,
+        year,
+        mood: 'melodic',
+        note: 'Official catalog listing. An in-app video is not listed yet.'
+      });
+    });
+    added = true;
+  }
+  return added;
+}
+
+async function refreshOfficialCatalog() {
+  const today = dateKey();
+  if (storage.get('official-catalog-last-success', '') === today || !navigator.onLine) return;
+  if (Number(storage.get('official-catalog-retry-after', 0)) > Date.now()) return;
+  try {
+    const endpoint = new URL('https://itunes.apple.com/lookup');
+    endpoint.searchParams.set('id', String(appleArtistId));
+    endpoint.searchParams.set('entity', 'album');
+    endpoint.searchParams.set('limit', '200');
+    endpoint.searchParams.set('country', 'US');
+    const response = await fetch(endpoint, { cache: 'no-store' });
+    if (!response.ok) throw new Error('Official catalog lookup failed.');
+    const payload = await response.json();
+    if (!Array.isArray(payload.results)) throw new Error('Official catalog response was incomplete.');
+
+    const stored = storage.get('official-catalog-releases', []);
+    const knownIds = new Set(Array.isArray(stored) ? stored.map(entry => String(entry.collectionId || '')) : []);
+    const knownTitles = new Set(releases.map(release => release.title.toLocaleLowerCase()));
+    let candidates = payload.results.filter(item => {
+      const date = String(item.releaseDate || '').slice(0, 10);
+      return item.wrapperType === 'collection'
+        && item.collectionType === 'Album'
+        && Number(item.artistId) === appleArtistId
+        && date > officialCatalogBaseline;
+    }).sort((a, b) => String(a.releaseDate).localeCompare(String(b.releaseDate)));
+
+    const additions = [];
+    const seenNames = new Set();
+    for (const collection of candidates) {
+      const collectionId = String(collection.collectionId || '');
+      const title = cleanOfficialTitle(collection.collectionName);
+      const releaseDate = String(collection.releaseDate || '').slice(0, 10);
+      const normalizedTitle = title.toLocaleLowerCase();
+      if (!collectionId || !title || knownIds.has(collectionId) || knownTitles.has(normalizedTitle) || seenNames.has(normalizedTitle)) continue;
+
+      let trackNames = [];
+      try {
+        const tracksEndpoint = new URL('https://itunes.apple.com/lookup');
+        tracksEndpoint.searchParams.set('id', collectionId);
+        tracksEndpoint.searchParams.set('entity', 'song');
+        tracksEndpoint.searchParams.set('country', 'US');
+        const tracksResponse = await fetch(tracksEndpoint, { cache: 'no-store' });
+        if (tracksResponse.ok) {
+          const trackPayload = await tracksResponse.json();
+          trackNames = (trackPayload.results || [])
+            .filter(item => item.wrapperType === 'track' && item.kind === 'song' && item.trackName)
+            .map(item => String(item.trackName).trim());
+        }
+      } catch { /* Keep the verified release listing if Apple has no track details yet. */ }
+      if (!trackNames.length) trackNames = [title];
+
+      const trackCount = Number(collection.trackCount) || trackNames.length;
+      const kind = trackCount === 1 ? 'single' : trackCount <= 4 ? 'ep' : 'studio';
+      additions.push({
+        collectionId,
+        title,
+        releaseDate,
+        year: Number(releaseDate.slice(0, 4)),
+        kind,
+        type: trackCount === 1 ? 'Official single' : trackCount <= 4 ? 'Official EP' : 'Official album',
+        tracks: trackNames
+      });
+      knownIds.add(collectionId);
+      knownTitles.add(normalizedTitle);
+      seenNames.add(normalizedTitle);
+    }
+
+    if (additions.length) {
+      const merged = [...(Array.isArray(stored) ? stored : []), ...additions];
+      storage.set('official-catalog-releases', merged);
+      if (applyOfficialCatalog(additions)) {
+        renderReleases();
+        renderTracks();
+      }
+    }
+    storage.set('official-catalog-last-success', today);
+    storage.set('official-catalog-retry-after', 0);
+  } catch {
+    storage.set('official-catalog-retry-after', Date.now() + 4 * 60 * 60 * 1000);
+  }
+}
 
 function escapeHTML(value) {
   return String(value).replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character]));
@@ -441,6 +570,7 @@ function initTheme() {
 
 function init() {
   initTheme();
+  applyOfficialCatalog(storage.get('official-catalog-releases', []));
   setDaily();
   renderReleases();
   renderTracks();
@@ -550,6 +680,10 @@ function init() {
     $('#installButton').hidden = true;
   });
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./service-worker.js').catch(() => {});
+  void refreshOfficialCatalog();
+  window.setInterval(() => {
+    if (storage.get('official-catalog-last-success', '') !== dateKey()) void refreshOfficialCatalog();
+  }, 60 * 60 * 1000);
 }
 
 function handleDynamicClick(event) {

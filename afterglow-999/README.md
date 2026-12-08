@@ -14,9 +14,9 @@ Then open <http://localhost:8000>. The local page works without installing anyth
 
 ## GitHub Pages
 
-The app is being added under `afterglow-999/` in the existing `triple9outer/WRLD-Archives` repository. Its expected GitHub Pages address is `https://triple9outer.github.io/WRLD-Archives/afterglow-999/`. Relative asset paths and service-worker scope support this subdirectory deployment.
+The app is live at <https://triple9outer.github.io/WRLD-Archives/afterglow-999/> under the existing `triple9outer/WRLD-Archives` repository. Relative asset paths and service-worker scope support this subdirectory deployment.
 
-The app is not publicly hosted yet. Its daily feature rotates locally; the release catalog is curated in `app.js` and does not refresh itself in the background. Add catalog entries only after confirming them against official artist or label sources.
+The app checks Apple’s public Juice WRLD catalog once each day in each browser. When it finds a new official release, it adds the release date and track names to that browser’s catalog. This check needs an internet connection and stores metadata locally; it does not upload new commits or add audio files.
 
 The app embeds official music videos when available. It does not include leaked recordings, lyrics, or copyrighted audio downloads. Saved lists and journal exports are text files; journal notes stay in this browser on this device.
 

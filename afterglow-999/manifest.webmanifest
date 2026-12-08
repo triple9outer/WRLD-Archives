@@ -1,0 +1,15 @@
+{
+  "name": "AFTERGLOW 999 — Juice WRLD Fan Room",
+  "short_name": "AFTERGLOW 999",
+  "description": "A fan-made Juice WRLD listening room, release archive, and daily discovery app.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b0b10",
+  "theme_color": "#0b0b10",
+  "icons": [
+    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" },
+    { "src": "./afterglow-999-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" },
+    { "src": "./afterglow-999-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" }
+  ]
+}

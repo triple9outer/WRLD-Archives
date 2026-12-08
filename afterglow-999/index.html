@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#0b0b10">
+    <meta name="description" content="AFTERGLOW 999 — a fan-made Juice WRLD listening room, release archive, and daily discovery app.">
+    <title>AFTERGLOW 999 — 999 Forever</title>
+    <link rel="icon" href="./icon.svg" type="image/svg+xml">
+    <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="stylesheet" href="./styles.css">
+    <script src="./app.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <a class="brand" href="#home" aria-label="AFTERGLOW 999 home">
+        <span class="brand-mark">999</span>
+        <span class="brand-word">AFTERGLOW<span class="brand-sub">A JUICE WRLD FAN APP</span></span>
+      </a>
+      <button class="menu-toggle icon-button" id="menuToggle" aria-label="Open navigation" aria-expanded="false">
+        <span></span><span></span>
+      </button>
+      <nav class="main-nav" id="mainNav" aria-label="Main navigation">
+        <a href="#daily">Today</a>
+        <a href="#discover">Discover</a>
+        <a href="#releases">Releases</a>
+        <a href="#vault">Vault notes</a>
+        <a href="#my-wrld">My WRLD</a>
+      </nav>
+      <div class="header-actions">
+        <button class="icon-button theme-toggle" id="themeToggle" aria-label="Switch color theme" title="Switch color theme">☼</button>
+        <button class="saved-shortcut" id="savedShortcut" title="Go to your saved tracks">
+          <span class="heart-icon" aria-hidden="true">♡</span><span>Saved</span><span class="saved-count" id="savedCount">0</span>
+        </button>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="hero page-shell" id="home" aria-labelledby="heroTitle">
+        <div class="hero-copy">
+          <div class="eyebrow"><span class="eyebrow-dot"></span> A fan-made listening room</div>
+          <h1 id="heroTitle">Every feeling<br><em>has a frequency.</em></h1>
+          <p class="hero-lede">A home for the music, the eras, and the moments that stay with you. Find a track for right now, then make the room your own.</p>
+          <div class="hero-actions">
+            <a class="button button-primary" href="#discover">Find your frequency <span aria-hidden="true">↘</span></a>
+            <button class="button button-quiet" id="heroPlay">▶ <span>Play today’s feature</span></button>
+          </div>
+          <div class="hero-meta">
+            <span><b>999</b> for the feeling</span><span class="meta-separator"></span><span>Chicago, always in the mix</span>
+          </div>
+        </div>
+        <div class="hero-art" aria-label="Abstract 999 soundwave artwork">
+          <div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div>
+          <div class="art-glow"></div>
+          <div class="art-card art-card-back"><span>WRLD<br>IN ROTATION</span><i>✳</i></div>
+          <div class="record-disc"><div class="record-label"><span>999</span></div></div>
+          <div class="hero-999">999</div>
+          <div class="art-sticker sticker-top">FEEL IT ALL</div>
+          <div class="art-sticker sticker-bottom"><span class="pulse-bars"><i></i><i></i><i></i><i></i></span> SOUND ON</div>
+          <div class="art-caption">A soundtrack for<br>every version of you.</div>
+        </div>
+        <div class="hero-bottom-row">
+          <span class="scroll-cue"><span class="scroll-line"></span> SCROLL TO EXPLORE</span>
+          <span class="hero-note">Unofficial fan project · no lyrics or leaked audio</span>
+        </div>
+      </section>
+
+      <section class="feature-player page-shell" aria-label="Featured track player">
+        <div class="feature-art"><span>999</span><i class="art-star">✳</i></div>
+        <div class="feature-info">
+          <div class="section-kicker">ON ROTATION TODAY <span class="live-pill"><i></i> DAILY PICK</span></div>
+          <h2 id="featureTitle">Wishing Well</h2>
+          <p id="featureAlbum">Legends Never Die · 2020</p>
+        </div>
+        <button class="round-play" id="featurePlay" aria-label="Play featured track in app">▶</button>
+        <div class="feature-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="feature-foot"><span>Official video · plays here</span><span id="dailyDate"></span></div>
+      </section>
+
+      <section class="daily-section page-shell section-space" id="daily" aria-labelledby="dailyTitle">
+        <div class="section-heading">
+          <div><div class="eyebrow">A NEW ROOM EVERY DAY</div><h2 id="dailyTitle">Today, in your <em>WRLD.</em></h2></div>
+          <div class="date-chip"><span class="date-spark">✳</span><span id="dateLabel">TODAY</span></div>
+        </div>
+        <div class="daily-grid">
+          <article class="daily-feature card-surface">
+            <div class="daily-cover cover-lilac"><span class="cover-index">DAILY<br>FEATURE</span><span class="cover-big">999</span><span class="cover-orbit"></span></div>
+            <div class="daily-feature-body">
+              <div class="section-kicker">TRACK SPOTLIGHT · <span id="dailyEra">LEGENDS NEVER DIE</span></div>
+              <h3 id="dailyTrack">Wishing Well</h3>
+              <p id="dailyNote">A vivid, melodic moment from a posthumous release that brought the community together.</p>
+              <div class="card-actions"><button class="text-button" id="dailyPlay">Play in the room <span>↗</span></button><button class="save-button" id="dailySave" aria-label="Save today's track">♡</button></div>
+            </div>
+          </article>
+          <article class="daily-prompt card-surface">
+            <div class="card-topline"><span class="section-kicker">A MOMENT FOR YOU</span><span class="spark-mini">✳</span></div>
+            <div class="prompt-mark">“</div>
+            <h3 id="dailyPrompt">What feeling do you want to make room for today?</h3>
+            <p>Take a breath. This space is yours.</p>
+            <a class="text-button" href="#my-wrld">Write a private note <span>↗</span></a>
+          </article>
+          <article class="daily-streak card-surface">
+            <div class="streak-icon">✳</div>
+            <div class="section-kicker">YOUR DAILY CHECK-IN</div>
+            <div class="streak-number"><span id="streakNumber">0</span><small>day<br>streak</small></div>
+            <p id="streakCopy">Come back tomorrow to keep your listening ritual going.</p>
+            <button class="button button-light" id="checkInButton">Mark today complete <span>→</span></button>
+            <span class="streak-foot">Saved only on this device</span>
+          </article>
+        </div>
+      </section>
+
+      <section class="game-section page-shell section-space" aria-labelledby="gameTitle">
+        <div class="game-intro"><div class="eyebrow">THE DAILY CHALLENGE</div><h2 id="gameTitle">WRLDle<span class="period">.</span></h2><p>One track. Three tries. A fresh clue every day. No lyrics needed.</p><div class="game-dots" aria-hidden="true"><i></i><i></i><i></i></div></div>
+        <div class="game-card card-surface" id="gameCard">
+          <div class="game-card-top"><span class="game-label">TODAY’S CLUE</span><span class="game-status" id="gameStatus">✳ 3 TRIES LEFT</span></div>
+          <p class="game-clue" id="gameClue">Loading today’s clue…</p>
+          <div class="game-options" id="gameOptions"></div>
+          <div class="game-result" id="gameResult" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <section class="discover-section section-space" id="discover" aria-labelledby="discoverTitle">
+        <div class="page-shell">
+          <div class="section-heading discover-heading"><div><div class="eyebrow">PICK THE VIBE, FIND THE TRACK</div><h2 id="discoverTitle">What’s your <em>frequency?</em></h2></div><p>Start with how you feel. We’ll build a short set from the official releases.</p></div>
+          <div class="mood-grid" id="moodGrid">
+            <button class="mood-card mood-night" data-mood="reflective"><span class="mood-icon">◒</span><span class="mood-title">Thoughtful</span><span class="mood-desc">For the quieter hours</span><span class="mood-arrow">↗</span></button>
+            <button class="mood-card mood-glow" data-mood="melodic"><span class="mood-icon">✳</span><span class="mood-title">Melodic</span><span class="mood-desc">Hooks that stay with you</span><span class="mood-arrow">↗</span></button>
+            <button class="mood-card mood-motion" data-mood="energy"><span class="mood-icon">〰</span><span class="mood-title">In motion</span><span class="mood-desc">Turn the room up</span><span class="mood-arrow">↗</span></button>
+            <button class="mood-card mood-open" data-mood="open"><span class="mood-icon">∞</span><span class="mood-title">Surprise me</span><span class="mood-desc">Let the day decide</span><span class="mood-arrow">↗</span></button>
+          </div>
+          <div class="mix-panel" id="mixPanel" hidden>
+            <div class="mix-panel-head"><div><div class="section-kicker">YOUR MINI MIX</div><h3 id="mixTitle">A set for right now</h3></div><div class="mix-controls"><button class="text-button" id="shuffleMix">Shuffle again ↻</button><button class="save-button" id="closeMix" aria-label="Close mix">×</button></div></div>
+            <div class="mix-tracks" id="mixTracks"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="releases-section page-shell section-space" id="releases" aria-labelledby="releasesTitle">
+        <div class="section-heading"><div><div class="eyebrow">THE RELEASED CATALOG</div><h2 id="releasesTitle">Every era, <em>in color.</em></h2></div><div class="catalog-tools"><label class="search-field"><span aria-hidden="true">⌕</span><input id="catalogSearch" type="search" placeholder="Search tracks or albums" autocomplete="off"><kbd>/</kbd></label><button class="button button-outline" id="downloadSaved">Download saved list ↓</button></div></div>
+        <div class="filter-row" id="releaseFilters" role="group" aria-label="Filter releases">
+          <button class="filter-chip is-active" data-release-filter="all">All releases</button><button class="filter-chip" data-release-filter="studio">Studio albums</button><button class="filter-chip" data-release-filter="ep">EPs & mixtapes</button><button class="filter-chip" data-release-filter="singles">Singles</button><button class="filter-chip" data-release-filter="expanded">Expanded editions</button><button class="filter-chip" data-release-filter="posthumous">Posthumous</button>
+        </div>
+        <div class="release-grid" id="releaseGrid"></div>
+        <div class="release-note"><span class="note-mark">i</span><p>Fan-made notes and original artwork. Release details are cross-checked against official artist and label listings. The newest catalog entry is “We Don’t Get Along” (2026). Tap any record for an overview and featured tracks.</p></div>
+      </section>
+
+      <section class="library-section page-shell section-space" id="library" aria-labelledby="libraryTitle">
+        <div class="section-heading library-heading"><div><div class="eyebrow">THE LISTENING LIBRARY</div><h2 id="libraryTitle">Tracks for <em>the moment.</em></h2></div><div class="library-controls"><button class="filter-chip is-active" data-track-filter="all">All tracks</button><button class="filter-chip" data-track-filter="saved">Saved <span id="savedTabCount">0</span></button><button class="filter-chip" data-track-filter="reflective">Thoughtful</button><button class="filter-chip" data-track-filter="melodic">Melodic</button><button class="filter-chip" data-track-filter="energy">In motion</button></div></div>
+        <div class="track-list" id="trackList"></div>
+        <div class="library-footer"><span id="trackCount">0 tracks</span><button class="text-button" id="loadMoreTracks" hidden>Show more tracks <span>↓</span></button><span class="inline-note">Official releases only · official videos play in the room</span></div>
+      </section>
+
+      <section class="vault-section page-shell section-space" id="vault" aria-labelledby="vaultTitle">
+        <div class="vault-header"><div><div class="eyebrow">THE ARCHIVE, WITH CONTEXT</div><h2 id="vaultTitle">Stories from the <em>vault.</em></h2><p>Recording eras, alternate versions, and posthumous releases have complex histories. This guide focuses on publicly released material and clearly labels official editions and collaborations.</p></div><div class="vault-stamp"><span>999</span><small>ALWAYS<br>REMEMBER</small></div></div>
+        <div class="vault-grid">
+          <article class="vault-card"><span class="vault-index">01 / ERAS</span><h3>Follow the creative timeline</h3><p>Explore the public release journey from early projects through the albums released after 2019.</p><button class="text-button" data-jump="story">Open the timeline ↗</button></article>
+          <article class="vault-card"><span class="vault-index">02 / VERSIONS</span><h3>Know what’s confirmed</h3><p>Fan archives may use working titles, duplicate names, or uncertain recording dates. We label archival claims as unverified.</p><span class="vault-status"><i></i> Context notes · no audio files</span></article>
+          <article class="vault-card"><span class="vault-index">03 / UNRELEASED</span><h3>Keep the music respectful</h3><p>This app doesn’t host or distribute leaked recordings. The vault is here for release context, not downloads.</p><span class="vault-status"><i></i> Metadata only</span></article>
+        </div>
+      </section>
+
+      <section class="mywrld-section page-shell section-space" id="my-wrld" aria-labelledby="myWrldTitle">
+        <div class="section-heading"><div><div class="eyebrow">YOUR SPACE, YOUR PACE</div><h2 id="myWrldTitle">Make it <em>your WRLD.</em></h2></div><button class="button button-outline" id="exportJournal">Export my notes ↓</button></div>
+        <div class="personal-grid">
+          <article class="personal-card saved-card"><div class="personal-card-head"><div><span class="section-kicker">YOUR COLLECTION</span><h3>Saved for later</h3></div><span class="saved-count large-count" id="savedCountLarge">0</span></div><div id="savedTracks" class="saved-tracks"></div><div class="saved-empty" id="savedEmpty"><span>♡</span><p>Your saved tracks will live here.</p><small>Tap the heart beside any track to add it.</small></div></article>
+          <article class="personal-card journal-card"><div class="section-kicker">PRIVATE LISTENING JOURNAL</div><h3>Leave a note for yourself.</h3><p>What do you want to remember from today’s listen?</p><label class="sr-only" for="journalInput">Write a private journal note</label><textarea id="journalInput" rows="4" maxlength="800" placeholder="A thought, a feeling, a moment…"></textarea><div class="journal-actions"><span id="journalStatus">Saved only on this device</span><button class="button button-primary" id="saveJournal">Save note <span>→</span></button></div><div id="journalHistory" class="journal-history"></div></article>
+        </div>
+      </section>
+
+      <section class="story-section page-shell section-space" id="story" aria-labelledby="storyTitle">
+        <div class="story-lead"><div class="eyebrow">THE STORY IN THE RECORDS</div><h2 id="storyTitle">A sound that<br><em>kept moving.</em></h2><p>Jarad Higgins made music that moved between melody and rap, reaching listeners with a direct, open-hearted style. AFTERGLOW 999 celebrates the official records and the community that keeps listening.</p><a class="text-button" href="https://interscope.com/pages/artist/juice-wrld" target="_blank" rel="noreferrer">Official artist page <span>↗</span></a></div>
+        <div class="timeline" id="timeline"></div>
+      </section>
+
+      <section class="closing-banner page-shell" aria-label="Closing message">
+        <div class="closing-symbol">999</div><div><span class="eyebrow">A LITTLE ROOM FOR EVERY FEELING</span><h2>Keep the feeling.<br><em>Pass it on.</em></h2></div><a class="round-link" href="#home" aria-label="Back to top">↑</a><div class="closing-orbit"></div>
+      </section>
+    </main>
+
+    <footer class="site-footer page-shell">
+      <div class="footer-brand"><span class="brand-mark">999</span><div><strong>AFTERGLOW 999</strong><small>MADE BY FANS, WITH LOVE.</small></div></div>
+      <p>Unofficial fan project. Not affiliated with Juice WRLD’s estate, Grade A Productions, or Interscope Records. No lyrics, leaked audio, or copyrighted cover art are included.</p>
+      <div class="footer-links"><a href="https://interscope.com/pages/artist/juice-wrld" target="_blank" rel="noreferrer">Official artist page ↗</a><button id="installButton" hidden>Install app ↓</button></div>
+      <div class="footer-bottom"><span>© <span id="yearNow"></span> AFTERGLOW 999 fan project</span><span>Made to feel like home. <b>999</b></span></div>
+    </footer>
+
+    <div class="player-dock" id="playerDock" aria-label="In-app music player" hidden>
+      <div class="dock-track"><div class="dock-art">999</div><div><strong id="dockTitle">Wishing Well</strong><small id="dockArtist">Juice WRLD</small></div></div>
+      <div class="dock-main"><button class="dock-control" id="dockPrevious" aria-label="Previous track">|◀</button><button class="dock-control dock-play" id="dockPlay" aria-label="Pause or play">▶</button><button class="dock-control" id="dockNext" aria-label="Next track">▶|</button></div>
+      <div class="dock-progress"><span id="dockTime">Ready to play</span><div class="progress-track"><i id="progressFill"></i></div><span id="dockDuration">Official video</span></div>
+      <button class="dock-close" id="dockClose" aria-label="Close player">×</button>
+      <div class="dock-video" id="dockVideo" hidden></div>
+    </div>
+
+    <dialog class="release-dialog" id="releaseDialog" aria-labelledby="dialogTitle">
+      <button class="dialog-close" id="dialogClose" aria-label="Close album details">×</button>
+      <div class="dialog-cover" id="dialogCover"><span>999</span></div>
+      <div class="dialog-content"><div class="eyebrow" id="dialogType">RELEASE</div><h2 id="dialogTitle">Release title</h2><p id="dialogSubtitle"></p><p id="dialogDescription" class="dialog-description"></p><div class="dialog-tracklist" id="dialogTracklist"></div></div>
+    </dialog>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </body>
+</html>

@@ -2,7 +2,7 @@
   "id": "./",
   "name": "WRLD Archives",
   "short_name": "WRLD Archives",
-  "description": "A Juice WRLD music catalog and listening room with AFTERGLOW 999 daily discovery features.",
+  "description": "A Juice WRLD catalog, listening room, daily discovery, playlists, and local library tools.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

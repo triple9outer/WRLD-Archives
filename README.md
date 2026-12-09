@@ -135,3 +135,10 @@ The catalog records Juice WRLD API source IDs and categories, preserves local ID
 6. Optional Tauri desktop companion and Discord Rich Presence.
 
 The backend features above are not part of the current static app. Evaluate hosting costs and data permissions before adding services.
+
+
+## AFTERGLOW 999 listening home
+
+AFTERGLOW 999 is integrated into the WRLD Archives home at <https://triple9outer.github.io/WRLD-Archives/>. It adds a daily released-track pick, mood-based sets, an album quiz, and a private note saved on this device. The old standalone route redirects to the combined app.
+
+The app checks Apple’s official Juice WRLD catalog daily per browser and adds newly listed release metadata to that browser’s catalog. It does not add audio; playback uses local files or authorized cloud links already supported by WRLD Archives.

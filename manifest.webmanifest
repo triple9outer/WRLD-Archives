@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "WRLD Archives",
+  "name": "WRLD Archives · AFTERGLOW 999",
   "short_name": "WRLD Archives",
-  "description": "A responsive Juice WRLD music catalog.",
+  "description": "A Juice WRLD music catalog and listening room with AFTERGLOW 999 daily discovery features.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

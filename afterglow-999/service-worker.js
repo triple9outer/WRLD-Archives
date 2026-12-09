@@ -1,4 +1,4 @@
-const CACHE_NAME = 'afterglow-999-v4';
+const CACHE_NAME = 'afterglow-999-v5';
 const APP_BASE = new URL('./', self.registration.scope);
 const APP_INDEX = new URL('index.html', APP_BASE).href;
 const APP_SHELL = [

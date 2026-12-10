@@ -110,13 +110,19 @@ The app uses Supabase JS v2.119.2 from jsDelivr and PKCE browser sessions. If th
 - The app links to streaming-service searches for released songs; those links do not guarantee availability of a specific recording.
 - Do not add or publish copyrighted recordings unless you have permission to do so.
 
+## Reimagined Discography
+
+Fan-made alternate track sequences are stored separately in `reimagined-discography.mjs`; they do not change the official released or unreleased album lists. Each project is explicitly marked `fanMade`, and its `tracks` array (or three `acts` for *The Outsiders*) is rendered in source order. Track entries may include only a supplied title, version, and `released` or `unreleased` status. A missing status is resolved only when exact-title catalog matches agree; playback and song details require a unique title-and-version match. Ambiguous or missing metadata remains unknown.
+
+Project artwork is displayed only when its data entry includes `artwork: { src, credit, authorized: true }`. Playback and queues resolve to audio already linked to the catalog or authorized cloud storage. Saved projects stay in the current browser's library. Discord hides the title and project name for unreleased entries from this section. The WRLD AI panel sends only the project list, selected catalog metadata, and the user's question to the local desktop companion; it does not send audio or lyrics.
+
 ## Checks
 
 Requires Node.js 20 or newer. Run the same checks used by GitHub Actions:
 
 ```sh
 node scripts/validate.mjs
-node --test catalog.test.mjs catalog-api.test.mjs lyrics-api.test.mjs library-tools.test.mjs cloud-audio.test.mjs music-video-api.test.mjs
+node --test catalog.test.mjs catalog-api.test.mjs lyrics-api.test.mjs library-tools.test.mjs cloud-audio.test.mjs music-video-api.test.mjs reimagined-discography.test.mjs desktop-assistant/discord-presence.test.mjs
 ```
 
 ## Local desktop assistant

@@ -19,6 +19,8 @@ const discordWorkflow = readFileSync(join(root, '.github', 'workflows', 'discord
 const manifest = JSON.parse(readFileSync(join(root, 'manifest.webmanifest'), 'utf8'));
 const { default: coverIndex } = await import('../cover-index.mjs');
 const { default: juicewrldArtwork } = await import('../juicewrldio-artwork-index.mjs');
+const { reimaginedProjects, REIMAGINED_EXPECTED_PROJECTS, REIMAGINED_EXPECTED_TRACKS, validateReimaginedProjects } = await import('../reimagined-discography.mjs');
+const archiveAiServer = readFileSync(join(root, 'desktop-assistant', 'server.mjs'), 'utf8');
 
 assert.match(html, /<script type="module">[\s\S]*?import \{ filterCatalogTracks, mergeApiAlbums, mergeApiCatalog \} from '\.\/catalog\.mjs';/);
 assert.match(html, /src="\.\/auth-config\.js"/, 'the static app must load its public auth config');
@@ -37,6 +39,10 @@ assert.match(discordWorkflow, /branches:\s*\n\s*- main/, 'Discord notices must r
 assert.match(discordWorkflow, /allowed_mentions: \{parse: \[\]\}/, 'Discord notices must not ping server members');
 assert.doesNotMatch(discordWorkflow, /https:\/\/discord\.com\/api\/webhooks\/\d+\//, 'Discord webhook credentials must never be hard-coded');
 assert.match(worker, /'\.\/catalog\.mjs'/, 'service worker must cache the catalog module');
+assert.match(worker, /'\.\/reimagined-discography\.mjs'/, 'service worker must cache the Reimagined Discography data module');
+assert.deepEqual(validateReimaginedProjects(reimaginedProjects), [], 'the configured reimagined projects must match the required structure');
+assert.equal(REIMAGINED_EXPECTED_PROJECTS, 8);
+assert.equal(REIMAGINED_EXPECTED_TRACKS, 150);
 assert.match(worker, /'\.\/cover-index\.mjs'/, 'service worker must cache the bundled cover map');
 assert.match(worker, /'\.\/juicewrldio-artwork-index\.mjs'/, 'service worker must cache the unreleased artwork catalog');
 assert.match(worker, /'\.\/itunes-artwork-index\.mjs'/, 'service worker must cache the released artwork catalog');
@@ -45,6 +51,12 @@ assert.match(worker, /wrld-archives-shell-v[0-9]+/, 'service worker cache must u
 assert.match(worker, /'\.\/auth-config\.js'/, 'service worker must cache the public auth configuration file');
 assert.match(worker, /'\.\/account-auth\.mjs'/, 'service worker must cache the account sign-in module');
 assert.match(html, /name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/, 'mobile safe areas must be enabled');
+assert.match(html, /href="#reimagined" data-nav="reimagined"/, 'the sidebar must expose Reimagined Discography');
+assert.match(html, /id="reimagined" hidden/, 'Reimagined Discography must have a dedicated route view');
+assert.match(html, /id="archiveCatalogView"/, 'the official archive must remain in its own view');
+assert.match(html, /artwork\?\.authorized!==true\|\|!String\(project\?\.artwork\?\.credit/, 'fan project artwork must require explicit authorization and attribution');
+assert.match(html, /showUnreleased:discordShowUnreleased&&!track\?\.hideUnreleased/, 'Discord must hide unreleased titles from reimagined projects');
+assert.match(html, /id="reimaginedAiDialog"/, 'fan project pages must expose the WRLD AI panel');
 assert.match(html, /rel="apple-touch-icon"[^>]*href="apple-touch-icon.png"/, 'iOS home-screen icon must be declared');
 assert.match(html, /playsinline webkit-playsinline/, 'audio playback must stay in the app viewport on mobile browsers');
 assert.match(html, /--wrld-side-width:0px/, 'mobile player must not reserve a desktop sidebar gutter');
@@ -84,6 +96,12 @@ assert.match(moduleScript, /discordMobilePresenceUnsupported/, 'phone browsers m
 assert.match(moduleScript, /Phone playback cannot update Discord activity in this web app/, 'phone users must see why Rich Presence is unavailable here');
 assert.match(moduleScript, /import \{ initAccountAuth \} from '\.\/account-auth\.mjs'/, 'the app must initialize optional account sign-in');
 assert.match(moduleScript, /initAccountAuth\(\)/, 'account sign-in handlers must be initialized');
+assert.match(moduleScript, /from '\.\/reimagined-discography\.mjs'/, 'the app must load its separate fan-made discography data');
+assert.match(moduleScript, /function renderReimaginedRoute\(/, 'Reimagined Discography must provide project detail routes');
+assert.match(moduleScript, /function startReimaginedPlayback\(/, 'fan projects must use the shared player and queue');
+assert.match(archiveAiServer, /url\.pathname === '\/api\/archive\/ask'/, 'the local WRLD AI route must be registered');
+assert.match(archiveAiServer, /function isArchiveAiRequest\(/, 'the local WRLD AI route must require a loopback host and configured origin');
+assert.match(archiveAiServer, /10 questions per minute/, 'the local WRLD AI route must enforce a usage limit');
 assert.match(moduleScript, /async function fetchSongCatalog\(/, 'the app must use its Cloudflare catalog API when available');
 assert.match(moduleScript, /api\/catalog/, 'the app must request metadata from the public catalog API');
 assert.match(accountAuth, /@supabase\/supabase-js@2\.119\.2/, 'auth client must use a pinned Supabase JS release');

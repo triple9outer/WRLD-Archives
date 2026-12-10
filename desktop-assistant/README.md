@@ -48,6 +48,10 @@ The music page can optionally show the current song on the listener's Discord pr
 
 Discord currently restricts the `rpc` scope used for Rich Presence to approved applications. Discord can reject the connection until it grants RPC access; public availability may require approval. Discord's activity privacy settings also control who can see a profile status. The page's setup dialog explains these limits and the local companion steps.
 
+## Reimagined Discography AI
+
+The fan-made project pages can send a question and catalog-only context to `POST /api/archive/ask` on this computer. The route uses the local Ollama model without file, web, or desktop tools, accepts requests only from loopback or the exact `WRLD_ARCHIVES_ORIGIN`, and limits use to 10 questions per minute. For a hosted page, set `WRLD_ARCHIVES_ORIGIN` to that exact site origin in `desktop-assistant/.env` and restart the companion; for the companion's own local page, leave it blank. Start Ollama and this companion to use the in-app WRLD AI panel. Only tracklist and catalog metadata plus the typed question are sent; no audio or lyrics are included.
+
 ## Local model
 
 The default model is `qwen3:1.7b`. Ollama lists this model at about 1.4 GB. The app sends chat only to the local Ollama endpoint. Do not enable a cloud model in Ollama if you want to keep inference local.

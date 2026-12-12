@@ -9,5 +9,5 @@ export function cloudOriginalLrcMatch({ fingerprint, etag, size } = {}) {
   const row = legacy ? byEtagSize.get(hash + ':' + size) : byFingerprint.get(fingerprint);
   if (!row || (fingerprint && byFingerprint.get(fingerprint) !== row)) return null;
   if (Number(row[1].split(':')[1]) !== Number(size)) return null;
-  return { id: row[2], sha256: row[3] };
+  return { id: row[2], sha256: row[3], timingVerified: row[4] };
 }

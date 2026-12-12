@@ -147,6 +147,7 @@ async function listPublicAudio(bucket) {
         if (entry && validOriginalLrc(stored,entry.item.catalogId,entry.item.etag,entry.match)) {
           entry.item.originalLrcId = entry.match.id;
           entry.item.originalLrcSha256 = entry.match.sha256;
+          entry.item.originalLrcTiming = entry.match.timingVerified ? 'verified' : 'unverified';
         }
       }
       originalCursor = result.truncated ? result.cursor : undefined;
@@ -258,7 +259,7 @@ async function handleOriginalLrc(request, env, url) {
   if (!item || item.catalogId !== id || !item.etag) return json({error:'This recording is unavailable.'},404);
   if (url.searchParams.get('audioEtag') !== item.etag) return json({error:'This request needs the current audio revision.'},409);
   const match = cloudOriginalLrcMatch(item);
-  if (!match) return json({error:'No timed original was matched to this recording.'},404);
+  if (!match) return json({error:'No provider original was matched to this recording.'},404);
   const key = originalLrcKey(id,item.etag,match);
   if (request.method === 'PUT') {
     if (url.searchParams.get('sourceId') !== match.id || request.headers.get('X-WRLD-Lyrics-Rights') !== 'yes') {
@@ -295,6 +296,7 @@ async function handleOriginalLrc(request, env, url) {
   return new Response(headOnly ? null : stored.body,{headers:{
     'content-type':'text/plain; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff',
     'etag':'"'+match.sha256+'"','x-wrld-lyric-source':'https://juicewrld.io/song/'+match.id,
+    'x-wrld-lyric-timing':match.timingVerified ? 'verified' : 'unverified',
     'content-length':String(stored.size)
   }});
 }
@@ -503,7 +505,7 @@ export async function onRequest({ request, env }) {
       'access-control-allow-origin': mirrorOrigin,
       'access-control-allow-methods': 'GET, HEAD, OPTIONS',
       'access-control-allow-headers': 'Range, X-WRLD-Archives',
-      'access-control-expose-headers': 'Accept-Ranges, Content-Range, Content-Length, ETag, X-WRLD-Lyric-Source',
+      'access-control-expose-headers': 'Accept-Ranges, Content-Range, Content-Length, ETag, X-WRLD-Lyric-Source, X-WRLD-Lyric-Timing',
       'vary': 'Origin'
     };
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });

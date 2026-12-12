@@ -8,9 +8,10 @@ test('every allowlisted take matches its exact bytes, including legacy uploads',
   assert.ok(rows.length > 0);
   assert.equal(new Set(rows.map(row => row[0])).size, rows.length);
   assert.equal(new Set(rows.map(row => row[1])).size, rows.length);
-  for (const [fingerprint, etagSize, id, sha256] of rows) {
+  for (const [fingerprint, etagSize, id, sha256, timingVerified] of rows) {
     const [md5, size] = etagSize.split(':');
-    const expected = { id, sha256 };
+    const expected = { id, sha256, timingVerified };
+    assert.equal(typeof timingVerified, 'boolean');
     assert.match(fingerprint, /^[a-f0-9]{64}$/);
     assert.match(md5, /^[a-f0-9]{32}$/);
     assert.match(sha256, /^[a-f0-9]{64}$/);
@@ -25,7 +26,7 @@ test('every allowlisted take matches its exact bytes, including legacy uploads',
 });
 
 test('publishing an original is immutable, attested, restricted to its revision and separate from saved captions', async t => {
-  const [fingerprint, etagSize, sourceId, sha256] = rows[0];
+  const [fingerprint, etagSize, sourceId, sha256, timingVerified] = rows[0];
   const [md5, size] = etagSize.split(':');
   const etag = '"' + md5 + '"';
   const id = 'cloud-original-fixture';
@@ -80,11 +81,13 @@ test('publishing an original is immutable, attested, restricted to its revision 
   const published = await listItem();
   assert.equal(published.originalLrcId, sourceId);
   assert.equal(published.originalLrcSha256, sha256);
+  assert.equal(published.originalLrcTiming, timingVerified ? 'verified' : 'unverified');
   assert.equal(published.publicLyricsRevision, originalFields.publicLyricsRevision);
   const response = await request(params, {headers: {Origin: 'https://triple9outer.github.io'}});
   assert.equal(response.status, 200);
   assert.match(response.headers.get('access-control-expose-headers'), /X-WRLD-Lyric-Source/);
   assert.equal(response.headers.get('x-wrld-lyric-source'), 'https://juicewrld.io/song/' + sourceId);
+  assert.equal(response.headers.get('x-wrld-lyric-timing'), published.originalLrcTiming);
   assert.equal(await response.text(), body);
   assert.equal(await (await request(params, {method: 'HEAD'})).text(), '');
   audio.httpEtag = '"replacement"';

@@ -1,6 +1,22 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { filterCatalogTracks, mergeApiAlbums, mergeApiCatalog, normalizeApiSong } from './catalog.mjs';
+import { filterCatalogTracks, mergeApiAlbums, mergeApiCatalog, normalizeApiSong, nativeListeningUrl } from './catalog.mjs';
+
+test('external player links follow the exact available recording through refreshes',()=>{
+  const first={id:95062,name:'10 Feet (v3)',category:'unreleased',has_audio:true};
+  let {tracks}=mergeApiCatalog([], [first]);
+  assert.equal(nativeListeningUrl(tracks[0]),'https://player.juicewrldapi.com/track/95062');
+  assert.equal(tracks[0].hasAudio,false);
+  tracks=mergeApiCatalog(tracks,[{...first,has_audio:false}]).tracks;
+  assert.equal(nativeListeningUrl(tracks[0]),'');
+  const raw=normalizeApiSong({...first,has_audio:undefined,path:'audio.mp3'});
+  assert.equal(nativeListeningUrl(raw),'https://player.juicewrldapi.com/track/95062');
+  for(const flags of [{sourceId:'../123'},{remaster:true},{sourceCategory:'unsurfaced'}]) {
+    assert.equal(nativeListeningUrl({...raw,...flags}),'');
+  }
+  tracks=mergeApiCatalog([raw],[{...first,id:1234,has_audio:undefined}]).tracks;
+  assert.equal(nativeListeningUrl(tracks[0]),'');
+});
 
 const apiSong = (overrides = {}) => ({
   id: 101, name: 'Rental (v1)', category: 'unreleased', album: '', era: { name: 'DRFL' },

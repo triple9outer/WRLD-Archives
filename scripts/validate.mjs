@@ -4,6 +4,7 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { metadataOnly } from '../functions/api/catalog.js';
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const html = readFileSync(join(root, 'index.html'), 'utf8');
@@ -104,7 +105,11 @@ assert.ok(manifest.icons?.length, 'manifest must declare an icon');
 assert.ok(catalog.includes('export function mergeApiCatalog'));
 assert.match(catalogApi, /songs\/?\?all=true&versions=true/);
 assert.match(catalogApi, /function metadataOnly\(/, 'the public catalog API must return metadata only');
-assert.doesNotMatch(catalogApi, /audio_url|song\.path|preview_url/i, 'the catalog API must not expose audio URLs or source file paths');
+const privateMedia='https://private.example.invalid/source-file.mp3';
+const listeningMetadata=metadataOnly({id:1,name:'Test',category:'released',path:privateMedia,audio_url:privateMedia,preview_url:privateMedia});
+assert.equal(listeningMetadata.has_audio,true);
+assert.ok(['path','audio_url','preview_url'].every(key=>!(key in listeningMetadata)) && !JSON.stringify(listeningMetadata).includes(privateMedia),
+  'the catalog API must not expose audio URLs or source file paths');
 
 const moduleScript = html.match(/<script type="module">([\s\S]*?)<\/script>/)?.[1];
 assert.ok(moduleScript, 'main application module must exist');

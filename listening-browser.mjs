@@ -1,0 +1,114 @@
+import { listeningRecordings, listeningSourceForTrack, searchListeningSources } from './listening-sources.mjs';
+import { cloudOriginalLrcMatch } from './cloud-original-lrc.mjs';
+import { mountReleasePlayer } from './release-embed.mjs';
+import { nativeListeningUrl } from './catalog.mjs';
+
+const pageSize=36;
+const number=value=>value.toLocaleString();
+const duration=seconds=>seconds ? Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0') : '';
+
+function sourceLink(record) {
+  const link=document.createElement('a');
+  link.href=record.url;
+  link.target='_blank';link.rel='noopener noreferrer';link.className='listeningSourceLink sourceLink';
+  link.textContent='Listen on JuiceWRLD.io ↗';
+  link.setAttribute('aria-label','Listen to '+[record.title,record.version].filter(Boolean).join(' · ')+' on JuiceWRLD.io (opens in a new tab)');
+  return link;
+}
+
+export function mountListeningBrowser({dialog,detailActions,artwork,playCloud,pauseCurrent}) {
+  const search=dialog.querySelector('#listeningSearch'),filter=dialog.querySelector('#listeningStatus');
+  const count=dialog.querySelector('#listeningCount'),rows=dialog.querySelector('#listeningRows'),more=dialog.querySelector('#listeningMore');
+  const releaseContainer=dialog.querySelector('[data-release-player]');
+  const preview=mountReleasePlayer(releaseContainer,{onOpen:pauseCurrent});
+  const covers=new Map(artwork.map(record=>[record.id,record.cover]));
+  const cloudBySource=new Map();
+  const rowLabel=record=>[record.title,record.version,record.era,record.status,record.duration].join('|');
+  const labels=new Set(),repeated=new Set();
+  for (const record of listeningRecordings) {
+    const key=rowLabel(record);
+    if (labels.has(key)) repeated.add(key);
+    labels.add(key);
+  }
+  let matches=[],drawn=0,detail=null,nativePage='';
+
+  function addCloudAction(container,record) {
+    if (!cloudBySource.get(record.id)) return;
+    const button=document.createElement('button');
+    button.className='secondary';button.type='button';button.textContent='Play in WRLD Archives';button.dataset.cloudPlay=record.id;
+    button.onclick=()=>{
+      const item=cloudBySource.get(record.id);
+      if (!item) return;
+      preview.close();
+      container.closest('dialog')?.close();
+      void playCloud(item);
+    };
+    container.append(button);
+  }
+  function drawDetail() {
+    detailActions.replaceChildren();detailActions.hidden=!detail && !nativePage;
+    if (detail) {
+      addCloudAction(detailActions,detail);
+      detailActions.append(sourceLink(detail));
+    }
+    if (nativePage) {
+      const link=document.createElement('a');
+      link.className='sourceLink';link.href=nativePage;link.target='_blank';link.rel='noopener noreferrer';
+      link.textContent='Listen on JuiceWRLDAPI ↗';
+      detailActions.append(link);
+    }
+  }
+  function appendRows(amount) {
+    const page=matches.slice(drawn,drawn+amount),fragment=document.createDocumentFragment();
+    for (const record of page) {
+      const row=document.createElement('li');row.dataset.recording=record.id;
+      const tile=document.createElement('span');tile.className='listeningCover';tile.setAttribute('aria-hidden','true');
+      const cover=covers.get(record.id);
+      if (cover) {
+        const img=document.createElement('img');img.alt='';img.loading='lazy';img.width=48;img.height=48;
+        img.onerror=()=>img.remove();img.src=cover;tile.append(img);
+      }
+      const info=document.createElement('div'),title=document.createElement('strong'),meta=document.createElement('small');
+      info.className='listeningInfo';title.textContent=record.title;
+      meta.textContent=[record.status==='released'?'Released':'Leaked',record.version,record.era,duration(record.duration),repeated.has(rowLabel(record)) ? record.id : ''].filter(Boolean).join(' · ');
+      info.append(title,meta);
+      const actions=document.createElement('div');actions.className='listeningActions';
+      addCloudAction(actions,record);
+      if (preview.canPlay(record)) {
+        const button=document.createElement('button');button.type='button';button.className='secondary';button.dataset.releasePreview=record.id;
+        button.textContent='Apple Music preview';button.onclick=()=>preview.open(record);actions.append(button);
+      }
+      actions.append(sourceLink(record));row.append(tile,info,actions);fragment.append(row);
+    }
+    rows.append(fragment);drawn+=page.length;more.hidden=drawn>=matches.length;
+    count.textContent=matches.length ? number(matches.length)+' matching '+(matches.length===1?'recording':'recordings')+(drawn<matches.length?' · showing '+number(drawn):'') : 'No matching recordings. Try another title, version or filter.';
+  }
+  function render(limit=pageSize) {
+    matches=searchListeningSources(search.value,filter.value);
+    drawn=0;rows.replaceChildren();appendRows(limit);
+  }
+  function filterChanged() {preview.close();render()}
+  search.addEventListener('input',filterChanged);filter.addEventListener('change',filterChanged);
+  dialog.addEventListener('close',()=>preview.close());
+  dialog.querySelector('[data-listening-close]').onclick=()=>dialog.close();
+  more.onclick=()=>{const next=drawn;appendRows(pageSize);rows.children[next]?.querySelector('button,a')?.focus()};
+  return {
+    open() {
+      search.value='';filter.value='all';preview.close();render();dialog.showModal();search.focus();
+    },
+    setDetail(track,reviewedPage,nativeTrack=track) {
+      detail=listeningSourceForTrack(track,reviewedPage);nativePage=nativeListeningUrl(nativeTrack);drawDetail();
+    },
+    setCloudItems(items) {
+      cloudBySource.clear();
+      for (const item of items) {
+        const match=cloudOriginalLrcMatch(item);
+        if (!match) continue;
+        const prior=cloudBySource.get(match.id);
+        if (prior===undefined) cloudBySource.set(match.id,item);
+        else if (prior && (prior.size!==item.size || !(prior.etag && item.etag===prior.etag || prior.fingerprint && item.fingerprint===prior.fingerprint))) cloudBySource.set(match.id,null);
+      }
+      drawDetail();if (dialog.open) render(Math.max(pageSize,drawn));
+    }
+  };
+}

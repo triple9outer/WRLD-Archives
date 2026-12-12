@@ -1,0 +1,61 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {listeningRecordings,listeningSourceById,listeningSourceForTrack,searchListeningSources} from './listening-sources.mjs';
+import {collectListeningRows} from './scripts/refresh-listening-sources.mjs';
+
+test('the listening index is unique by exact provider edition and links only to attributed song pages',()=>{
+  assert.ok(listeningRecordings.length>2000);
+  assert.equal(new Set(listeningRecordings.map(row=>row.id)).size,listeningRecordings.length);
+  for (const row of listeningRecordings) {
+    assert.equal(row.hasAudio,true);
+    assert.ok(row.title && ['leaked','released','session'].includes(row.status));
+    assert.match(row.id,/^[a-z0-9_-]+$/);
+    assert.equal(row.url,'https://juicewrld.io/song/'+row.id);
+    assert.equal(listeningSourceById(row.id),row);
+  }
+  assert.equal(listeningSourceById('10 Feet'),null);
+  assert.equal(listeningSourceById('https://different.test'),null);
+});
+
+test('the refresh validates full playable metadata before replacing the snapshot',async()=>{
+  const song=(id,status)=>({id,status,hasAudio:true,title:'Same title',url:'https://juicewrld.io/song/'+id});
+  const urls=[];
+  const released=song('recording-release','released'), leaked=song('recording-v2','leaked'), misc=song('recording-misc','misc');
+  const meta={total:3,offset:0,next:null};
+  const collected=await collectListeningRows(async url=>{
+    urls.push(url);
+    if (urls.length===1) return {data:[released],meta:{...meta,next:url+'&offset=1'}};
+    return {data:[misc,leaked],meta:{...meta,offset:1}};
+  });
+  assert.deepEqual(collected.map(row=>row[0]),['recording-release','recording-v2']);
+  for (const data of [[released,leaked],[released,released,leaked],[released,leaked,{...misc,hasAudio:false}],
+    [released,leaked,{...misc,url:'https://another.test/song/edition'}]]) {
+    await assert.rejects(collectListeningRows(async()=>({data,meta})));
+  }
+  await assert.rejects(collectListeningRows(async()=>({data:[released],meta:{...meta,next:'https://another.test/?offset=1'}})));
+});
+
+test('search retains separate song versions, releases and playable session edits',()=>{
+  const ids=(query,status)=>searchListeningSources(query,status).map(row=>row.id);
+  assert.deepEqual(ids('10 feet','released'),['10-feet-drfl']);
+  assert.deepEqual(ids('10 feet v1.2','leaked'),['10-feet-drfl-unreleased']);
+  assert.deepEqual(ids('10 feet v1','leaked'),[]);
+  assert.deepEqual(ids('10 FEET V3','leaked'),['10-feet-drfl-unreleased-2']);
+  assert.ok(ids('10 feet','session').includes('10-feet-drfl-sessions--edit-jw81b5ae'));
+  assert.ok(!ids('10 feet','session').includes('10-feet-drfl-sessions'));
+  assert.ok(!ids('10 feet','released').includes('10-feet-drfl-unreleased-2'));
+  assert.deepEqual(ids('high tide','leaked'),['high-tide-aff','high-tide-out']);
+});
+
+test('reviewed catalog links require playable, compatible editions even for songs without timed lyrics',()=>{
+  const item={title:'Jet Lag',version:'V1.1',status:'unreleased',duration:'2:35'};
+  const page='https://juicewrld.io/song/jet-lag-out';
+  assert.equal(listeningSourceForTrack(item,page)?.id,'jet-lag-out');
+  for (const changes of [{version:'V1'},{status:'released'},{sourceCategory:'unsurfaced'},
+    {leakStatus:'unleaked'},{version:'V1.1 · session edit'},{duration:'3:35'},{remaster:true}]) {
+    assert.equal(listeningSourceForTrack({...item,...changes},page),null);
+  }
+  assert.equal(listeningSourceForTrack(item,page+'?copy=1'),null);
+  assert.equal(listeningSourceForTrack(item,'https://juicewrld.io/song/10-feet-drfl-sessions'),null);
+  assert.equal(listeningSourceForTrack(item,''),null);
+});

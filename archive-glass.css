@@ -177,3 +177,28 @@ body .project .projectCover {border-radius:8px!important}
 #trackConnectionsPanel details summary {cursor:pointer;min-height:28px}
 #trackConnectionsPanel details button {display:block;width:100%;padding:8px 10px;margin:5px 0;text-align:left;min-height:40px;white-space:normal}
 #trackConnectionsPanel details button small {display:block;opacity:.8}
+
+#listeningDialog {width:min(54rem,calc(100% - 20px))}
+.listeningFilters {display:grid;grid-template-columns:minmax(0,1fr) minmax(8rem,auto);gap:10px}
+.listeningFilters label,.listeningInfo {display:grid;align-content:center;gap:4px;min-width:0}
+.listeningFilters :is(input,select) {width:100%;min-width:0;min-height:44px}
+#listeningRows {list-style:none;margin:0;padding:0}
+#listeningRows li {display:grid;grid-template-columns:48px minmax(0,1fr) auto;align-items:center;gap:10px;padding:12px 0;border-top:1px solid var(--glass-edge)}
+.listeningCover {width:48px;height:48px;border-radius:8px;overflow:hidden;background:linear-gradient(145deg,var(--app-accent),var(--app-canvas,#22172d))}
+.listeningCover img {width:100%;height:100%;object-fit:cover}
+.listeningInfo {overflow-wrap:anywhere}
+.listeningInfo small {color:var(--muted,#c7bace)}
+.listeningActions:not([hidden]) {display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+#listeningRows .listeningActions {justify-content:flex-end;max-width:24rem}
+.listeningActions :is(a,button) {font-size:.82rem;line-height:1.2;white-space:normal;min-height:40px;padding:7px 11px}
+.listeningActions a {display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+.listeningActions a:hover,.listeningActions a:focus-visible {text-decoration:underline}
+#songListeningActions:not([hidden]) {margin-block:8px}
+@media(max-width:680px) {
+  #listeningRows li {grid-template-columns:44px minmax(0,1fr);gap:6px 10px}
+  .listeningCover {width:44px;height:44px}
+  #listeningRows .listeningActions {grid-column:1/-1;max-width:none;justify-content:flex-start}
+  .listeningActions :is(a,button) {min-height:44px}
+  #listeningDialog .featureDialogShell {min-width:0}
+}
+@media(max-width:360px) {.listeningFilters {grid-template-columns:minmax(0,1fr)}}

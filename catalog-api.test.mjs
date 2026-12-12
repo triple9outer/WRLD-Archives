@@ -30,6 +30,10 @@ test('catalog API returns full public metadata without file paths or audio URLs'
   assert.equal(data.items.length, 3);
   assert.equal(data.items[1].name, 'Unreleased Song (v2)');
   assert.equal(data.items[1].era, 'OUT');
+  assert.equal(data.items[0].has_audio,true);
+  assert.equal(metadataOnly({...sample[0],path:null}).has_audio,false);
+  assert.equal(metadataOnly({...sample[0],path:'  '}).has_audio,false);
+  assert.equal('has_audio' in data.items[1],false);
   assert.equal(Object.hasOwn(data.items[0], 'path'), false);
   assert.equal(Object.hasOwn(data.items[0], 'audio_url'), false);
   assert.equal(Object.hasOwn(data.items[0], 'image_url'), false);

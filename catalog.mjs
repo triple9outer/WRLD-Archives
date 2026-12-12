@@ -18,6 +18,13 @@ export function catalogTrackKey(track) {
   return `${normalizeCatalogKey(track.title)}|${normalizeCatalogKey(track.version)}`;
 }
 
+export function nativeListeningUrl(track) {
+  if (track?.source !== 'juicewrldapi' || track.nativeHasAudio !== true ||
+      track.remaster || !['released','unreleased'].includes(track.sourceCategory) ||
+      !/^[1-9]\d*$/.test(String(track.sourceId))) return '';
+  return 'https://player.juicewrldapi.com/track/'+track.sourceId;
+}
+
 export function normalizeApiSong(song) {
   if (!song || !SUPPORTED_CATEGORIES.has(song.category)) return null;
   const rawTitle = String(song.name || song.track_titles?.[0] || '').trim();
@@ -39,6 +46,8 @@ export function normalizeApiSong(song) {
     source: 'juicewrldapi',
     sourceId: song.id == null ? '' : String(song.id),
     sourceCategory: String(song.category),
+    ...(typeof song.has_audio === 'boolean' ? {nativeHasAudio:song.has_audio} :
+      typeof song.path === 'string' || song.path === null ? {nativeHasAudio:Boolean(song.path?.trim())} : {}),
     ...(typeof song.has_synced_lyrics === 'boolean' && typeof song.has_lyrics === 'boolean'
       ? {nativeLyricsKind:song.has_synced_lyrics ? 'timed' : song.has_lyrics ? 'plain' : ''} : {}),
     album,
@@ -74,6 +83,7 @@ export function mergeApiCatalog(existingTracks, apiSongs, createId = () => crypt
         updated++;
       }
       if (track.source !== normalized.source || track.sourceId !== normalized.sourceId) {
+        delete track.nativeHasAudio;
         track.source = normalized.source;
         track.sourceId = normalized.sourceId;
         updated++;
@@ -84,6 +94,10 @@ export function mergeApiCatalog(existingTracks, apiSongs, createId = () => crypt
       }
       if (normalized.nativeLyricsKind !== undefined && track.nativeLyricsKind !== normalized.nativeLyricsKind) {
         track.nativeLyricsKind = normalized.nativeLyricsKind;
+        updated++;
+      }
+      if (normalized.nativeHasAudio !== undefined && track.nativeHasAudio !== normalized.nativeHasAudio) {
+        track.nativeHasAudio=normalized.nativeHasAudio;
         updated++;
       }
       const leakStatus = track.remaster ? 'unleaked' : normalized.leakStatus;

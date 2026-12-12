@@ -1,0 +1,158 @@
+/* Shared material for the library, navigation, and transport. */
+:root {
+  --archive-glass: color-mix(in srgb, var(--app-canvas,#181320) 85%, transparent);
+  --archive-rim: color-mix(in srgb, var(--app-accent) 18%, #ffffff12);
+  --archive-sheen: inset 0 1px 0 #ffffff18, 0 10px 32px #06020d38;
+}
+body main {
+  background: radial-gradient(ellipse 85% 460px at 24% 0%,color-mix(in srgb,var(--app-accent) 21%,transparent),transparent),
+    linear-gradient(180deg,transparent,color-mix(in srgb,var(--app-canvas) 50%,transparent) 720px);
+}
+#sidebar, .top, #player, #mobileBottomNav {
+  background: var(--archive-glass)!important;
+  border: 1px solid var(--archive-rim)!important;
+  box-shadow: var(--archive-sheen)!important;
+  -webkit-backdrop-filter: blur(22px) saturate(1.35)!important;
+  backdrop-filter: blur(22px) saturate(1.35)!important;
+}
+#sidebar .sideNav {background:transparent}
+#sidebar .sideBrand {border-bottom-color:var(--archive-rim)}
+#sidebar .sideLink.active, #sidebar .sideLink[aria-pressed="true"] {
+  border-radius:12px; background:color-mix(in srgb,var(--app-accent) 18%,transparent);
+}
+.top {border-radius:0 0 16px 16px!important;padding-inline:16px!important}
+.top h1 {font-family:'DM Sans',system-ui,sans-serif;letter-spacing:-.055em!important}
+#homeHub .homeWelcome {
+  isolation:isolate; position:relative; display:grid; grid-template-columns:minmax(0,1fr) auto;
+  align-content:end; align-items:end; min-height:clamp(158px,17vw,220px); padding:clamp(19px,3vw,38px);
+  border-radius:24px; border:1px solid var(--archive-rim); color:white; overflow:hidden;
+  background:linear-gradient(100deg,#100916ea 7%,#100916b8 57%,#12091f68),
+    var(--archive-hero-cover,linear-gradient(125deg,#612d87,#2f2341 58%,#a26180));
+  background-size:cover; background-position:center 40%; box-shadow:var(--archive-sheen);
+}
+#homeHub .homeWelcome h2 {font-size:clamp(30px,4.3vw,64px);line-height:1.04;letter-spacing:-.055em;text-wrap:balance}
+#homeHub .homeWelcomeActions {position:relative;z-index:1;flex-wrap:wrap}
+#homeHub .homeCard, .dailySuite article, .featureDialog .featureMetric, #archiveCatalogView .project:hover {
+  background:linear-gradient(155deg,#ffffff0c,transparent 45%),var(--archive-glass);
+  border:1px solid var(--archive-rim);border-radius:16px;box-shadow:inset 0 1px 0 #ffffff0a;
+}
+#homeHub .homeCard h3, .archiveSectionHeading h2 {letter-spacing:-.035em}
+#catalog #search {background:color-mix(in srgb,var(--app-canvas) 85%,white)!important;box-shadow:inset 0 0 0 1px var(--archive-rim)!important}
+#player {border-radius:20px!important}
+#player .playerDockCover, .nowPlayingCover {border-radius:12px!important;box-shadow:0 6px 18px #0005!important}
+#nowPlayingDialog {border-radius:24px;border-color:var(--archive-rim);box-shadow:0 28px 110px #000a}
+#nowPlayingDialog .nowPlayingLyricsPanel {background:#10101778;border:1px solid var(--archive-rim);border-radius:16px}
+#nowPlayingDialog .nowPlayingLyrics p.active {color:white;text-shadow:0 1px 9px #0007}
+#player .playerDockCopy b, .homeTrackCopy b {overflow-wrap:anywhere}
+#mobileBottomNav {border-radius:17px 17px 0 0}
+#captionDraftStatus:not(:empty){display:block;padding-block:8px}
+#archiveCatalogView :focus-visible, dialog :focus-visible {outline:2px solid var(--app-accent);outline-offset:2px}
+@media(max-width:850px) {
+  #homeHub .homeWelcome {grid-template-columns:minmax(0,1fr);gap:18px}
+  #homeHub .homeWelcomeActions {justify-content:flex-start}
+}
+@media(max-width:700px) {
+  #homeHub .homeWelcome {min-height:154px;border-radius:17px}
+  #nowPlayingDialog {border-radius:18px}
+  #sidebar {background:color-mix(in srgb,var(--app-canvas) 96%,transparent)!important}
+}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more) {
+  :root {--archive-glass:var(--app-canvas,#181320);--archive-rim:#8c8296}
+  #sidebar,.top,#player,#mobileBottomNav {-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+  #nowPlayingDialog .nowPlayingLyricsPanel {background:#15121a}
+}
+#fanRoomDialog .featureDialogShell {display:grid;gap:16px}
+.fanRank {display:grid;gap:6px;margin-bottom:12px}
+.fanRank button {text-align:start}
+.fanRank button:disabled {color:inherit;opacity:.8}
+.fanCards {display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px;max-height:48dvh;overflow:auto}
+.fanCards article {display:grid;align-content:start;gap:6px;padding:10px;border-radius:16px;background:var(--archive-glass);border:1px solid var(--archive-rim)}
+.fanCards img {width:100%;aspect-ratio:1;object-fit:cover;border-radius:9px}
+#lyricAppearance {margin:8px 0 12px; align-self:start}
+#lyricAppearance summary {cursor:pointer;width:fit-content;color:#d8c7e9}
+.lyricAppearanceControls {display:grid;gap:9px;text-align:start;padding:.8rem;border:1px solid var(--archive-rim);border-radius:12px}
+.lyricAppearanceControls label {display:flex;align-items:center;gap:.5rem}
+.lyricAppearanceControls input[type=range] {width:min(300px,100%);accent-color:var(--app-accent)}
+.lyricAppearanceControls button {justify-self:start}
+#nowPlayingLyrics p:has(.lyricSeekLine) {font-size:calc(clamp(18px,2.1vw,34px)*var(--lyric-size,1))}
+#nowPlayingLyrics .lyricSeekLine {display:block;text-align:inherit;width:100%;padding:4px 0;letter-spacing:inherit;line-height:inherit;font:inherit;color:inherit;background:transparent!important;border:0!important;box-shadow:none!important}
+#nowPlayingLyrics .lyricSeekLine:hover {color:white}
+/* A common material across library shelves and modal controls, with theme colors inherited from Appearance. */
+:root {
+  --glass-card:linear-gradient(153deg,#ffffff13,transparent 46%),color-mix(in srgb,var(--app-canvas,#17131d) 78%,transparent);
+  --glass-sheet:linear-gradient(135deg,color-mix(in srgb,var(--app-accent) 11%,transparent),transparent 56%),color-mix(in srgb,var(--app-canvas,#17131d) 94%,transparent);
+  --glass-edge:color-mix(in srgb,var(--app-accent) 15%,#ffffff1c);
+}
+body main {background:radial-gradient(ellipse 88% 64vh at 64% -6%,color-mix(in srgb,var(--app-accent) 24%,transparent),transparent),linear-gradient(to bottom,#0001,#0002)}
+body #sidebar {padding-top:16px}
+#sidebar .sideMark {border-radius:12px; background:linear-gradient(145deg,color-mix(in srgb,var(--app-accent) 65%,white),var(--app-accent) 55%,color-mix(in srgb,var(--app-accent) 45%,#21112e));box-shadow:inset 0 1px 2px #ffffff5c}
+#sidebar .sideLabel {font-weight:700;letter-spacing:.09em}
+#sidebar .sideBottom {background:var(--glass-card);border-color:var(--glass-edge);border-radius:12px}
+#archiveCatalogView .top {display:flex;align-items:center;justify-content:space-between;gap:12px}
+.archiveTopActions {display:flex;gap:8px;align-items:center}
+.archiveTopActions>a,.archiveTopActions>button {display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:36px;padding:5px 14px;border-radius:999px;border:1px solid var(--glass-edge)!important;background:var(--glass-card)!important;color:inherit;text-decoration:none;font:600 .82rem/1 system-ui}
+.archiveTopActions #archiveAccount {width:36px;padding:0;font-size:17px}
+#homeHub {gap:13px}
+#homeHub .homeWelcome {display:grid;grid-template-columns:minmax(0,1fr) minmax(130px,26%);align-items:center;align-content:center;gap:clamp(16px,3vw,52px);min-height:clamp(214px,22vw,314px);padding:clamp(20px,3vw,45px);background:#241934;box-shadow:var(--archive-sheen)}
+#homeHub .homeWelcome::before {content:"";position:absolute;inset:-12%;pointer-events:none;z-index:-2;background:var(--archive-hero-cover) center 40% / cover;filter:blur(11px) saturate(1.5);opacity:.8}
+#homeHub .homeWelcome::after {content:"";display:block;position:absolute;pointer-events:none;inset:0;z-index:-1;background:linear-gradient(94deg,#120b1cf7 1%,#160a21b5 48%,#180b2329 96%),linear-gradient(0deg,#120a2160,transparent)}
+#homeHub .homeWelcomeCopy>.homeEyebrow {display:block;color:#e6d9f0;font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;font-weight:750}
+#homeHub .homeWelcomeCopy h2 {margin:8px 0 4px;max-width:16ch;font-size:clamp(35px,4.8vw,75px);line-height:1.01;font-weight:800;letter-spacing:-.062em}
+#homeHub .homeWelcomeCopy>p {display:block;margin:4px 0 15px;color:#f0e8f3;font-weight:550;font-size:clamp(13px,1.3vw,17px)}
+#homeHub .homeWelcomeActions {display:flex;flex-direction:row;gap:8px}
+#homeHub .homeWelcomeActions button {min-height:40px;padding-inline:16px}
+#homeHub .homeWelcomeActions .secondary {background:#231d2da8!important;border:1px solid #ffffff3a!important;backdrop-filter:blur(14px)}
+#homeSpotlightArt {width:100%;height:auto;max-height:240px;max-width:240px;aspect-ratio:1;object-fit:cover;justify-self:center;border:1px solid #ffffff37;border-radius:12px;box-shadow:0 16px 33px #05010e70}
+.quickHeading {margin:8px 0 0;font:750 clamp(22px,2.2vw,31px)/1.1 'DM Sans',system-ui,sans-serif;letter-spacing:-.045em}
+.archiveQuickPicks {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.archiveQuickPicks>button {min-width:0;display:flex;align-items:center;gap:12px;padding:0 10px 0 0;text-align:left;height:auto;min-height:52px;background:var(--glass-card)!important;color:#fff!important;border:1px solid var(--glass-edge)!important;border-radius:11px;overflow:hidden;box-shadow:var(--archive-sheen);font-weight:700}
+.archiveQuickPicks img {width:clamp(42px,4vw,62px);height:100%;min-height:52px;object-fit:cover;align-self:stretch}
+.archiveQuickPicks span {overflow-wrap:anywhere}
+#homeHub .homeCard,.dailySuite article,.archiveStats article,.localImportCard,.homeSimpleRow,.reimaginedProject,.reimaginedSong,.smartMixCard,.checkupCard,.form,dialog :is(.featureMetric,.featureStatus,.accountSection,.cloudUploadControls,.appearanceSection,.soundPanel) {
+  background:var(--glass-card)!important;border:1px solid var(--glass-edge)!important;box-shadow:inset 0 1px 0 #ffffff0d;border-radius:15px;
+}
+body dialog:not(#desktopStage):not(#nowPlayingDialog) {background:var(--glass-sheet)!important;color:#f9f6fc;border:1px solid var(--glass-edge);box-shadow:0 22px 85px #06030c8c;backdrop-filter:blur(24px) saturate(1.22);-webkit-backdrop-filter:blur(24px) saturate(1.22)}
+body dialog::backdrop {background:#0e081d9e;backdrop-filter:blur(7px)}
+#catalog .moreFilters .controls,body .playerPanel {background:var(--glass-sheet)!important;border-color:var(--glass-edge);backdrop-filter:blur(20px)}
+#catalog .moreFilters summary,.libraryTabs button:not(.active),.catalogTabs .catalogTab:not(.active),.featureDialogActions button,.row .audioBtn,.row button.secondary,.row .sourceLink {
+  background:var(--glass-card)!important;border:1px solid var(--glass-edge)!important;color:#f3eef6!important;
+}
+body .projects>.project {border-radius:14px;background:var(--glass-card)!important;border:1px solid var(--glass-edge)!important;padding:10px}
+body .projects>.project:hover,body .projects>.project.active,.archiveQuickPicks>button:hover {border-color:var(--app-accent)!important}
+body .project .projectCover {border-radius:8px!important}
+#list {border:1px solid var(--glass-edge);background:var(--glass-card);border-radius:14px}
+#list .row,#list .row:nth-child(even) {background:transparent!important}
+#list .row:hover,#list .row:focus-within {background:#ffffff0d!important}
+@media(max-width:1050px){.archiveQuickPicks{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){
+  #homeHub .homeWelcome {grid-template-columns:minmax(0,1fr) minmax(76px,26%);padding:18px 14px;min-height:175px;gap:10px}
+  #homeHub .homeWelcomeCopy h2 {font-size:clamp(29px,8vw,43px)}
+  #homeHub .homeWelcomeActions {gap:5px;flex-wrap:wrap} #homeHub .homeWelcomeActions button {min-height:34px;padding:5px 10px;font-size:11px}
+  #homeSpotlightArt {border-radius:8px}
+  .archiveQuickPicks {gap:7px}.archiveQuickPicks>button {gap:7px;font-size:12px}
+  #homeHub {gap:10px}
+  .archiveTopActions>a {min-height:38px}
+}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){
+  :root {--glass-card:var(--app-canvas,#16121c);--glass-sheet:var(--app-canvas,#16121c);--glass-edge:#8d8198}
+  body dialog,body dialog::backdrop,#catalog .moreFilters .controls {backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+}
+#archiveCatalogView .top {flex-direction:row!important;flex-wrap:nowrap!important}
+#archiveCatalogView .top>div:first-child {flex:1 1 auto!important;min-width:0}
+#archiveAccount {color:#efe4ff!important}
+#archiveAccount span {font-size:0;position:relative;width:17px;height:17px;display:inline-block}
+#archiveAccount span::before,#archiveAccount span::after {content:"";display:block;position:absolute;left:50%;transform:translateX(-50%);border:1.5px solid currentColor}
+#archiveAccount span::before {width:5px;height:5px;top:1px;border-radius:50%}
+#archiveAccount span::after {bottom:0;width:13px;height:6px;border-radius:7px 7px 3px 3px}
+#homeHub .archiveSectionHeading {margin:8px 0 0}
+#homeHub .archiveSectionHeading .homeEyebrow {display:none}
+#homeHub .archiveQuickPicks>button {border-radius:11px!important}
+#homeHub #releasedProjects {display:flex;gap:12px;overflow-x:auto;max-width:100%;padding:3px 1px 9px}
+#homeHub #releasedProjects>.project {flex:0 0 clamp(135px,15vw,205px);min-width:0}
+#homeHub :is(.homeFeatureGrid,.homeMiniGrid):not(:has(.homeCard:not([hidden]))) {display:none}
+#homeHub {grid-template-columns:minmax(0,1fr)}
+@media(max-width:700px){#homeHub #releasedProjects>.project {flex-basis:132px}#homeHub #releasedProjects {gap:8px}}
+#dropImportHint:not([hidden]) {position:fixed;inset:15%;margin:auto;height:fit-content;max-width:34rem;padding:clamp(24px,5vw,52px);display:grid;place-items:center;text-align:center;z-index:1000;border:2px dashed var(--app-accent);border-radius:22px;background:var(--glass-sheet);box-shadow:0 0 0 100vmax #08061191;backdrop-filter:blur(22px);color:white;font:700 clamp(18px,3vw,28px)/1.3 'DM Sans',sans-serif;pointer-events:none}
+#localAudioImport.dropActive {display:grid!important}
+#sidebar .sideBottom a {color:#e5d7ee;text-decoration:none;line-height:1.8}
+#sidebar .sideBottom a:hover {text-decoration:underline}

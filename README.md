@@ -101,6 +101,8 @@ The app uses Supabase JS v2.119.2 from jsDelivr and PKCE browser sessions. If th
 - **Ambient desktop** opens a responsive, clock-led night view with the current song cover slowly drifting as the background, an audio-reactive orbit, up-next queue, glass playback bar, and fullscreen control. On phones and tablets the orb and controls scale down, and the queue collapses behind a toggle. For released songs, a configured Cloudflare Pages deployment can show a muted official music video behind the cover; otherwise the cover remains the background. Opening Ambient desktop attempts native fullscreen from the click; the control can retry or exit. Some browsers block fullscreen, so the player fills the app viewport and labels the state **Windowed**. The orb, queue, and player colors follow the cover’s sampled palette. The orb displays the current line from a timed local `.lrc` file as the song plays. It reuses the current player and local cover art.
 - The Ambient desktop queue shows every queued song in a scrollable panel, brings the playing song into view when playback changes, and keeps the queue scroll independent from the visualizer. On narrow screens, use **Queue** to show or hide the upcoming songs.
 - Song rows reflow for tablet and phone screens, giving long titles room to wrap and placing playback actions beneath the title when the layout narrows.
+- In Now Playing, open **Sound & mini player** to set Bass, Midrange, and Treble across the library or for the current recording. **Slowed + reverb** runs at 85% of the selected playback speed and adds a short room reverb. **Nightcore** runs at 120% and raises pitch. **Level loud passages** uses a dynamics compressor. These settings stay in the browser.
+- **Mini player** opens an always-on-top window in browsers that support Document Picture-in-Picture. Other browsers use the compact playback dock.
 - The main player and Ambient desktop share a volume slider and remember its level in this browser. On mobile browsers that limit native volume control, local or same-origin audio can use Web Audio gain.
 - **Surprise me** picks a random song from the current search, album, status, and favorite filters, highlights it in the archive, and offers playback when a local file or authorized link is available.
 - **Filters & tools** expand in the page layout so they never cover album cards. Use the audio availability filter to find tracks with audio or entries that still need a file, and **Reset filters** to return to the full catalog.
@@ -111,7 +113,9 @@ The app uses Supabase JS v2.119.2 from jsDelivr and PKCE browser sessions. If th
 - The catalog, navigation, player, queue, forms, and dialogs use a shared liquid-glass treatment with translucent surfaces, soft highlights, and reduced-motion support.
 - Use **Share** on a playlist to send it through the device share sheet or download a playlist JSON file. Importing a shared playlist matches tracks by source ID, title, and version; the share file contains track metadata only and no audio.
 - Open the playing song and select **Add or edit lyrics**. Paste text or choose a `.txt` or `.lrc` file, then select **Save lyrics on this device**. This works for cloud recordings and local files. Each cloud recording keeps its own lyrics and timing in this browser.
-- Timed lyrics highlight in Now Playing and appear on Ambient Desktop during playback. The player checks for lyrics saved on this device and embedded in the recording, including supported ID3 lyric tags. To time plain text, select **Sync lyrics to audio**, play the song, select **Mark line** when each line starts, then select **Save timed lyrics**. You can close and reopen Now Playing while marking the same recording.
+- Timed lyrics highlight in Now Playing and appear on Ambient Desktop during playback. Personal lyrics take priority. For a cloud recording without personal edits, the player checks published lyrics and embedded lyric tags. If both are available, it prefers the version with timestamps. To time plain text, select **Sync lyrics to audio**, play the song, select **Mark line** when each line starts, then select **Save timed lyrics**. You can close and reopen Now Playing while marking the same recording.
+- In Now Playing, **Artwork** hides the lyric panel and **Lyrics** brings it back. **Add or edit lyrics → Export** downloads the editable lyrics as `.lrc` when timed, or `.txt` when untimed.
+- On the Cloudflare site, a publisher can open **Add or edit lyrics → Publish lyrics to the cloud**, review the text, confirm permission to share it and select **Publish lyrics for everyone**. **Publisher setup** opens the existing Cloud admin token field. Listeners automatically receive the public lyrics for the matching recording. Musixmatch responses are displayed separately from the editable text.
 - **Find synced lyrics** checks the licensed Musixmatch catalog when the host has a configured API key. You can turn automatic lookup on or off in Now Playing. **Lyrics & captions** also accepts files for catalog songs. **Import lyrics** matches multiple files by song title and version, and the folder importer recognizes matching lyric sidecars.
 - Song and album art extracted from the supplied audio files is optimized and bundled in `assets/covers/`; `cover-index.mjs` maps recognized catalog IDs, versions, filenames, and titles to that art. The app also includes official released-album/song artwork fallbacks so tracks without an exact match still display a cover. Use **Add cover** to set a personal override, or put separate image files named after a song or album in the linked folder. Personal overrides stay in this browser.
 - Embedded artwork is extracted automatically from audio tags when you add an audio file or link a folder. To rebuild the public cover bundle on macOS, run `node scripts/build-covers.mjs /path/to/audio-folder`. MP3, M4A, MP4, FLAC, WAV, AAC, OGG, Opus, AIFF, and ALAC files are scanned. HTML download pages such as `song.mp3.html` are ignored because they are not audio files. The rebuild updates `cover-index.mjs` and `assets/covers/`.
@@ -131,7 +135,7 @@ Requires Node.js 20 or newer. Run the same checks used by GitHub Actions:
 
 ```sh
 node scripts/validate.mjs
-node --test catalog.test.mjs catalog-api.test.mjs lyrics-api.test.mjs library-tools.test.mjs cloud-audio.test.mjs music-video-api.test.mjs reimagined-discography.test.mjs desktop-assistant/discord-presence.test.mjs
+node --test *.test.mjs desktop-assistant/discord-presence.test.mjs
 ```
 
 ## Local desktop assistant
@@ -156,3 +160,25 @@ The backend features above are not part of the current static app. Evaluate host
 ## Daily listening home
 
 The WRLD Archives home includes a daily released-track pick, mood-based sets, an album quiz, and a private note saved on this device. It checks the official artist catalog daily per browser and adds newly listed release metadata to that browser’s catalog. It does not add audio; playback uses local files or authorized cloud links already supported by WRLD Archives.
+
+### Lyrics for cloud recordings
+
+Listeners can open **Cloud audio** and play a recording to see its lyrics in **Now Playing**. Embedded timestamps follow playback. Under **Add or edit lyrics**, the publisher can publish a cleared TXT or LRC for the exact recording from the Cloudflare site. A replacement audio file needs its own lyrics. Listeners can keep a personal override or export available local, embedded, and published lyrics. Provider-supplied lyrics follow the provider’s display rules.
+
+If the recording has no lyrics, **Generate timed captions on this device** runs speech recognition in a browser worker. The first use needs an internet connection to download the speech model and runtime. It analyzes the playing file and saves a draft on this device. Singing and overlapping vocals can produce errors. Open **Add or edit lyrics** to review the wording and timing. [Speech recognition model](https://huggingface.co/Xenova/whisper-tiny.en)
+
+
+### Listening and lyric controls
+
+Home features an album from the released catalog and shortcuts to Cloud audio, playlists, grails and Now Playing. Appearance controls the accent and background. The interface adapts to the system’s reduced-motion and reduced-transparency settings.
+
+Open **Now Playing → Lyrics → Lyric controls** to change the text size, pause automatic scrolling or adjust the delay for that recording. Selecting a timed line seeks to its position. Cloud lyric responses identify original embedded text, automatic timing and automatic transcription. The public audio list includes a synced-lyrics filter. Audio revisions have separate lyric records.
+
+**Song details → Lyrics** opens a reader even for catalog entries with no playable audio. The reader credits the lyric source. The metadata index can be refreshed with `node scripts/build-catalog-lyric-pages.mjs`. It uses version, release status, title and available duration to look for a single matching song page. [JuiceWRLD.io developer documentation](https://juicewrld.io/developers)
+
+### Community listening
+
+- In **Listening party**, a host shares an invitation for guest browsers to follow public cloud playback. The room uses the configured Supabase Realtime service. The host’s signing key stays in memory. Refreshing or closing the host ends its ability to control that room. [Supabase Realtime Broadcast](https://supabase.com/docs/guides/realtime/broadcast)
+- **Fan room** includes a daily mystery clip, blind rankings and cards earned by playing songs. These activities are optional.
+- Queue search, **Play next** and **Reshuffle remaining** work in the player. Now Playing also supports repeating a marked section. Playlist import and export support JSON, CSV, TSV and M3U8.
+- Drop a folder or audio, artwork and lyric files onto the library to use the existing local file importer. The account area and cloud publisher remain separate.

@@ -157,7 +157,7 @@ export function filterCatalogTracks(tracks, options = {}) {
     if (!haystack) {
       haystack = normalizeCatalogKey([
         track.title, track.album, track.albumMemberships, track.version, track.altTitles, track.producers,
-        track.engineers, track.features, track.era,
+        track.engineers, track.features, track.era, track.recorded, track.releaseDate,
       ].join(' '));
       SEARCH_INDEX.set(track, haystack);
     }
@@ -167,6 +167,11 @@ export function filterCatalogTracks(tracks, options = {}) {
   const compareTitle = (a, b) => a.title.localeCompare(b.title, undefined, { sensitivity: 'base', numeric: true });
   const recentOrder = new Map((Array.isArray(recentIds) ? recentIds : []).map((id, index) => [String(id), index]));
   matches.sort((a, b) => {
+    if (sortMode === 'recorded' || sortMode === 'recorded-desc') {
+      const left=recordingDateKey(a.recorded), right=recordingDateKey(b.recorded);
+      if(left===null || right===null)return Number(left===null)-Number(right===null)||compareTitle(a,b);
+      return (sortMode==='recorded'?left-right:right-left) || compareTitle(a,b);
+    }
     if (sortMode === 'za') return compareTitle(b, a);
     if (sortMode === 'year') return String(a.year || '9999').localeCompare(String(b.year || '9999'));
     if (sortMode === 'favorites') return Number(!!b.favorite) - Number(!!a.favorite) || compareTitle(a, b);
@@ -177,4 +182,40 @@ export function filterCatalogTracks(tracks, options = {}) {
     return compareTitle(a, b);
   });
   return matches;
+}
+
+export function recordingDateKey(value) {
+  const raw = String(value || '').trim();
+  const y = '(?:19|20)\\d{2}';
+  const iso = raw.match(new RegExp('\\b(' + y + ')[-/.](\\d{1,2})(?:[-/.](\\d{1,2}))?(?![\\d./-])'));
+  const us = raw.match(new RegExp('\\b(\\d{1,2})[-/.](\\d{1,2})[-/.](' + y + ')\\b'));
+  const months = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+  const named = raw.match(/\b(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?\s+(?:(\d{1,2})(?:st|nd|rd|th)?(?:\s*[-–]\s*\d{1,2})?[,]?\s+)?((?:19|20)\d{2})\b/i);
+  let year, month = 0, day = 0;
+  if (named) {
+    year = Number(named[3]); month = months.indexOf(named[1].slice(0,3).toLowerCase()) + 1; day = Number(named[2] || 0);
+  } else if (iso) {
+    year = Number(iso[1]); month = Number(iso[2]); day = Number(iso[3] || 0);
+  } else if (us) {
+    year = Number(us[3]); month = Number(us[1]); day = Number(us[2]);
+  } else {
+    const partial = raw.match(new RegExp('\\b(' + y + ')\\b'));
+    return partial ? Number(partial[1])*10000 : null;
+  }
+  if (month < 1 || month > 12 || (day === 0 && (us || iso?.[3] || named?.[2])) ||
+      day > new Date(Date.UTC(year,month,0)).getUTCDate()) return null;
+  return year*10000 + month*100 + day;
+}
+
+export function filterLibraryDetails(rows, { listened, type, stats }) {
+  const categories = {
+    freestyle: /\bfreestyle\b/i, instrumental: /\b(instrumental|beat only)\b/i,
+    edit: /\b(stem(?:s)?|session edit|mashup|fan edit)\b/i, snippet: /\bsnippet\b/i,
+    session: /\b(session|studio takes?)\b/i, acapella: /\b(a\s?cap+p?ella|raw vocals?|isolated vocals?)\b/i
+  };
+  return rows.filter(t=>{
+    const played = (stats?.[t.id]?.plays || 0)>0;
+    if ((listened==='heard' && !played) || (listened==='unheard' && played)) return false;
+    return !categories[type] || categories[type].test([t.title,t.version,t.sourceCategory,t.tags,t.altTitles].join(' '));
+  });
 }

@@ -1,0 +1,135 @@
+/* The player surfaces share a material; the ambient stage retains its artwork colors. */
+#player, #nowPlayingDialog, #desktopStage {
+  --transport-accent: var(--app-accent, #bd91ff);
+  --transport-edge: color-mix(in srgb, var(--transport-accent) 24%, #ffffff20);
+  --transport-film: linear-gradient(139deg, #ffffff12, #ffffff03 48%), color-mix(in srgb, #100e18 84%, transparent);
+  --transport-shadow: inset 0 1px 0 #ffffff1a, 0 12px 48px #06050c65;
+}
+#player#player {
+  background: var(--transport-film) !important;
+  border: 1px solid var(--transport-edge) !important;
+  border-radius: 22px !important;
+  box-shadow: var(--transport-shadow) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(145%); backdrop-filter: blur(22px) saturate(145%);
+}
+#player .playerDockCover { width:46px; height:46px; border:1px solid #ffffff25; border-radius:11px!important; }
+#player .playerDockCopy { display:grid; gap:3px; text-align:start; }
+#player .playerDockCopy b { color:#fff; font-size:14px; font-weight:700; line-height:1.15; }
+#player .playerDockCopy > span { color:#cec7db; font-size:12px; }
+#player #playerCompactToggle { background:#f9f5ff!important; box-shadow:0 1px 12px #0005; }
+#nowPlayingDialog[open] {
+  inset:0; width:100%; max-width:none; height:100dvh; max-height:100dvh; margin:0; overflow:hidden; border-radius:0; border:0;
+  color:#f8f6ff;
+}
+#nowPlayingDialog .nowPlayingShell {
+  display:grid; grid-template-rows:auto minmax(0,1fr); gap:clamp(18px,3dvh,34px);
+  height:100%; min-height:0; max-width:1500px; margin-inline:auto; box-sizing:border-box;
+  padding:clamp(16px,3.2dvh,36px) clamp(20px,4.7vw,76px); overflow:hidden;
+}
+#nowPlayingDialog .nowPlayingTop {
+  position:static; z-index:2; display:grid; grid-template-columns:minmax(0,1fr) auto 1fr; align-items:center; gap:12px;
+  margin:0; padding:0; background:transparent; backdrop-filter:none;
+}
+#nowPlayingDialog .nowPlayingTop>b {font:700 11px/1.3 'DM Sans',system-ui,sans-serif;letter-spacing:.18em;color:#dfd8e9;}
+#nowPlayingDialog .playerDisplayModes {
+  padding:3px; gap:0; border:1px solid #ffffff2b; border-radius:99px; background:#110f17a8;
+}
+#nowPlayingDialog .playerDisplayModes button {min-height:34px;min-width:72px;padding:5px 13px;border:0!important;box-shadow:none!important;background:transparent!important;color:#dcd6e5!important;}
+#nowPlayingDialog .playerDisplayModes button[aria-pressed=true]{color:#16101f!important;background:#f2edf8!important;}
+#nowPlayingDialog #nowPlayingClose {justify-self:end;min-height:40px;width:40px;border-radius:50%;background:#ffffff0d;}
+#nowPlayingDialog .nowPlayingMain {
+  display:grid; grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr); grid-template-rows:minmax(0,1fr);
+  gap:clamp(24px,5vw,92px); min-height:0; height:100%; width:100%; align-items:stretch; overflow:hidden;
+}
+#nowPlayingDialog .nowPlayingArtworkDeck {
+  display:flex; flex-direction:column; align-items:center; justify-content:flex-start; gap:clamp(14px,2.6dvh,26px);
+  min-width:0; min-height:0; height:auto; padding:clamp(4px,1.4dvh,16px) 6px 20px; overflow:auto; overscroll-behavior:contain; scrollbar-width:thin;
+}
+#nowPlayingDialog #nowPlayingCover {
+  flex:none; width:min(100%,40dvh,382px); max-width:none; height:auto; aspect-ratio:1;
+  border-radius:clamp(14px,2vw,24px)!important; border:1px solid #ffffff27; box-shadow:0 14px 48px #0007,inset 0 1px 0 #ffffff26!important;
+}
+#nowPlayingDialog .nowPlayingInfo {
+  width:min(100%,450px); max-width:none; min-height:0; display:grid; grid-template-columns:minmax(0,1fr); gap:7px; align-content:start;
+  overflow:visible; padding:0 2px 10px; text-align:left;
+}
+#nowPlayingDialog .nowPlayingEyebrow {display:none;}
+#nowPlayingDialog #nowPlayingTitle {font-size:clamp(27px,3.15vw,49px);letter-spacing:-.045em;line-height:1.04;margin:0;overflow-wrap:anywhere;}
+#nowPlayingDialog #nowPlayingSubtitle {font-size:clamp(13px,1.2vw,18px);color:#d6cede;line-height:1.35;margin:0 0 4px;}
+#nowPlayingDialog .nowPlayingControls {display:flex;justify-content:space-between;gap:4px;align-items:center;margin:3px 0 5px;}
+#nowPlayingDialog .nowPlayingControls button {margin:0!important;min-width:38px;width:42px;min-height:42px;height:42px;padding:0;border:0;color:#ece7f5;background:#ffffff0e!important;}
+#nowPlayingDialog .nowPlayingControls #nowPlayingToggle {width:58px;height:58px;background:#faf6ff!important;color:#160f22!important;box-shadow:0 4px 16px #0004;}
+#nowPlayingDialog .nowPlayingControls [aria-pressed=true] {background:color-mix(in srgb,var(--transport-accent) 32%,#1c1526)!important;}
+#nowPlayingDialog #nowPlayingSeek {width:100%;margin:0;height:16px;min-height:16px;accent-color:var(--transport-accent);}
+#nowPlayingDialog .nowPlayingTime {display:flex;justify-content:space-between;margin:0;color:#d5cddd;font-variant-numeric:tabular-nums;}
+#nowPlayingDialog .nowPlayerOptions {margin-top:8px;border-top:1px solid #ffffff25;}
+#nowPlayingDialog .nowPlayerOptions>summary {padding:12px 2px;cursor:pointer;color:#e6dfed;font-size:13px;font-weight:650;}
+#nowPlayingDialog .nowPlayerOptionsBody {display:grid;gap:10px;padding:2px 0 14px;min-width:0;}
+#nowPlayingDialog .nowPlayerOptionsBody>* {min-width:0;text-align:start;}
+#nowPlayingDialog .nowPlayingLyricsColumn {display:flex;flex-direction:column;min-width:0;min-height:0;height:100%;align-self:stretch;}
+#nowPlayingDialog .nowPlayingLyricsPanel {flex:1;display:flex;flex-direction:column;gap:12px;min-height:0;height:auto;margin:0;padding:clamp(18px,2.4vw,38px);border:1px solid var(--transport-edge);border-radius:24px;background:var(--transport-film);box-shadow:var(--transport-shadow);}
+#nowPlayingDialog #playerLyricSource {font:750 12px/1.3 'DM Sans',system-ui,sans-serif;letter-spacing:.13em;color:#e4ddeb;}
+#nowPlayingDialog #nowPlayingLyrics {flex:1;min-height:0;height:auto;overflow:auto;scrollbar-width:thin;}
+#nowPlayingDialog #nowPlayingLyrics p {padding-block:6px;line-height:1.3;}
+#nowPlayingDialog .nowPlayingNote {margin:8px 4px 0;}
+#nowPlayingDialog[data-view=art] .nowPlayingMain {grid-template-columns:minmax(0,1fr);}
+#nowPlayingDialog[data-view=art] .nowPlayingLyricsColumn {display:none;}
+#nowPlayingDialog[data-view=art] .nowPlayingArtworkDeck {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.9fr);align-items:center;justify-items:center;gap:clamp(22px,6vw,98px);max-width:1180px;margin:0 auto;width:100%;}
+#nowPlayingDialog[data-view=art] #nowPlayingCover {width:min(100%,63dvh,570px);}
+#desktopStage .desktopStageTools, #desktopStage .desktopGlassPlayer, #desktopStage .desktopQueuePanel, #desktopStage .desktopSearchPanel, #desktopStage .desktopThemePanel {
+  --transport-accent:var(--cover-primary,var(--app-accent,#b192dd));
+  border:1px solid var(--transport-edge);box-shadow:var(--transport-shadow);background:var(--transport-film);
+  -webkit-backdrop-filter:blur(20px) saturate(135%);backdrop-filter:blur(20px) saturate(135%);
+}
+#desktopStage .desktopStageTools {display:flex;align-items:center;gap:3px;border-radius:99px;padding:4px;}
+#desktopStage .desktopStageTools button {min-width:36px;min-height:36px;width:36px;height:36px;padding:0;border:0;background:transparent!important;}
+#desktopStage .desktopStageTools button:hover,#desktopStage .desktopStageTools button:focus-visible {background:#ffffff18!important;}
+#desktopStage .desktopGlassPlayer {width:min(850px,88vw);padding:13px 22px;border-radius:23px!important;gap:18px;grid-template-columns:minmax(0,1.12fr) auto minmax(120px,.85fr);box-sizing:border-box;}
+#desktopStage .desktopTimeline {display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:5px;align-items:center;font-variant-numeric:tabular-nums;}
+#desktopStage .desktopTrackMeta {min-width:0;gap:10px;}
+#desktopStage #desktopTrackTitle {font-size:14px;letter-spacing:-.018em;line-height:1.2;}
+#desktopStage .desktopPlayerControls {gap:3px;} #desktopStage .desktopPlayerControls button {width:38px;min-width:38px;height:38px;min-height:38px;}
+#desktopStage #desktopPlayPause {width:46px;height:46px;color:#160f22!important;background:#faf6ff!important;}
+#desktopStage .desktopQueuePanel {width:clamp(210px,17.5vw,282px);padding:14px;border-radius:18px!important;}
+#desktopStage .desktopQueueHeading {display:flex;flex-direction:row;align-items:center;flex-wrap:wrap;gap:7px;justify-content:space-between;margin:0 0 8px;}
+#desktopStage .desktopQueueHeading>span {display:none;} #desktopStage .desktopQueueHeading>b {font-size:16px;margin-right:auto;}
+#desktopStage .desktopQueueRows {min-height:0;overscroll-behavior:contain;scrollbar-width:thin;}
+#desktopStage .desktopQueueItem.active {border-color:var(--cover-primary,var(--transport-accent));}
+#desktopStage .desktopSearchPanel,#desktopStage .desktopThemePanel {border-radius:18px;}
+@media(max-width:760px) {
+  #nowPlayingDialog .nowPlayingShell {display:flex; flex-direction:column;gap:14px;height:100%;padding:calc(10px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain;}
+  #nowPlayingDialog .nowPlayingTop {position:sticky;top:0;grid-template-columns:minmax(0,1fr) auto auto;gap:7px;padding:5px 0;}
+  #nowPlayingDialog .nowPlayingMain {display:flex;flex:1 0 auto;flex-direction:column;gap:16px;min-height:auto;height:auto;overflow:visible;}
+  #nowPlayingDialog .nowPlayingArtworkDeck,#nowPlayingDialog[data-view=art] .nowPlayingArtworkDeck {display:flex;align-items:center;gap:14px;width:100%;padding:0 0 2px;min-height:auto;overflow:visible;}
+  #nowPlayingDialog #nowPlayingCover {width:min(52vw,25dvh,250px);}
+  #nowPlayingDialog[data-view=art] #nowPlayingCover {width:min(80vw,39dvh,366px);}
+  #nowPlayingDialog .nowPlayingInfo {width:min(100%,470px);padding:0;gap:5px;}
+  #nowPlayingDialog #nowPlayingTitle {font-size:clamp(26px,6.2vw,36px);}
+  #nowPlayingDialog .nowPlayingControls {margin:3px 0;}
+  #nowPlayingDialog .nowPlayingLyricsColumn {height:auto;min-height:0;}
+  #nowPlayingDialog .nowPlayingLyricsPanel {flex:auto;min-height:195px;height:clamp(210px,38dvh,450px);padding:16px;border-radius:18px;box-sizing:border-box;}
+  #player .playerDockCover {width:39px;height:39px;}
+  #desktopStage .desktopStageHeader {left:12px;right:12px;top:calc(9px + env(safe-area-inset-top));gap:5px;}
+  #desktopStage .desktopBrand {min-width:0;max-width:35%;}
+  #desktopStage .desktopStageTools {gap:0;padding:2px;} #desktopStage .desktopStageTools button {width:36px;min-width:36px;height:36px;min-height:36px;}
+  #desktopStage .desktopFullscreenStatus[data-state='error'] {display:block;}
+  #desktopStage .desktopFullscreenStatus {max-width:65px;overflow-wrap:anywhere;font-size:9px;}
+  #desktopStage .desktopGlassPlayer {left:10px;right:10px;bottom:calc(9px + env(safe-area-inset-bottom));transform:none;width:auto;padding:10px 12px;grid-template-columns:minmax(0,1fr) auto;gap:6px 8px;border-radius:18px!important;}
+  #desktopStage .desktopTrackMeta {gap:7px;} #desktopStage .desktopPlayerControls {gap:1px;}
+  #desktopStage .desktopPlayerControls button {width:30px;min-width:30px;height:36px;min-height:36px;}
+  #desktopStage #desktopPlayPause {width:40px;min-width:40px;height:40px;min-height:40px;}
+  #desktopStage .desktopTimeline {grid-column:1/-1;}
+  #desktopStage .desktopQueuePanel {left:12px;right:12px;bottom:calc(117px + env(safe-area-inset-bottom));width:auto;min-height:0;max-height:min(35dvh,280px);padding:8px 11px;border-radius:16px!important;}
+  #desktopStage .desktopQueueHeading {margin:0;justify-content:space-between;gap:4px;}
+  #desktopStage .desktopQueueHeading>b {display:none;}
+  #desktopStage .desktopQueueToggle {margin-right:auto;}
+  #desktopStage .desktopTrackMeta>div {min-width:0;}
+}
+@media(max-width:420px){
+  #desktopStage .desktopGlassPlayer {gap:6px;}
+  #desktopStage .desktopVolumeControl {max-width:47px;}
+  #desktopStage .desktopVolumeControl input {min-width:0;width:33px;}
+}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){
+  #player#player,#desktopStage .desktopStageTools,#desktopStage .desktopGlassPlayer,#desktopStage .desktopQueuePanel,#desktopStage .desktopSearchPanel,#desktopStage .desktopThemePanel,#nowPlayingDialog .nowPlayingLyricsPanel{background:#17141e!important;backdrop-filter:none;-webkit-backdrop-filter:none;}
+}

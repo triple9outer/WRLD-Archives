@@ -76,3 +76,20 @@ test('imports every album placement while retaining one catalog entry for shared
   assert.equal(result.tracks[0].album, 'Legends Never Die');
   assert.equal(filterCatalogTracks(result.tracks, { album: 'Legends Never Die (5 Year Anniversary Edition)' }).length, 1);
 });
+
+test('recording-date sort and version/history filters respect unknown metadata',async()=>{
+ const {filterLibraryDetails,filterCatalogTracks,recordingDateKey}=await import('./catalog.mjs');
+ const tracks=[{id:'a',title:'First',recorded:'12/08/2017'},{id:'b',title:'Beat',recorded:'November 7, 2016',version:'Instrumental'},{id:'c',title:'Unknown'}];
+ assert.deepEqual(filterCatalogTracks(tracks,{sortMode:'recorded'}).map(t=>t.id),['b','a','c']);
+ assert.deepEqual(filterCatalogTracks(tracks,{sortMode:'recorded-desc'}).map(t=>t.id),['a','b','c']);
+ assert.equal(recordingDateKey('2020-11-12'),20201112);
+ assert.deepEqual(filterLibraryDetails(tracks,{listened:'heard',type:'instrumental',stats:{b:{plays:1}}}).map(t=>t.id),['b']);
+});
+test('recording dates use stated years and valid calendar days',async()=>{
+  const {recordingDateKey}=await import('./catalog.mjs');
+  assert.equal(recordingDateKey('Recorded December 12-13, 2018. Exported January 2019.'),20181212);
+  assert.equal(recordingDateKey('June 2018'),20180600);
+  assert.equal(recordingDateKey('December 12'),null);
+  assert.equal(recordingDateKey('2019-02-29'),null);
+  assert.equal(recordingDateKey('2020.02.29'),20200229);
+});

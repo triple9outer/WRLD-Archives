@@ -50,6 +50,19 @@ assert.match(worker, /'\.\/cover-index\.mjs'/, 'service worker must cache the bu
 assert.match(worker, /'\.\/juicewrldio-artwork-index\.mjs'/, 'service worker must cache the unreleased artwork catalog');
 assert.match(worker, /'\.\/itunes-artwork-index\.mjs'/, 'service worker must cache the released artwork catalog');
 assert.match(worker, /'\.\/library-tools\.mjs'/, 'service worker must cache the local library tools module');
+// Check the transitive local dependencies of the page, including lazy-loaded modules.
+const precached = new Set([...worker.matchAll(/'(\.\/[^']+)'/g)].map(match => match[1]));
+const dependencies = new Set();
+function checkOfflineImports(source) {
+  for (const match of source.matchAll(/(?:from\s*|import\(\s*|new URL\(\s*|<link[^>]+href=)["'](\.\/[^"']+\.(?:mjs|css))["']/g)) {
+    const path = match[1];
+    if (dependencies.has(path)) continue;
+    dependencies.add(path);
+    assert.ok(precached.has(path), path + ' must be available from the offline shell');
+    checkOfflineImports(readFileSync(join(root, path), 'utf8'));
+  }
+}
+checkOfflineImports(html);
 assert.match(worker, /wrld-archives-shell-v[0-9]+/, 'service worker cache must use a versioned shell key');
 assert.match(worker, /'\.\/auth-config\.js'/, 'service worker must cache the public auth configuration file');
 assert.match(worker, /'\.\/account-auth\.mjs'/, 'service worker must cache the account sign-in module');
@@ -229,7 +242,7 @@ assert.match(moduleScript, /active\?\.scrollIntoView\(/, 'ambient queue must scr
 assert.match(moduleScript, /function scanLibraryCheckup\(/, 'Library Checkup must inspect linked files locally');
 assert.match(moduleScript, /function renderWrldReplay\(/, 'WRLD Replay must render local listening statistics');
 assert.match(moduleScript, /function setupMediaSession\(/, 'device media controls must be registered where supported');
-assert.match(moduleScript, /audioElement\.addEventListener\('playing',recordTrackStart\)/, 'WRLD Replay must count actual track playback');
+assert.match(moduleScript, /(?:el|audioElement)\.addEventListener\('playing',recordTrackStart\)/, 'WRLD Replay must count actual track playback');
 assert.match(html, /id="sideLibraryCheckup"/, 'sidebar must launch Library Checkup');
 assert.match(html, /id="sideWrldReplay"/, 'sidebar must launch WRLD Replay');
 assert.match(html, /id="desktopQueueRows"/, 'ambient queue must provide a scrollable list container');

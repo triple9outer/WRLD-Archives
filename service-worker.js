@@ -1,4 +1,4 @@
-const CACHE = 'wrld-archives-shell-v70';
+const CACHE = 'wrld-archives-shell-v71';
 const SHELL = ['./', './index.html', './daily-listening.mjs', './catalog.mjs', './reimagined-discography.mjs', './library-tools.mjs', './cover-index.mjs', './official-album-covers.mjs', './itunes-artwork-index.mjs', './juicewrldio-artwork-index.mjs', './artwork.mjs', './auth-config.js', './account-auth.mjs', './account-hub.mjs', './account-hub.css', './spotify-library.mjs', './spotify-export.mjs', './spotify-session.mjs', './cloud-library-sync.mjs', './manifest.webmanifest', './wrld-icon.svg', './wrld-icon-192.png', './wrld-icon-512.png', './apple-touch-icon.png'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL)));

@@ -62,6 +62,7 @@ export function initAccountAuth() {
   let pendingPhone = '';
   let available = {};
   let activeUser = null;
+  let showCallbackResult = false;
   const providerNames = { spotify: 'Spotify', discord: 'Discord', google: 'Google', email: 'Email', phone: 'Phone' };
 
   const hub = initAccountHub(dialog, {
@@ -125,7 +126,8 @@ export function initAccountAuth() {
       const provider = button.dataset.linkProvider;
       button.hidden = available[provider] === false;
       button.disabled = identities.has(provider);
-      button.textContent = identities.has(provider) ? providerNames[provider] + ' linked' : 'Link ' + providerNames[provider];
+      button.textContent = identities.has(provider) ? providerNames[provider] + ' linked'
+        : provider === 'spotify' ? 'Link Spotify and import library' : 'Link ' + providerNames[provider];
     }
     for (const id of ['discord', 'google', 'spotify']) {
       $('#account' + providerNames[id]).hidden = available[id] === false;
@@ -178,7 +180,7 @@ export function initAccountAuth() {
     }
     client ||= await getSupabaseClient();
     if (!client.authListenerAttached) {
-      client.auth.onAuthStateChange((event, session) => { renderSession(session); if (!spotifyIntent && event === 'SIGNED_IN' && dialog.open) dialog.close(); });
+      client.auth.onAuthStateChange((event, session) => { renderSession(session); if (!spotifyIntent && !showCallbackResult && event === 'SIGNED_IN' && dialog.open) dialog.close(); });
       client.authListenerAttached = true;
     }
     return client;
@@ -235,6 +237,11 @@ export function initAccountAuth() {
       const provider = button.dataset.linkProvider;
       button.disabled = true;
       try {
+        if (provider === 'spotify') {
+          await hub.openSpotify({ importNow: true });
+          renderMethods();
+          return;
+        }
         const auth = await ensureClient();
         setStatus('Opening ' + providerNames[provider] + ' to link your account…');
         clearSpotifyConsent(sessionStorage);
@@ -347,17 +354,24 @@ export function initAccountAuth() {
   if (configured) {
     void loadProviderSettings();
     ensureClient().then(async auth => {
+      const { error: initializationError } = await auth.auth.initialize();
       const { data, error } = await auth.auth.getSession();
       if (!error) renderSession(data.session);
-      const callbackError = callbackQuery.get('error_description') || callbackQuery.get('error');
+      const returned = ['code', 'error', 'error_code', 'error_description'].some(key => callbackQuery.has(key));
+      const unconsumedCode = callbackQuery.has('code') && new URLSearchParams(location.search).has('code');
+      const callbackError = callbackQuery.get('error_description') || callbackQuery.get('error') ||
+        callbackQuery.get('error_code') || (returned && (initializationError?.message || error?.message)) ||
+        (unconsumedCode && 'This browser could not finish the sign-in link. Start again in the same browser and tab.');
       if (spotifyIntent || callbackError) {
+        showCallbackResult = true;
         if (!dialog.open) dialog.showModal();
         const grantReady = Boolean(spotifyGrant && activeUser && spotifyGrant.userId === activeUser.id);
         if (spotifyIntent && activeUser) await hub.openSpotify({ importNow: grantReady });
         if (!grantReady) setStatus(callbackError || 'Spotify library access was not granted for this WRLD account. Try connecting again or choose a Spotify data export.', 'error');
       }
     }).catch(error => {
-      if (spotifyIntent) {
+      if (spotifyIntent || callbackQuery.has('code') || callbackQuery.has('error')) {
+        showCallbackResult = true;
         if (!dialog.open) dialog.showModal();
         setStatus(error.message || 'Could not finish connecting Spotify.', 'error');
       }

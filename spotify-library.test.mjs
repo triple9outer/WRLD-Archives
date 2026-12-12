@@ -13,6 +13,7 @@ async function run(routes, overrides = {}) {
   const snapshot = await importSpotifyLibrary({
     accessToken: 'token-for-this-test', expectedSpotifyId: 'linked-id',
     async fetchImpl(url, options) {
+      assert.equal(this, undefined, 'Native browser fetch must not receive the options object as its receiver');
       requests.push(url);
       assert.equal(options.headers.Authorization, 'Bearer token-for-this-test');
       assert.equal(options.credentials, 'omit');

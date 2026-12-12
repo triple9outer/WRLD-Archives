@@ -88,8 +88,9 @@ function delay(ms, signal) {
 
 async function request(path, options) {
   const url = apiUrl(path);
+  const { fetchImpl } = options;
   for (let attempt = 0; ; attempt++) {
-    const response = await options.fetchImpl(url.href, {
+    const response = await fetchImpl(url.href, {
       headers: { Authorization: 'Bearer ' + options.accessToken }, signal: options.signal,
       credentials: 'omit', redirect: 'error', cache: 'no-store', referrerPolicy: 'no-referrer'
     });

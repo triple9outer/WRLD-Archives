@@ -1233,7 +1233,7 @@
       <label id="catalogLyricEditionLabel" hidden>Recording <select id="catalogLyricEdition" style="max-width:100%"></select></label>
       <p id="catalogLyricSource" role="status"></p><div id="catalogLyricText" style="white-space:pre-wrap;overflow-wrap:anywhere"></div>
       <div id="catalogLyricCredit" class="lyricProviderCredit" hidden></div>
-      <p><a id="catalogLyricPage" target="_blank" rel="noopener noreferrer" hidden>View lyric source</a> <a id="catalogAlternateLyricPage" target="_blank" rel="noopener noreferrer" hidden>Another lyric source</a> <a id="catalogLyricSearch" target="_blank" rel="noopener noreferrer" hidden>Search Genius</a> <a id="catalogLyricWeb" target="_blank" rel="noopener noreferrer" hidden>Search the web for lyrics</a></p>
+      <p><a id="catalogLrcFile" class="sourceLink" hidden></a> <a id="catalogLyricPage" target="_blank" rel="noopener noreferrer" hidden>View lyric source</a> <a id="catalogAlternateLyricPage" target="_blank" rel="noopener noreferrer" hidden>Another lyric source</a> <a id="catalogLyricSearch" target="_blank" rel="noopener noreferrer" hidden>Search Genius</a> <a id="catalogLyricWeb" target="_blank" rel="noopener noreferrer" hidden>Search the web for lyrics</a></p>
     </details><div id="songMetadataContent" class="songMetadataContent" aria-live="polite"></div><details class="songMetadataBlock" id="trackConnectionsPanel"><summary>Related recordings and credits</summary><div data-connections-list></div></details><details class="songMetadataBlock" id="mp3TagEditor"><summary>Edit MP3 tags</summary><form id="mp3TagForm"><p>Edit a copy on this device. Your source file stays intact.</p>
     <label>Local MP3<input type="file" accept=".mp3,audio/mpeg" name="recording"></label><button class="secondary" type="button" data-linked hidden>Use linked MP3</button>
     <fieldset disabled><legend>File metadata</legend><label>Song title<input name="title" maxlength="250"></label><label>Artist<input name="artist" maxlength="250"></label><label>Album<input name="album" maxlength="250"></label><label>Replace front cover<input type="file" name="picture" accept="image/png,image/jpeg"></label>
@@ -1264,7 +1264,8 @@
   import { nativeLyricsKind, nativeLyricsPage, readNativeLyrics, readLrclibLyrics } from './native-lyrics.mjs';
   import { catalogLyricSearch } from './catalog-lyric-search.mjs';
   import {readCommunityLyrics} from './community-lyrics.mjs';
-  import { externalRecordingLyricsPage, externalRecordingLyricsSource } from './public-lyric-pages.mjs';
+  import { downloadSourceLrc, importedSourceId, setSourceLrcLink, sourceLrcId } from './source-lrc.mjs';
+  import { externalRecordingLyricsSource } from './public-lyric-pages.mjs';
   import { mountPlayerSound } from './player-sound.mjs';
   import { mountDailyListening } from './daily-listening.mjs';
   import { catalogLyricPage as indexedCatalogLyricPage } from './catalog-lyric-pages.mjs';
@@ -1497,7 +1498,53 @@ Karate||LQ`;
   function makeLocalDriveTrack(name){const title=localDriveFileTitle(name);return{id:crypto.randomUUID(),title,album:'',albumMemberships:[],status:'local',leakStatus:'',single:false,version:'',altTitles:[],source:'local-drive',localDriveFile:localDriveFileKey(name),hasAudio:false,audioStorage:'drive',hasLyrics:false,hasCover:false,favorite:false,url:'',notes:''}}
   function matchAudioFile(filename){const fileName=normName(decodedFileName(filename));let hits=[];for(const t of tracks){if(t.status==='local')continue;const aliases=[t.title,...(Array.isArray(t.altTitles)?t.altTitles:String(t.altTitles||'').split(','))].map(normName).filter(Boolean);let score=0;for(const alias of aliases){if(fileName===alias)score=Math.max(score,8);if(t.version){const ver=normName(t.version);if(fileName===`${alias} ${ver}`||fileName.startsWith(`${alias} ${ver} `))score=Math.max(score,12)}if(fileName.startsWith(`${alias} `))score=Math.max(score,4)}if(score)hits.push({track:t,score})}hits.sort((a,b)=>b.score-a.score);if(!hits.length||hits.length>1&&hits[0].score===hits[1].score)return null;return hits[0].track}
   function matchLyricsFile(filename){const fileName=normName(decodedFileName(filename).replace(/\.(?:lrc|txt)$/i,'').replace(/(?:\s+|[-_])(?:official\s+)?lyrics?$/i,''));let hits=[];for(const track of tracks){const aliases=[track.title,...(Array.isArray(track.altTitles)?track.altTitles:String(track.altTitles||'').split(','))].map(normName).filter(Boolean);let score=0;for(const alias of aliases){if(fileName===alias)score=Math.max(score,8);if(track.version){const version=normName(track.version);if(fileName===`${alias} ${version}`)score=Math.max(score,12)}}if(score)hits.push({track,score})}hits.sort((a,b)=>b.score-a.score);if(!hits.length||hits.length>1&&hits[0].score===hits[1].score)return null;return hits[0].track}
-  async function importLyricsFiles(files){let added=0,existing=0,unmatched=0;const seen=new Set();let currentUpdated=null;for(const file of files){const track=matchLyricsFile(file.name);if(!track){unmatched++;continue}if(seen.has(track.id)||track.hasLyrics){existing++;continue}try{await storeLyrics(track.id,file);track.hasLyrics=true;seen.add(track.id);added++;if(currentTrackId===track.id)currentUpdated=track}catch{unmatched++}}if(added){save();if(currentUpdated)updateNowPlayingDetails(currentUpdated)}return{added,existing,unmatched}}
+  async function storeSourceLrc(sourceId,file) {
+    if (!parseLyrics(await file.text()).length) return 'unmatched';
+    await audioDBReady;
+    return new Promise((resolve,reject)=>{
+      const tx=audioDB.transaction('files','readwrite'),files=tx.objectStore('files');
+      const key='source-lrc:'+sourceId,check=files.getKey(key);
+      let result='existing';
+      check.onsuccess=()=>{
+        if (check.result===undefined) { files.add(file,key);result='added'; }
+      };
+      tx.oncomplete=()=>resolve(result);
+      tx.onerror=tx.onabort=()=>reject(tx.error);
+    });
+  }
+  async function importLyricsFiles(files,onProgress=()=>{},matchFile=matchLyricsFile) {
+    let added=0,existing=0,unmatched=0;
+    const targets=new Set();
+    for (const file of files) {
+      try {
+        const sourceId=importedSourceId(file.name);
+        if (sourceId!==null) {
+          if (!sourceId) { unmatched++;continue; }
+          const key='source-lrc:'+sourceId;
+          if (targets.has(key)) { existing++;continue; }
+          const outcome=await storeSourceLrc(sourceId,file);
+          if (outcome==='unmatched') { unmatched++;continue; }
+          if (outcome==='added') added++; else existing++;
+          targets.add(key);
+          continue;
+        }
+        const track=matchFile(file.name);
+        if (!track) { unmatched++;continue; }
+        if(targets.has(track.id)||track.hasLyrics){existing++;continue}
+        await storeLyrics(track.id,file);
+        track.hasLyrics=true; targets.add(track.id);added++;
+      } catch { unmatched++; }
+      finally { await onProgress(); }
+    }
+    if (added) {
+      save();
+      if (captionSession) {
+        captionSession.lookup=null;captionSession.revision++;
+        void loadNowPlayingLyrics(currentPlayingTrack());
+      }
+    }
+    return {added,existing,unmatched};
+  }
   async function attachAudioFiles(files){let matched=0,unmatched=0,embeddedCovers=0;for(const file of files){if(!audioExt.test(file.name))continue;const match=matchAudioFile(file.name);if(!match){unmatched++;continue}try{await storeAudio(match.id,file);match.hasAudio=true;const cover=await extractEmbeddedCover(file);if(cover&&await storeTrackCover(match,cover))embeddedCovers++;matched++}catch{unmatched++}}resetCoverUrlCache();save();alert(`Audio matching finished: ${matched} tracks and ${embeddedCovers} embedded covers attached, ${unmatched} files unmatched or ambiguous. Files stay on this device.`)}
   async function resolveFolderAudio(file) {
     const localKey = localDriveFileKey(file.name);
@@ -1544,7 +1591,8 @@ Karate||LQ`;
       await advance();
     }
     for(const file of coverFiles){const track=matchCoverTrack(file.name);try{if(track){await storeAudio('cover-track:'+track.id,await optimizeCover(file));track.hasCover=true;trackCovers++}else{const albumKey=matchCoverAlbum(file.name);if(albumKey){await storeAudio('cover-album:'+albumKey,await optimizeCover(file));albumCovers++}else unmatched++}}catch{unmatched++}await advance()}
-    for(const file of lyricFiles){const track=matchLyricsFile(file.name);if(!track){unmatchedLyrics++;await advance();continue}if(track.hasLyrics){existingLyrics++;await advance();continue}try{await storeLyrics(track.id,file);track.hasLyrics=true;lyricsAdded++}catch{unmatchedLyrics++}await advance()}
+    const imported=await importLyricsFiles(lyricFiles,advance);
+    lyricsAdded=imported.added;existingLyrics=imported.existing;unmatchedLyrics=imported.unmatched;
     resetCoverUrlCache();save();const result={audio:matched,localAdded,unmatched,embeddedCovers,trackCovers,albumCovers,lyricsAdded,existingLyrics,unmatchedLyrics,ignored,total};alert('Linked '+matched+' audio files ('+localAdded+' added as Drive songs), '+embeddedCovers+' embedded covers, '+trackCovers+' song covers, '+albumCovers+' album covers, and '+lyricsAdded+' lyric files. '+unmatched+' audio/images and '+unmatchedLyrics+' lyrics were unmatched or could not be stored; '+existingLyrics+' songs already had lyrics. '+ignored+' unsupported files were skipped. Selected files are copied into this browser on this device.');return result
   }
   function matchCoverTrack(filename){const name=normCoverName(filename);if(!name)return null;const audioMatch=matchAudioFile(filename);if(audioMatch)return audioMatch;const hits=tracks.filter(t=>{const aliases=[t.title,...(Array.isArray(t.altTitles)?t.altTitles:String(t.altTitles||'').split(','))].map(normCoverName).filter(Boolean);return aliases.some(alias=>name===alias||(t.version&&name===`${alias} ${normCoverName(t.version)}`))});return hits.length===1?hits[0]:null}
@@ -1561,9 +1609,9 @@ Karate||LQ`;
     }
     let trackCovers=0,albumCovers=0,unmatchedCovers=0;
     for(const file of coverFiles){const track=matchCoverTrack(file.name);try{if(track){await storeAudio(`cover-track:${track.id}`,await optimizeCover(file));track.hasCover=true;trackCovers++;continue}const albumKey=matchCoverAlbum(file.name);if(albumKey){await storeAudio(`cover-album:${albumKey}`,await optimizeCover(file));albumCovers++;continue}unmatchedCovers++}catch{unmatchedCovers++}}
-    let lyricsAdded=0,unmatchedLyrics=0;const matchedLyrics=new Set();
-    for(const file of lyricFiles){const match=matchAudioFile(file.name.replace(/\.(?:lrc|txt)$/i,'.mp3'));if(!match||matchedLyrics.has(match.id)){unmatchedLyrics++;continue}try{await storeLyrics(match.id,file);match.hasLyrics=true;matchedLyrics.add(match.id);lyricsAdded++}catch{unmatchedLyrics++}}
-    resetCoverUrlCache();save();const ignored=nonAudioFiles.length?` ${nonAudioFiles.length} non-audio files were ignored, including ${nonAudioFiles.slice(0,3).join(', ')}.`:'';alert(`Drive folder linked: ${matched} audio files, ${localAdded} added as local Drive entries, ${embeddedCovers} embedded song covers, ${trackCovers} separate song covers, ${albumCovers} album covers, and ${lyricsAdded} lyric files matched. ${unmatched} duplicate or unreadable audio files, ${unmatchedCovers} images, and ${unmatchedLyrics} lyric files were unmatched or ambiguous.${ignored} Files stay on this device.`)
+    const {added:lyricsAdded,existing:existingLyrics,unmatched:unmatchedLyrics}=await importLyricsFiles(lyricFiles,undefined,
+      name=>matchAudioFile(name.replace(/\.(?:lrc|txt)$/i,'.mp3')));
+    resetCoverUrlCache();save();const ignored=nonAudioFiles.length?` ${nonAudioFiles.length} non-audio files were ignored, including ${nonAudioFiles.slice(0,3).join(', ')}.`:'';alert(`Drive folder linked: ${matched} audio files, ${localAdded} added as local Drive entries, ${embeddedCovers} embedded song covers, ${trackCovers} separate song covers, ${albumCovers} album covers, and ${lyricsAdded} lyric files matched. ${unmatched} duplicate or unreadable audio files, ${unmatchedCovers} images, and ${unmatchedLyrics} lyric files were unmatched or ambiguous. ${existingLyrics} lyric files were already saved.${ignored} Files stay on this device.`)
   }
   let coverUrlCache=new Map();
   function resetCoverUrlCache(){for(const pending of coverUrlCache.values())pending.then(url=>{if(url)URL.revokeObjectURL(url)});coverUrlCache=new Map()}
@@ -1707,7 +1755,8 @@ Karate||LQ`;
       const lyrics = document.createElement('small');
       lyrics.textContent = info.label;
       copy.append(title, detail, lyrics);
-      const lyricsUrl = externalRecordingLyricsPage(item);
+      const lyricsSource = externalRecordingLyricsSource(item);
+      const lyricsUrl = lyricsSource?.page;
       if (lyricsUrl) {
         const link = document.createElement('a');
         link.className = 'sourceLink';
@@ -1716,6 +1765,10 @@ Karate||LQ`;
         link.rel = 'noopener noreferrer';
         link.textContent = 'Read lyrics on ' + onlineLyricSource(lyricsUrl);
         copy.append(link);
+        const original=document.createElement('a');
+        original.className='sourceLink';
+        setSourceLrcLink(original,lyricsSource,item.title);
+        if (!original.hidden) copy.append(original);
       }
       if (!lyricsUrl) {
         const web = document.createElement('a');
@@ -2339,11 +2392,21 @@ Karate||LQ`;
   }
 
   async function onlineRecordingLyrics(session) {
-    if (session.abort.signal.aborted || !navigator.onLine) return null;
+    if (session.abort.signal.aborted) return null;
     // The reading view describes the catalog entry. During playback, only use
     // online words corroborated against the file that is actually playing.
     const track = session.readerTrack;
     const audioSource = await recordingOnlineSource(session);
+    const source=track ? {page:catalogLyricPage(track)} : audioSource;
+    const sourceId=sourceLrcId(source?.page);
+    if (sourceId) {
+      const file=await readAudio('source-lrc:'+sourceId,false);
+      if (file) {
+        const raw=await file.text(),plain=lyricLinesForTiming(raw).join('\n');
+        return {text:source.textOnly ? plain : raw,plain,page:source.page,readOnly:true,source:'JuiceWRLD.io · imported .lrc'};
+      }
+    }
+    if (!navigator.onLine) return null;
     const candidates = track ? [
       nativeLyricsKind(track) && {page:nativeLyricsPage(track.sourceId)},
       {page:catalogLyricPage(track)},
@@ -2757,7 +2820,14 @@ Karate||LQ`;
     updateCatalogLyricLinks(picker.value==='attached' ? null : preferred);
     setLyricSearchLinks(track,document.querySelector('#catalogLyricSearch'),document.querySelector('#catalogLyricWeb'));
   }
+  document.addEventListener('click',event=>{
+    const link=event.target.closest('a[data-source-lrc]');
+    if (!link || link.dataset.direct || event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button!==0) return;
+    event.preventDefault();
+    void downloadSourceLrc(link);
+  });
   function updateCatalogLyricLinks(track) {
+    setSourceLrcLink(document.querySelector('#catalogLrcFile'),{page:track && catalogLyricPage(track)},track?.title);
     const native=track && nativeLyricsKind(track) && nativeLyricsPage(track.sourceId);
     const urls=track ? [...new Set([native,catalogLyricPage(track),catalogLyricSearch(track).url].filter(Boolean))] : [];
     const primary=document.querySelector('#catalogLyricPage'), secondary=document.querySelector('#catalogAlternateLyricPage');
@@ -2791,7 +2861,12 @@ Karate||LQ`;
       if (controller.signal.aborted) return;
       // A library row can have several different catalog IDs under one title.
       // Its attached audio and local editor may describe a different take.
-      if (attached) context.readerTrack=null;
+      if (attached) {
+        context.readerTrack=null;
+        const exact=await recordingOnlineSource(context);
+        if (controller.signal.aborted) return;
+        setSourceLrcLink(document.querySelector('#catalogLrcFile'),exact,track.title);
+      }
       const result=editions.length && !attached ? await onlineRecordingLyrics({...context,readerTrack:edition,source:null,cloudId:''}) || {} :
         await recordingLyrics(context);
       if (controller.signal.aborted) return;
@@ -3516,7 +3591,7 @@ Karate||LQ`;
   function openDeviceFolderPicker(includeArtwork=false){if(window.showDirectoryPicker){importNativeDirectory().catch(error=>{if(error.name!=='AbortError')localImportStatus.textContent=`Could not open that folder: ${error.message}`});return}if('webkitdirectory' in deviceFolderPicker){localImportStatus.textContent='Choose a folder; its supported files will be copied into this browser.';deviceFolderPicker.click();return}localImportStatus.textContent='Folder selection is unavailable in this browser. Choose multiple audio files instead.';(includeArtwork?deviceFilesPicker:audioFilesPicker).click()}
   audioFilesPicker.onchange=async()=>{const files=[...(audioFilesPicker.files||[])];audioFilesPicker.value='';await importSelectedDeviceFiles(files,'Audio files')};deviceFilesPicker.onchange=async()=>{const files=[...(deviceFilesPicker.files||[])];deviceFilesPicker.value='';await importSelectedDeviceFiles(files,'Selected files')};deviceFolderPicker.onchange=async()=>{const files=[...(deviceFolderPicker.files||[])];deviceFolderPicker.value='';await importSelectedDeviceFiles(files,'Folder contents')};document.querySelector('#addAudioFiles').onclick=()=>audioFilesPicker.click();document.querySelector('#addAudioFolder').onclick=()=>openDeviceFolderPicker(false);document.querySelector('#sideAddAudioFiles').onclick=()=>{closeSidebar();audioFilesPicker.click()};document.querySelector('#matchFolder').onclick=()=>openDeviceFolderPicker(true);
   document.querySelector('#exportBtn').onclick=()=>{const a=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(tracks,null,2)],{type:'application/json'}));a.href=url;a.download='juice-wrld-track-library.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
-  document.querySelector('#importLyrics').onclick=()=>document.querySelector('#lyricsFiles').click();document.querySelector('#lyricsFiles').onchange=async e=>{const files=[...(e.target.files||[])];if(!files.length)return;try{const result=await importLyricsFiles(files);alert(`Lyric import complete: ${result.added} matched, ${result.existing} already had lyrics and were left unchanged, ${result.unmatched} unmatched or ambiguous. Files stay on this device.`)}catch(error){alert(`Could not import lyric files: ${error.message}`)}e.target.value=''};
+  document.querySelector('#importLyrics').onclick=()=>document.querySelector('#lyricsFiles').click();document.querySelector('#lyricsFiles').onchange=async e=>{const files=[...(e.target.files||[])];if(!files.length)return;try{const result=await importLyricsFiles(files);alert(`${result.added} imported · ${result.existing} already saved · ${result.unmatched} unmatched or unreadable`)}catch(error){alert(`Could not import lyric files: ${error.message}`)}e.target.value=''};
   document.querySelector('#importBtn').onclick=()=>document.querySelector('#jsonFile').click();document.querySelector('#jsonFile').onchange=async e=>{try{const file=e.target.files?.[0];if(!file)return;const data=JSON.parse(await file.text());if(!Array.isArray(data))throw Error();const ids=new Set(tracks.map(t=>String(t.id))),imported=[];for(const item of data){if(!item||typeof item!=='object'||Array.isArray(item)||typeof item.title!=='string'||!item.title.trim())continue;const requestedId=String(item.id||'');if(requestedId&&ids.has(requestedId))continue;const id=requestedId||crypto.randomUUID();ids.add(id);imported.push({...item,id,title:item.title.trim(),album:typeof item.album==='string'?item.album:'',albumMemberships:Array.isArray(item.albumMemberships)?item.albumMemberships.filter(value=>typeof value==='string'):[],altTitles:Array.isArray(item.altTitles)||typeof item.altTitles==='string'?item.altTitles:[],status:['released','unreleased','local'].includes(item.status)?item.status:'unreleased',leakStatus:item.status==='unreleased'&&item.leakStatus==='unleaked'?'unleaked':item.status==='unreleased'?'leaked':'',hasAudio:false,audioStorage:'',hasLyrics:false,hasCover:false})}if(!imported.length)throw Error();tracks=[...imported,...tracks];save()}catch{alert('That file has no valid, new track entries. Choose a WRLD Archives track list JSON file.')}e.target.value=''};
   function currentFilteredRows(){let rows=filterCatalogTracks(tracks,{query:document.querySelector('#search').value.toLowerCase(),status:document.querySelector('#filter').value,leakStatus:document.querySelector('#leakFilter').value,favoriteOnly:document.querySelector('#favoriteFilter').value==='favorites',album:activeAlbum,singlesOnly,remastersOnly,sortMode:document.querySelector('#sort').value,recentIds:historyIds});if(driveOnly)rows=rows.filter(track=>track.hasAudio&&track.audioStorage==='drive');if(grailsOnly)rows=rows.filter(track=>grailIds.includes(track.id));if(tiersOnly)rows=rows.filter(track=>tierRatings[track.id]).sort((a,b)=>tierRankOrder.indexOf(tierRatings[a.id])-tierRankOrder.indexOf(tierRatings[b.id])||displayTitle(a).localeCompare(displayTitle(b)));const selectedEra=document.querySelector('#eraFilter').value;if(selectedEra!=='all')rows=rows.filter(track=>track.era===selectedEra);const availability=document.querySelector('#availabilityFilter').value;if(availability==='playable')rows=rows.filter(track=>canPlayTrack(track));else if(availability==='missing')rows=rows.filter(track=>!canPlayTrack(track));return filterLibraryDetails(rows,{listened:document.getElementById('listenFilter').value,type:document.getElementById('recordingTypeFilter').value,stats:listeningStats})}
   function focusSurprisePick(){if(!surpriseTrackId)return;const rows=currentFilteredRows(),position=rows.findIndex(track=>track.id===surpriseTrackId);if(position<0)return;visibleTrackCount=Math.max(visibleTrackCount,position+1);const row=[...document.querySelectorAll('[data-track-row]')].find(item=>item.dataset.trackRow===surpriseTrackId);if(!row)return;row.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'});row.classList.add('surpriseFocus');setTimeout(()=>row.classList.remove('surpriseFocus'),2200)}

@@ -180,6 +180,8 @@ When cloud or drive audio is playing, the player uses the audio fingerprint or t
 
 **Song details → Lyrics** opens a reader even for catalog entries with no playable audio. The reader credits the lyric source. The metadata index can be refreshed with `node scripts/build-catalog-lyric-pages.mjs`. It uses version, release status, title and available duration to look for a single matching song page. [JuiceWRLD.io developer documentation](https://juicewrld.io/developers)
 
+For a matched recording with a timed file, choose **Download original .lrc from JuiceWRLD.io**. To use downloaded files on this device, open **Filters & tools → Import lyrics** and select the `.lrc` files. Keep the ` -- recording-id.lrc` part of each filename so the app can identify alternate versions. The lyric reader can then open that edition’s lines offline. Cloud and drive playback use those timestamps when the audio file matches the recording.
+
 ### Community listening
 
 - In **Listening party**, a host shares an invitation for guest browsers to follow public cloud playback. The room uses the configured Supabase Realtime service. The host’s signing key stays in memory. Refreshing or closing the host ends its ability to control that room. [Supabase Realtime Broadcast](https://supabase.com/docs/guides/realtime/broadcast)

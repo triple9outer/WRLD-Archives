@@ -1077,7 +1077,11 @@
           <label class="cloudTokenField" for="cloudAdminTokenInput">Cloud admin token
             <input id="cloudAdminTokenInput" type="password" autocomplete="off" placeholder="Enter your publisher token" spellcheck="false" autocapitalize="none">
           </label>
-          <small>Use the publisher token configured in Cloudflare. It stays on this page.</small>
+          <div>
+            <button type="button" class="secondary" id="loadPublisherToken">Load token file</button>
+            <input hidden type="file" id="publisherTokenFile" accept=".txt,text/plain">
+          </div>
+          <small id="publisherTokenStatus" role="status">The publisher token stays on this page until you reload or close it.</small>
           <label class="cloudRightsConfirm"><input id="cloudRightsConfirmed" type="checkbox"> I own or have explicit permission to distribute each recording in this selection publicly.</label>
           <button id="cloudUploadDrive" type="button">Publish audio</button>
           <p id="cloudUploadStatus" class="featureStatus" role="status" aria-live="polite"></p>
@@ -1554,6 +1558,23 @@ Karate||LQ`;
     document.getElementById(button).onclick = () => picker.click();
     picker.onchange = () => { setCloudSelection(picker.files); picker.value = ''; };
   }
+  const publisherTokenFile = document.querySelector('#publisherTokenFile');
+  document.querySelector('#loadPublisherToken').onclick = () => publisherTokenFile.click();
+  publisherTokenFile.onchange = async () => {
+    const file = publisherTokenFile.files[0];
+    publisherTokenFile.value = '';
+    if (!file) return;
+    const message = document.querySelector('#publisherTokenStatus');
+    try {
+      if (file.size > 4096) throw Error();
+      const value = (await file.text()).trim();
+      if (value.length < 24 || /[\x00-\x1f\x7f]/.test(value)) throw Error();
+      document.querySelector('#cloudAdminTokenInput').value = value;
+      message.textContent = 'Publisher token loaded for this page.';
+    } catch {
+      message.textContent = 'Choose a plain text file containing only the publisher token.';
+    }
+  };
   document.querySelector('#openCloudUploader').onclick = () => openCloudAudio(true);
   document.querySelector('#cloudPublisherTools').addEventListener('toggle', refreshCloudSource);
   document.querySelector('#clearCloudSelection').onclick = () => setCloudSelection(null);

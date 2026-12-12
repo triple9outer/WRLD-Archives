@@ -172,7 +172,7 @@ export async function importSpotifyLibrary({
   if (playlistsRead || (!Array.isArray(prior?.playlists) && sections.playlists.length)) {
     const previousLists = new Map((prior?.playlists || []).map(list => [list.id, list]));
     let inaccessible = 0;
-    for (const list of sections.playlists) {
+    for (const [index, list] of sections.playlists.entries()) {
       signal?.throwIfAborted();
       const old = previousLists.get(list.id);
       list.items = old?.items || [];
@@ -185,7 +185,7 @@ export async function importSpotifyLibrary({
       const items = [];
       try {
         const missing = await readPages('playlists/' + list.id + '/items?additional_types=track,episode', 'track', options, items,
-          count => onProgress?.({ section: 'playlists', count, playlist: list.title }));
+          count => onProgress?.({ section: 'playlists', count, playlist: list.title, index: index + 1, total: sections.playlists.length }));
         list.items = items;
         list.itemsStatus = missing ? 'partial' : 'complete';
         if (missing) { list.unavailableItems = missing; inaccessible++; }

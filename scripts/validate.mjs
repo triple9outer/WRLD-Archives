@@ -38,6 +38,9 @@ assert.match(discordWorkflow, /DISCORD_WEBHOOK_URL: \$\{\{ secrets\.DISCORD_WEBH
 assert.match(discordWorkflow, /branches:\s*\n\s*- main/, 'Discord notices must run after updates to the main branch');
 assert.match(discordWorkflow, /allowed_mentions: \{parse: \[\]\}/, 'Discord notices must not ping server members');
 assert.doesNotMatch(discordWorkflow, /https:\/\/discord\.com\/api\/webhooks\/\d+\//, 'Discord webhook credentials must never be hard-coded');
+for (const asset of ['embedded-lyrics.mjs', 'lyrics-timing.mjs', 'published-artwork.mjs', 'published-artwork-data.mjs']) {
+  assert.ok(worker.includes("'./" + asset + "'"), 'The offline player needs ' + asset);
+}
 assert.match(worker, /'\.\/catalog\.mjs'/, 'service worker must cache the catalog module');
 assert.match(worker, /'\.\/reimagined-discography\.mjs'/, 'service worker must cache the Reimagined Discography data module');
 assert.deepEqual(validateReimaginedProjects(reimaginedProjects), [], 'the configured reimagined projects must match the required structure');
@@ -148,7 +151,7 @@ assert.equal((html.match(/id="cloudUploadDrive"/g) || []).length, 1, 'cloud publ
 assert.match(moduleScript, /async function loadCloudAudioCatalog\(forceFresh=false\)/, 'cloud list must support a fresh read on open or refresh');
 assert.match(moduleScript, /if\(!cloudAudioReady\)await loadCloudAudioCatalog\(\)/, 'song playback must wait for cloud availability on a new device');
 assert.match(moduleScript, /function playPublicCloudItem\(/, 'every listed cloud file must have a direct playback path');
-assert.match(moduleScript, /const cloudTrack=\{id,title:item\.title/, 'unmatched cloud files must still play without a local catalog entry');
+assert.match(moduleScript, /catalogTrackForCloudItem\(item\)\s*\|\|\s*\{\s*id:\s*'public-cloud-'/, 'unmatched cloud files must still play without a local catalog entry');
 assert.match(moduleScript, /data-cloud-play[\s\S]{0,180}playPublicCloudItem/, 'cloud audio rows must launch direct playback');
 assert.match(moduleScript, /if\(forceFresh\)endpoint\.searchParams\.set\('_'/, 'manual cloud refresh must bypass stale list caches');
 assert.match(html, /id="cloudAdminTokenInput" type="password"/, 'cloud audio publishing must use a visible password field');

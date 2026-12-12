@@ -66,6 +66,47 @@ export function initAccountHub(dialog, { authorizeSpotify, importSpotify }) {
   let saved = {}, source = 'linked', playlist = null, visible = pageSize;
   let storageReady = Promise.resolve(), restoring = false, operation, generation = 0, warningEntries = [];
 
+  const syncKey = 'wrld-spotify-library-changed';
+  const pendingChanges = new Set();
+  let readingVersion = null;
+
+  function notifySaved(owner, kind) {
+    try {
+      localStorage.setItem(syncKey, JSON.stringify({ owner, kind, nonce: Math.random() }));
+    } catch { /* IndexedDB still holds the committed import if localStorage is unavailable. */ }
+  }
+
+  async function refreshChanged() {
+    const version = generation;
+    if (readingVersion === version || restoring || operation || !userId || !pendingChanges.size) return;
+    readingVersion = version;
+    try {
+      while (pendingChanges.size && generation === version && !operation) {
+        const [kind] = pendingChanges;
+        pendingChanges.delete(kind);
+        const snapshot = await storedImport(userId, kind);
+        if (generation !== version) return;
+        if (operation) { pendingChanges.add(kind); return; }
+        saved[kind] = snapshot;
+        if (source === kind && playlist) playlist = snapshot?.sections?.playlists?.find(p => p.id === playlist.id) || null;
+        renderBrowse();
+      }
+    } catch {
+      if (generation === version) status('Could not read the updated Spotify library from this device.', true);
+    } finally {
+      if (readingVersion === version) readingVersion = null;
+    }
+  }
+
+  window.addEventListener('storage', event => {
+    if (event.key !== syncKey || !event.newValue || !userId) return;
+    let change;
+    try { change = JSON.parse(event.newValue); } catch { return; }
+    if (change?.owner !== userId || !['files','linked'].includes(change.kind)) return;
+    pendingChanges.add(change.kind);
+    void refreshChanged();
+  });
+
   function status(text = '', error = false) {
     const node = $('hubImportStatus');
     node.textContent = text;
@@ -220,7 +261,7 @@ export function initAccountHub(dialog, { authorizeSpotify, importSpotify }) {
     } catch {
       if (version === generation) status('This browser could not open the saved Spotify library.', true);
     } finally {
-      if (version === generation) { restoring = false; updateControls(); }
+      if (version === generation) { restoring = false; updateControls(); void refreshChanged(); }
     }
   }
 
@@ -232,6 +273,7 @@ export function initAccountHub(dialog, { authorizeSpotify, importSpotify }) {
     $('hubMonogram').textContent = name.trim().split(/\s+/u).slice(0,2).map(word => Array.from(word)[0]).join('').toLocaleUpperCase();
     if (nextId !== userId) {
       generation++;
+      pendingChanges.clear();
       operation?.abort();
       operation = undefined;
       userId = nextId;
@@ -266,6 +308,10 @@ export function initAccountHub(dialog, { authorizeSpotify, importSpotify }) {
         signal: controller.signal,
         onProgress(detail) {
           if (version !== generation) return;
+          if (detail.playlist) {
+            status('Playlist ' + detail.index + ' of ' + detail.total + ' · ' + detail.playlist + ' · ' + detail.count.toLocaleString() + ' items');
+            return;
+          }
           const label = detail.label || collections[detail.section] || 'Spotify library';
           const count = detail.count ?? detail.completed;
           status(label + (count == null ? '…' : ' · ' + count.toLocaleString() + (detail.total == null ? '' : ' / ' + detail.total.toLocaleString())));
@@ -279,6 +325,7 @@ export function initAccountHub(dialog, { authorizeSpotify, importSpotify }) {
       renderBrowse(true);
       try {
         await storedImport(owner, kind, snapshot);
+        notifySaved(owner, kind);
         if (generation === version) status(snapshot.warnings?.length ? 'Import saved. Check import details for unavailable items.' : 'Import saved on this device.');
       } catch {
         if (generation === version) status('Import is open for this session. Browser storage could not save it.', true);
@@ -286,7 +333,7 @@ export function initAccountHub(dialog, { authorizeSpotify, importSpotify }) {
     } catch (error) {
       if (generation === version && !controller.signal.aborted) status(error?.message || 'Could not import from Spotify.', true);
     } finally {
-      if (generation === version && operation === controller) { operation = undefined; updateControls(); }
+      if (generation === version && operation === controller) { operation = undefined; updateControls(); void refreshChanged(); }
     }
   }
 
@@ -301,6 +348,7 @@ export function initAccountHub(dialog, { authorizeSpotify, importSpotify }) {
     updateControls();
     try {
       await storedImport(owner, kind, null);
+      notifySaved(owner, kind);
       if (generation !== version) return;
       delete saved[kind];
       renderBrowse(true);
@@ -308,7 +356,7 @@ export function initAccountHub(dialog, { authorizeSpotify, importSpotify }) {
     } catch {
       if (generation === version) status('Could not remove the saved import. Try again.', true);
     } finally {
-      if (generation === version && operation === lock) { operation = undefined; updateControls(); }
+      if (generation === version && operation === lock) { operation = undefined; updateControls(); void refreshChanged(); }
     }
   });
   $('hubImportSpotify').addEventListener('click', () => runImport('linked'));

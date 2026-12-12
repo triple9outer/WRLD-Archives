@@ -1,3 +1,5 @@
+import { publishedEmbeddedArtwork } from './published-artwork.mjs';
+
 const TRACK_EXT = /\.(mp3|m4a|mp4|flac|wav|aac|ogg|opus|aiff?|alac|avif|gif|jpe?g|png|webp)$/i;
 const juiceIndexes = new WeakMap();
 
@@ -291,13 +293,13 @@ export function artworkImageUrl(path, baseUrl = '') {
   return baseUrl ? new URL(value.replace(/^\.\//, ''), baseUrl).href : `./${value.replace(/^\.\//, '')}`;
 }
 
-// Only digests from the shipped cover index can become public asset URLs.
+// Recognize an exact embedded image already bundled or published in the public cover archive.
 export async function bundledEmbeddedCover(cover, coverIndex) {
-  if (!cover?.size || !globalThis.crypto?.subtle || !coverIndex?.embeddedAssets) return '';
+  if (!cover?.size || !globalThis.crypto?.subtle) return '';
   const bytes = await crypto.subtle.digest('SHA-256', await cover.arrayBuffer());
-  const prefix = Array.from(new Uint8Array(bytes, 0, 10), n => n.toString(16).padStart(2, '0')).join('');
-  const path = 'assets/covers/' + prefix + '.jpg';
-  return coverIndex.embeddedAssets.includes(path) ? path : '';
+  const hash = Array.from(new Uint8Array(bytes), n => n.toString(16).padStart(2, '0')).join('');
+  const path = 'assets/covers/' + hash.slice(0, 20) + '.jpg';
+  return coverIndex?.embeddedAssets?.includes(path) ? path : publishedEmbeddedArtwork(hash);
 }
 
 export function discordCoverUrl(candidates, appBase) {

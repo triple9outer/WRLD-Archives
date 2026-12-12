@@ -64,6 +64,9 @@ test('reads all music categories, cursor and offset pages, and both playlist ite
   assert.equal(snapshot.warnings.length, 1);
   assert.match(snapshot.warnings[0], /1 playlist/);
   assert.ok(progress.some(item => item.section === 'likedTracks' && item.count === 2));
+  assert.deepEqual(progress.find(item => item.playlist === 'list'), {
+    section: 'playlists', count: 5, playlist: 'list', index: 1, total: 1
+  });
   assert.ok(!requests.some(url => url.includes('after=1')));
   assert.ok(!JSON.stringify(snapshot).includes('token-for-this-test'));
   assert.ok(!SPOTIFY_SCOPES.includes('modify'));

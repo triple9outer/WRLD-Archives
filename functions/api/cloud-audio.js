@@ -1,3 +1,4 @@
+import { publishedRecordingCover } from '../../published-artwork.mjs';
 import { AUDIO_PART_SIZE, MAX_RECORDING_SIZE } from '../../cloud-upload.mjs';
 const MAX_UPLOAD_BYTES = 95 * 1024 * 1024;
 const MAX_COVER_BYTES = 8 * 1024 * 1024;
@@ -77,8 +78,10 @@ function parseRange(value, size) {
 function publicItem(object) {
   const metadata = object.customMetadata || {};
   if (metadata.visibility !== 'public' || metadata.rightsCleared !== 'true') return null;
+  const catalogId = metadata.catalogId || object.key.slice(AUDIO_KEY_PREFIX.length);
   return {
-    catalogId: metadata.catalogId || object.key.slice(AUDIO_KEY_PREFIX.length),
+    catalogId,
+    coverUrl: publishedRecordingCover({ catalogId, fingerprint: metadata.fingerprint, etag: object.httpEtag, size: object.size }),
     sourceId: metadata.sourceId || '',
     title: metadata.title || 'Untitled track',
     version: metadata.version || '',

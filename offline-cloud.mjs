@@ -5,6 +5,11 @@ const valid = item => !!item?.catalogId && !!item.etag && Number.isSafeInteger(i
 export const sameRecording = (a, b) => valid(a) && valid(b) && a.catalogId === b.catalogId && a.etag === b.etag && a.size === b.size;
 const lyricVersion = item => item?.publicLyricsKind ? item.publicLyricsRevision || item.publicLyricsKind : '';
 const sameLyrics = (a, b) => lyricVersion(a) === lyricVersion(b);
+const sameOriginal = (a,b) => (a?.originalLrcId || '') === (b?.originalLrcId || '') &&
+  (a?.originalLrcSha256 || '') === (b?.originalLrcSha256 || '');
+export const savedOriginalFor = (record,item) => sameRecording(record?.item,item) && item.originalLrcId &&
+  sameOriginal(record.item,item) && record.originalLrc?.id === item.originalLrcId &&
+  record.originalLrc.sha256 === item.originalLrcSha256 ? record.originalLrc : null;
 export function offlinePlan(items, saved) {
   const pending = [], seen = new Set();
   let bytes = 0;
@@ -13,7 +18,8 @@ export function offlinePlan(items, saved) {
     seen.add(item.catalogId);
     const record = saved.get(item.catalogId);
     const needAudio = !sameRecording(record?.item, item);
-    if (!needAudio && (!item.publicLyricsKind || (record.lyrics && sameLyrics(record.item, item)))) continue;
+    if (!needAudio && (!item.publicLyricsKind || (record.lyrics && sameLyrics(record.item, item))) &&
+        (!item.originalLrcId || savedOriginalFor(record,item))) continue;
     pending.push({item, needAudio});
     if (needAudio) bytes += item.size;
   }
@@ -63,7 +69,8 @@ export function offlineCloudStore(dbReady) {
     async reconcile(items) {
       const publicIndex = Object.fromEntries(items.filter(valid).map(item=>[item.catalogId,{
         catalogId:item.catalogId, etag:item.etag, size:item.size, publicLyricsKind:item.publicLyricsKind || '',
-        publicLyricsRevision:item.publicLyricsRevision || ''
+        publicLyricsRevision:item.publicLyricsRevision || '', originalLrcId:item.originalLrcId,
+        originalLrcSha256:item.originalLrcSha256
       }]));
       const current = new Map(items.map(item => [item.catalogId,item]));
       await update(async table => {
@@ -72,22 +79,24 @@ export function offlineCloudStore(dbReady) {
         for (const record of records) {
           const item = current.get(record.item.catalogId);
           if (!sameRecording(record.item,item)) erase(table, record.item.catalogId);
-          else table.put({item,lyrics:sameLyrics(record.item,item) && item.publicLyricsKind ? record.lyrics : null}, META + item.catalogId);
+          else table.put({item,lyrics:sameLyrics(record.item,item) && item.publicLyricsKind ? record.lyrics : null,
+            originalLrc:savedOriginalFor(record,item)}, META + item.catalogId);
         }
       });
     },
-    async save(item, blob, lyrics, signal) {
+    async save(item, blob, lyrics, signal, originalLrc=null) {
       await update(async table => {
         const access = await request(table.get(ACCESS));
         const current = access?.[item.catalogId];
-        if (!sameRecording(current,item) || !sameLyrics(current,item)) throw Error('This recording changed. Refresh the library and try again.');
+        if (!sameRecording(current,item) || !sameLyrics(current,item) || !sameOriginal(current,item)) throw Error('This recording changed. Refresh the library and try again.');
         const prior = await request(table.get(META + item.catalogId));
         signal?.throwIfAborted();
         if (blob) {
           if (blob.size !== item.size) throw Error('Incomplete recording. Retry the download.');
           table.put(blob, AUDIO + item.catalogId);
         } else if (!sameRecording(prior?.item,item)) throw Error('The saved recording changed. Try again.');
-        table.put({item,lyrics}, META + item.catalogId);
+        if (item.originalLrcId && (originalLrc?.id !== item.originalLrcId || originalLrc?.sha256 !== item.originalLrcSha256)) throw Error('The attached lyric file changed. Try again.');
+        table.put({item,lyrics,originalLrc}, META + item.catalogId);
       });
     },
     async remove(id) { await update(table=>erase(table,id)); },
@@ -97,6 +106,19 @@ export function offlineCloudStore(dbReady) {
       });
     }
   };
+}
+export async function fetchOriginalLrc(endpoint,item,signal,fetcher=fetch) {
+  if (!item?.originalLrcId) return null;
+  const url=new URL(endpoint);
+  url.searchParams.set('originalLrc',item.catalogId);
+  url.searchParams.set('audioEtag',item.etag);
+  const response=await fetcher(url,{signal,cache:'no-store',credentials:'omit'});
+  if (response.status!==200) throw Error('The attached lyric file could not be downloaded.');
+  const bytes=await response.arrayBuffer();
+  const digest=await crypto.subtle.digest('SHA-256',bytes);
+  const sha256=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
+  if (sha256!==item.originalLrcSha256) throw Error('The attached lyric file changed. Refresh and retry.');
+  return {id:item.originalLrcId,sha256,text:new TextDecoder().decode(bytes)};
 }
 export async function fetchOfflineRecording(endpoint, item, needAudio, signal, fetcher=fetch) {
   const options = {signal, cache:'no-store', credentials:'omit'};
@@ -116,6 +138,7 @@ export async function fetchOfflineRecording(endpoint, item, needAudio, signal, f
       throw Error('Published lyrics changed. Refresh and retry.');
     lyrics = {format:data.format,text:data.text,provenance:data.provenance || ''};
   }
+  const originalLrc=await fetchOriginalLrc(endpoint,item,signal,fetcher);
   if (needAudio) {
     const response = await fetcher(urlFor('id'),options);
     const etag = response.headers.get('etag');
@@ -124,5 +147,5 @@ export async function fetchOfflineRecording(endpoint, item, needAudio, signal, f
     if (blob.size !== item.size) throw Error('Incomplete recording. Retry the download.');
   }
   signal?.throwIfAborted();
-  return {blob,lyrics};
+  return {blob,lyrics,originalLrc};
 }

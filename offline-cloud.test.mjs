@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {offlinePlan, fetchOfflineRecording, availableOfflineBytes, formatOfflineBytes, sameRecording} from './offline-cloud.mjs';
+import {offlinePlan, fetchOfflineRecording, availableOfflineBytes, formatOfflineBytes, sameRecording, savedOriginalFor} from './offline-cloud.mjs';
+import {createHash} from 'node:crypto';
 const item = {catalogId:'song-37',etag:'"one"',size:5,publicLyricsKind:'timed',publicLyricsRevision:'A'};
 const saved = new Map([[item.catalogId,{item,lyrics:{text:'fixture'}}]]);
 test('an explicit selection downloads each exact recording once and sizes only the missing audio',()=>{
@@ -32,4 +33,26 @@ test('downloads only whole, correct-version public bytes and the rights-cleared 
   }
   await assert.rejects(fetchOfflineRecording('https://example.test/api/cloud-audio',item,true,null,()=>Response.json({text:'old',format:'lrc',revision:'B'})),/changed/);
   await assert.rejects(fetchOfflineRecording('https://example.test/api/cloud-audio',item,true,AbortSignal.abort(),response),{name:'AbortError'});
+});
+
+test('a new original lyric attachment updates a saved recording without downloading its audio again',async()=>{
+  const raw='[00:01.20]Line one\r\n[00:02.00]Line two\r\n';
+  const sha256=createHash('sha256').update(raw).digest('hex');
+  const next={...item,originalLrcId:'song-v2',originalLrcSha256:sha256};
+  assert.deepEqual(offlinePlan([next],saved),{pending:[{item:next,needAudio:false}],bytes:0});
+  const get=async(url,options)=>{
+    assert.equal(options.credentials,'omit');
+    assert.equal(url.searchParams.get('audioEtag'),next.etag);
+    if (url.searchParams.get('originalLrc')===item.catalogId) return new Response(raw,{headers:{etag:'W/"compressed"'}});
+    assert.equal(url.searchParams.get('lyrics'),item.catalogId);
+    return Response.json({format:'txt',text:'Personal captions',revision:'A'});
+  };
+  const download=await fetchOfflineRecording('https://example.test/api/cloud-audio',next,false,null,get);
+  assert.equal(download.blob,null);
+  const record={item:next,...download};
+  assert.equal(savedOriginalFor(record,next).text,raw);
+  assert.equal(savedOriginalFor(record,{...next,etag:'changed'}),null);
+  assert.equal(savedOriginalFor(record,item),null);
+  assert.deepEqual(offlinePlan([next],new Map([[next.catalogId,record]])).pending,[]);
+  await assert.rejects(fetchOfflineRecording('https://example.test/api/cloud-audio',{...next,originalLrcSha256:'invalid'},false,null,get),/changed/);
 });

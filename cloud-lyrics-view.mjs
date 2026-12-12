@@ -5,10 +5,12 @@ const descriptions = {
 };
 
 export function cloudLyricsInfo(item) {
+  if (item.originalLrcId && item.originalLrcTiming==='verified') return {kind:'timed',label:'Synced lyrics · original .lrc attached'};
   const shared = item.publicLyricsKind, embedded = item.embeddedLyricsKind;
   const kind = [shared, embedded].includes('timed') ? 'timed' :
-    [shared, embedded].includes('plain') ? 'plain' : 'missing';
+    [shared, embedded].includes('plain') || item.originalLrcId ? 'plain' : 'missing';
   const source = shared === kind ? 'published' : embedded === kind ? 'in audio file' : '';
+  if (item.originalLrcId) return {kind,label:descriptions[kind]+' · original .lrc attached · original timing unverified'};
   return { kind, label: descriptions[kind] + (source ? ' · ' + source : '') };
 }
 

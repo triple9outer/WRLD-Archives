@@ -15,6 +15,22 @@ export function sourceLrcUrl(source) {
   return id ? 'https://juicewrld.io/api/v1/songs/'+id+'/lyrics?format=lrc' : '';
 }
 
+export async function readSourceLrcAttachment(source,signal,fetchImpl=fetch) {
+  const id=sourceLrcId(source?.page);
+  if (!id || signal?.aborted) return null;
+  try {
+    const response=await fetchImpl(sourceLrcUrl({page:source.page}),{
+      signal,credentials:'omit',referrerPolicy:'no-referrer',headers:{accept:'text/plain'}
+    });
+    if (!response.ok || /text\/html/i.test(response.headers.get('content-type') || '')) return null;
+    const raw=await response.text(), cues=parseTimedLyrics(raw);
+    if (signal?.aborted || !cues.length) return null;
+    const plain=cues.map(cue=>cue.text).filter(Boolean).join('\n');
+    return {text:source.textOnly ? plain : raw,plain,page:source.page,timed:!source.textOnly,
+      readOnly:true,source:'JuiceWRLD.io · attached .lrc'};
+  } catch { return null; }
+}
+
 // null means an ordinary personal filename. An empty string means an unknown
 // source ID: never fall back to a similar title for a source-labelled file.
 export function importedSourceId(filename) {

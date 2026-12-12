@@ -1192,7 +1192,18 @@
       <div class="featureRows" id="cloudAudioRows"></div>
     </div>
   </dialog>
-  <dialog class="featureDialog" id="lyricsLibraryDialog" aria-labelledby="lyricsLibraryTitle"><div class="featureDialogShell"><header class="featureDialogHeader"><div><span class="featureEyebrow">WRLD ARCHIVES</span><h2 id="lyricsLibraryTitle">Lyrics &amp; captions</h2><p>Search for lyrics across Cloud audio, your files, and the catalog. Open a song to read its words or play it to follow a timed line.</p></div><div class="featureDialogActions"><a class="sourceLink" href="./assets/lyrics/source-audit.csv" download="WRLD-Archives-lyric-source-audit.csv">Download lyric source audit (CSV)</a><button type="button" class="secondary" id="lyricsCloudTimed">Browse synced Cloud audio</button><button class="secondary" id="lyricsLibraryRefresh">Scan files</button><button class="secondary" id="lyricsLibraryClose" aria-label="Close lyrics and captions">×</button></div></header><div id="lyricsCoverageSummary" class="featureMetricGrid"></div><div class="lyricsLibraryTools"><label class="lyricsSearchField">Filter songs<input id="lyricsLibrarySearch" type="search" placeholder="Search this library…"></label><label>Show<select id="lyricsLibraryFilter"><option value="all">All songs</option><option value="synced">Synced lyrics</option><option value="text">Plain text</option><option value="community">Community lyric pages</option><option value="editions">Choose a recording</option><option value="missing">No known lyrics</option><option value="unreadable">Unreadable files</option></select></label><button class="secondary" id="lyricsLibraryImport" type="button">Import .LRC / .TXT files</button></div><p id="lyricsLibraryStatus" class="featureStatus" role="status" aria-live="polite">Scan local lyric files to see coverage.</p><div id="lyricsLibraryRows" class="lyricsLibraryRows"></div><p class="featureFootnote">Song details credits the lyric source. Edits and imported text stay on this device unless you publish them.</p></div></dialog>
+  <dialog class="featureDialog" id="lyricsLibraryDialog" aria-labelledby="lyricsLibraryTitle"><div class="featureDialogShell"><header class="featureDialogHeader"><div><span class="featureEyebrow">WRLD ARCHIVES</span><h2 id="lyricsLibraryTitle">Lyrics &amp; captions</h2><p>Search for lyrics across Cloud audio, your files, and the catalog. Open a song to read its words or play it to follow a timed line.</p></div><div class="featureDialogActions"><a class="sourceLink" href="./assets/lyrics/source-audit.csv" download="WRLD-Archives-lyric-source-audit.csv">Download lyric source audit (CSV)</a><button type="button" class="secondary" id="lyricsBrowseOriginals">Original .lrc files</button><button type="button" class="secondary" id="lyricsCloudTimed">Browse synced Cloud audio</button><button class="secondary" id="lyricsLibraryRefresh">Scan files</button><button class="secondary" id="lyricsLibraryClose" aria-label="Close lyrics and captions">×</button></div></header><div id="lyricsCoverageSummary" class="featureMetricGrid"></div><div class="lyricsLibraryTools"><label class="lyricsSearchField">Filter songs<input id="lyricsLibrarySearch" type="search" placeholder="Search this library…"></label><label>Show<select id="lyricsLibraryFilter"><option value="all">All songs</option><option value="synced">Synced lyrics</option><option value="text">Plain text</option><option value="community">Community lyric pages</option><option value="editions">Choose a recording</option><option value="missing">No known lyrics</option><option value="unreadable">Unreadable files</option></select></label><button class="secondary" id="lyricsLibraryImport" type="button">Import .LRC / .TXT files</button></div><p id="lyricsLibraryStatus" class="featureStatus" role="status" aria-live="polite">Scan local lyric files to see coverage.</p><div id="lyricsLibraryRows" class="lyricsLibraryRows"></div><p class="featureFootnote">Song details credits the lyric source. Edits and imported text stay on this device unless you publish them.</p></div></dialog>
+  <dialog class="featureDialog" id="originalLyricsDialog" aria-labelledby="originalLyricsTitle">
+    <div class="featureDialogShell">
+      <header class="featureDialogHeader"><div><h2 id="originalLyricsTitle">Original .lrc files</h2><p>Search JuiceWRLD.io’s timed files by song and version.</p></div><button type="button" class="secondary" data-close aria-label="Close original lyric files">×</button></header>
+      <label>Search recordings<input type="search" placeholder="Song title, version or edition" style="width:100%"></label>
+      <p data-count class="featureFootnote" role="status"></p>
+      <label>Recording<select size="6" style="width:100%;max-width:100%;height:auto"></select></label>
+      <p><a class="sourceLink" data-file hidden></a> <a class="sourceLink" data-page target="_blank" rel="noopener noreferrer" hidden>View recording on JuiceWRLD.io</a></p>
+      <p class="featureStatus" data-status role="status"></p>
+      <pre style="font:inherit;white-space:pre-wrap;overflow-wrap:anywhere"></pre>
+    </div>
+  </dialog>
   <dialog class="featureDialog" id="wrldReplayDialog" aria-labelledby="wrldReplayTitle"><div class="featureDialogShell"><header class="featureDialogHeader"><div><span class="featureEyebrow">PRIVATE · SAVED ON THIS DEVICE</span><h2 id="wrldReplayTitle">WRLD Replay</h2><p>Your all-time listening stats from this browser.</p></div><div class="featureDialogActions"><button class="secondary" id="clearReplayStats">Clear stats</button><button class="secondary" id="wrldReplayClose" aria-label="Close WRLD Replay">×</button></div></header><div id="replaySummary" class="featureMetricGrid"></div><div class="replayGrid"><section class="glassInset"><h3>Most played songs</h3><div id="replayTopTracks" class="featureRows"></div></section><section class="glassInset"><h3>Top albums and projects</h3><div id="replayTopAlbums" class="featureRows"></div></section></div><p class="featureFootnote">Stats count playback from this browser only. They are not sent to WRLD Archives or shared with other people.</p></div></dialog>
   <dialog class="featureDialog" id="mixLabDialog" aria-labelledby="mixLabTitle"><div class="featureDialogShell"><header class="featureDialogHeader"><div><span class="featureEyebrow">SMART MIXES · BUILT FROM YOUR LISTENING</span><h2 id="mixLabTitle">Mix Lab</h2><p>Quick mixes use playable songs, your favorites, listening history, Grails, and Drive files.</p></div><div class="featureDialogActions"><button class="secondary" id="mixLabClose" aria-label="Close Mix Lab">×</button></div></header><p class="featureStatus" id="mixLabStatus" role="status" aria-live="polite">Your mix controls stay on this device. Songs need playable audio to appear here.</p><div class="mixLabGrid" id="mixLabGrid"></div><footer class="mixLabFooter"><span>Mixes contain song selections only; audio stays where it is stored.</span><button class="secondary" id="mixLabShuffleAll" type="button">Shuffle all playable songs</button></footer></div></dialog>
   <dialog id="listenPartyDialog" class="featureDialog" aria-labelledby="partyTitle"><div class="featureDialogShell">
@@ -1258,19 +1269,36 @@
   import { mountListeningChallenge } from './fan-challenge.mjs';
   import { readEmbeddedLyrics } from './embedded-lyrics.mjs';
   import { playlistMatcher, playlistTrackRef, readPlaylistFile, writePlaylistFile, trackPageUrl } from './playlist-interchange.mjs';
-  import { offlineCloudStore, offlinePlan, fetchOfflineRecording, availableOfflineBytes, formatOfflineBytes, sameRecording } from './offline-cloud.mjs';
+  import { offlineCloudStore, offlinePlan, fetchOfflineRecording, fetchOriginalLrc, savedOriginalFor, availableOfflineBytes, formatOfflineBytes, sameRecording } from './offline-cloud.mjs';
+  import { cloudOriginalLrcMatch } from './cloud-original-lrc.mjs';
   import { filterCloudAudio } from './cloud-lyrics-view.mjs';
   import { lyricEditions, preferredLyricEdition, editionLabel } from './lyric-editions.mjs';
   import { nativeLyricsKind, nativeLyricsPage, readNativeLyrics, readLrclibLyrics } from './native-lyrics.mjs';
   import { catalogLyricSearch } from './catalog-lyric-search.mjs';
   import {readCommunityLyrics} from './community-lyrics.mjs';
-  import { downloadSourceLrc, importedSourceId, setSourceLrcLink, sourceLrcId } from './source-lrc.mjs';
+  import { exactOriginalPage, originalByTitleVersion } from './original-lrc-match.mjs';
+  import { mountOriginalLrcBrowser } from './original-lrc-browser.mjs';
+  import { downloadSourceLrc, importedSourceId, readSourceLrcAttachment, setSourceLrcLink, sourceLrcId } from './source-lrc.mjs';
   import { externalRecordingLyricsSource } from './public-lyric-pages.mjs';
   import { mountPlayerSound } from './player-sound.mjs';
   import { mountDailyListening } from './daily-listening.mjs';
   import { catalogLyricPage as indexedCatalogLyricPage } from './catalog-lyric-pages.mjs';
   import { lyricSearchLinks, seedLyricPage, setLyricSearchLinks } from './lyric-search-links.mjs';
-  function catalogLyricPage(track) {return indexedCatalogLyricPage(track) || seedLyricPage(track)}
+  function catalogLyricPage(track) {
+    const known=indexedCatalogLyricPage(track) || seedLyricPage(track);
+    if (known) return known;
+    const original=originalByTitleVersion(track);
+    return original ? 'https://juicewrld.io/song/'+original.id : '';
+  }
+  function catalogAttachmentPage(track) {
+    return exactOriginalPage(track,catalogLyricPage(track));
+  }
+  function readableCatalogPage(track) {
+    const page=catalogLyricPage(track);
+    // A source page may document a narrower V1.x revision than a catalog V1.
+    // Keep the reference visible while leaving that recording's timing untouched.
+    return sourceLrcId(page) ? exactOriginalPage(track,page) : page;
+  }
   import { analyzeLibraryCheckup, fingerprintAudioBlob, nextLibraryTrack, summarizeListeningStats } from './library-tools.mjs';
   import { legacyR2Etag, MAX_RECORDING_SIZE, publishedFingerprint, uploadCloudRecording } from './cloud-upload.mjs';
   import { initAccountAuth } from './account-auth.mjs';
@@ -1644,8 +1672,8 @@ Karate||LQ`;
       for (const {item,needAudio} of pending) {
         controller.signal.throwIfAborted();
         setOfflineStatus('Saving '+(completed+1)+' of '+pending.length+' · '+item.title);
-        const {blob,lyrics} = await fetchOfflineRecording(cloudEndpoint(),item,needAudio,controller.signal);
-        await offlineStore.save(item,blob,lyrics,controller.signal);
+        const {blob,lyrics,originalLrc} = await fetchOfflineRecording(cloudEndpoint(),item,needAudio,controller.signal);
+        await offlineStore.save(item,blob,lyrics,controller.signal,originalLrc);
         completed++;
       }
       setOfflineStatus('Saved '+completed+' '+(completed===1?'recording':'recordings')+' for offline playback.');
@@ -1755,7 +1783,8 @@ Karate||LQ`;
       const lyrics = document.createElement('small');
       lyrics.textContent = info.label;
       copy.append(title, detail, lyrics);
-      const lyricsSource = externalRecordingLyricsSource(item);
+      const attachedOriginal=cloudOriginalLrcMatch(item);
+      const lyricsSource = attachedOriginal ? {page:'https://juicewrld.io/song/'+attachedOriginal.id} : externalRecordingLyricsSource(item);
       const lyricsUrl = lyricsSource?.page;
       if (lyricsUrl) {
         const link = document.createElement('a');
@@ -1767,7 +1796,7 @@ Karate||LQ`;
         copy.append(link);
         const original=document.createElement('a');
         original.className='sourceLink';
-        setSourceLrcLink(original,lyricsSource,item.title);
+        setSourceLrcLink(original,{...lyricsSource,textOnly:!attachedOriginal},item.title);
         if (!original.hidden) copy.append(original);
       }
       if (!lyricsUrl) {
@@ -2320,7 +2349,7 @@ Karate||LQ`;
     if (key !== track.id && cloudItemForTrack(tracks.find(item => item.id === track.id))?.catalogId === cloudId) keys.push(track.id);
     const audioEtag = offlineItem?.etag || (cloudId ? new URL(src).searchParams.get('audioEtag') || cloudAudioByKey.get('catalog:' + cloudId)?.etag || '' : '');
     document.querySelector('#playerLyricPublisher').hidden = !audioEtag || location.origin !== cloudEndpoint().origin;
-    captionSession = { trackId: track.id, src, source, keys, cloudId, audioEtag, abort: new AbortController(), revision: 0,
+    captionSession = { trackId: track.id, playbackTrack:track, src, source, keys, cloudId, audioEtag, abort: new AbortController(), revision: 0,
       lookup: null, pendingProvider: false, saving: false, editableText: '', editorDirty: false };
     const revision = cloudId ? audioEtag : source instanceof Blob ? [source.name, source.size, source.lastModified].join(':') : track.url;
     captionSession.delayKey = 'wrld-lyric-delay:' + JSON.stringify([key, revision || '']);
@@ -2376,12 +2405,72 @@ Karate||LQ`;
   function lyricAudioFingerprint(session) {
     return session.fingerprint ||= fingerprintAudioBlob(session.source);
   }
-  async function recordingOnlineSource(session) {
-    if (session.cloudId) return externalRecordingLyricsSource(cloudAudioByKey.get('catalog:'+session.cloudId) || offlineRecords.get(session.cloudId)?.item || {});
-    if (session.source instanceof Blob && crypto.subtle) {
-      return externalRecordingLyricsSource({ fingerprint:await lyricAudioFingerprint(session).catch(()=>'') });
+  function sessionCloudItem(session) {
+    const item=cloudAudioByKey.get('catalog:'+session.cloudId) || offlineRecords.get(session.cloudId)?.item;
+    return item?.etag && item.etag===session.audioEtag ? item : null;
+  }
+  async function attachedRecordingLyrics(session) {
+    const signal=session.abort.signal;
+    const item=session.cloudId ? sessionCloudItem(session) : null;
+    let match=item && cloudOriginalLrcMatch(item);
+    let localFingerprint='';
+    if (!match && !session.cloudId && !session.readerTrack && session.source instanceof Blob) {
+      localFingerprint=await lyricAudioFingerprint(session).catch(()=>'');
+      match=cloudOriginalLrcMatch({fingerprint:localFingerprint,size:session.source.size});
     }
-    return '';
+    let page=match ? 'https://juicewrld.io/song/'+match.id : '';
+    if (session.readerTrack) {
+      const selected=preferredLyricEdition(session.readerTrack);
+      const readerPage=selected && catalogAttachmentPage(selected);
+      if (!readerPage || (match && readerPage!==page)) return null;
+      page=readerPage;
+    } else if (!page && !session.cloudId && session.playbackTrack && session.source?.name && localFingerprint &&
+        !externalRecordingLyricsSource({fingerprint:localFingerprint}) &&
+        ![...cloudAudioByKey.values()].some(row=>row.fingerprint===localFingerprint)) {
+      const duration=document.querySelector('#audio').duration;
+      if (Number.isFinite(duration) && duration>0) {
+        const meta=originalByTitleVersion({...session.playbackTrack,duration});
+        const file=originalByTitleVersion({title:session.source.name,artist:session.playbackTrack.artist,duration});
+        if (file && file.id===meta?.id && file.duration) page='https://juicewrld.io/song/'+file.id;
+      }
+    }
+    const id=sourceLrcId(page);
+    if (!id || signal.aborted) return null;
+    const wordsOnly=!!match && !match.timingVerified;
+    const toResult=(text,label)=>{
+      const cues=parseLyrics(text);
+      if (!cues.length) return null;
+      const plain=cues.map(cue=>cue.text).filter(Boolean).join('\n');
+      return {text:wordsOnly ? plain : text,plain,page,readOnly:true,
+        source:'JuiceWRLD.io · '+label+(wordsOnly ? ' · timing unverified' : '')};
+    };
+    if (item?.originalLrcId===id && item.originalLrcSha256===match?.sha256) {
+      const cached=savedOriginalFor(offlineRecords.get(item.catalogId),item);
+      const file=cached || (navigator.onLine ? await fetchOriginalLrc(cloudEndpoint(),item,signal).catch(()=>null) : null);
+      if (file) return toResult(file.text,'attached .lrc');
+    }
+    const imported=await readAudio('source-lrc:'+id,false);
+    if (imported) {
+      const result=toResult(await imported.text(),'imported .lrc');
+      if (result) return result;
+    }
+    if (!navigator.onLine || signal.aborted) return null;
+    const result=await readSourceLrcAttachment({page,textOnly:wordsOnly},signal);
+    if (result && wordsOnly) result.source+=' · timing unverified';
+    return result;
+  }
+  async function recordingOnlineSource(session) {
+    let identity;
+    if (session.cloudId) identity=sessionCloudItem(session);
+    if (session.source instanceof Blob && crypto.subtle) {
+      identity ||= {fingerprint:await lyricAudioFingerprint(session).catch(()=>''),size:session.source.size};
+    }
+    if (!identity) return null;
+    const exact=cloudOriginalLrcMatch(identity);
+    if (exact) return {page:'https://juicewrld.io/song/'+exact.id,textOnly:!exact.timingVerified};
+    const prior=externalRecordingLyricsSource(identity);
+    if (prior?.page.startsWith('https://juicewrld.io/') && !prior.textOnly) return null;
+    return prior;
   }
 
   function onlineLyricSource(page) {
@@ -2397,7 +2486,7 @@ Karate||LQ`;
     // online words corroborated against the file that is actually playing.
     const track = session.readerTrack;
     const audioSource = await recordingOnlineSource(session);
-    const source=track ? {page:catalogLyricPage(track)} : audioSource;
+    const source=track ? {page:catalogAttachmentPage(track)} : audioSource;
     const sourceId=sourceLrcId(source?.page);
     if (sourceId) {
       const file=await readAudio('source-lrc:'+sourceId,false);
@@ -2407,9 +2496,13 @@ Karate||LQ`;
       }
     }
     if (!navigator.onLine) return null;
+    if (track && sourceId) {
+      const original=await readSourceLrcAttachment(source,session.abort.signal);
+      if (original) return original;
+    }
     const candidates = track ? [
       nativeLyricsKind(track) && {page:nativeLyricsPage(track.sourceId)},
-      {page:catalogLyricPage(track)},
+      {page:readableCatalogPage(track)},
       {page:catalogLyricSearch(track).url},
       audioSource
     ] : [audioSource];
@@ -2418,6 +2511,7 @@ Karate||LQ`;
       if (!item?.page || visited.has(item.page)) continue;
       if (session.abort.signal.aborted) break;
       const page = item.page;
+      if (track && sourceLrcId(page) && !exactOriginalPage(track,page)) continue;
       visited.add(page);
       let result = null;
       if (page.startsWith('https://juicewrldapi.com/')) result = await readNativeLyrics(page,session.abort.signal);
@@ -2457,6 +2551,8 @@ Karate||LQ`;
       const sharedTimed = !!parseLyrics(shared?.text).length;
       const sharedAutomatic = shared?.provenance.startsWith('automatic-');
       if (sharedTimed && !sharedAutomatic) return shared;
+      const original=await attachedRecordingLyrics(session);
+      if (original) return shared && sharedAutomatic ? {...original,alternate:shared} : original;
       const text = session.source ? await readEmbeddedLyrics(session.source, {
         signal: session.abort.signal, origin: cloudEndpoint().origin
       }) : '';
@@ -2665,9 +2761,10 @@ Karate||LQ`;
     const edition=preferredLyricEdition(track);
     if (!edition) return {state:'editions',label:'Choose a recording'};
     track=edition;
+    if (catalogAttachmentPage(track)) return {state:'synced',label:'Synced · JuiceWRLD.io .lrc'};
     const native = nativeLyricsKind(track);
     if (native) return {state:native === 'timed' ? 'synced' : 'text',label:(native === 'timed' ? 'Synced' : 'Plain text') + ' · JuiceWRLDAPI'};
-    if (catalogLyricPage(track)) return {state:'community',label:'Lyrics · JuiceWRLD.io'};
+    if (readableCatalogPage(track)) return {state:'community',label:'Lyrics · JuiceWRLD.io'};
     const other=catalogLyricSearch(track);
     if (other.url) return {state:'community',label:'Lyrics · ' + other.provider};
     return {state:stored,label:localLabels[stored] || 'No known lyrics'};
@@ -2689,6 +2786,7 @@ Karate||LQ`;
     void openSongMetadata(track); catalogLyricViewer.open=true;
   });list.querySelectorAll('[data-lyrics-library-play]').forEach(button=>button.onclick=async()=>{const track=tracks.find(item=>item.id===button.dataset.lyricsLibraryPlay);if(!track)return;await playTrack(track);openNowPlaying()});list.querySelectorAll('[data-lyrics-library-file]').forEach(input=>input.onchange=async()=>{const track=tracks.find(item=>item.id===input.dataset.lyricsLibraryFile),file=input.files?.[0];if(!track||!file)return;try{await storeLyrics(track.id,file);track.hasLyrics=true;save();await scanLyricsCoverage();if(currentTrackId===track.id)updateNowPlayingDetails(track)}catch(error){document.querySelector('#lyricsLibraryStatus').textContent=`Could not add lyrics for ${displayTitle(track)}: ${error.message}`}input.value=''})}
   async function scanLyricsCoverage(){const status=document.querySelector('#lyricsLibraryStatus');lyricsCoverageById=new Map(tracks.filter(track=>!track.hasLyrics).map(track=>[track.id,'missing']));const lyricTracks=tracks.filter(track=>track.hasLyrics);status.textContent=`Scanning ${lyricTracks.length} local lyric files…`;renderLyricsCoverageSummary();for(let start=0;start<lyricTracks.length;start+=40){const batch=lyricTracks.slice(start,start+40);await Promise.all(batch.map(async track=>{try{const text=await readLyrics(track.id);lyricsCoverageById.set(track.id,!text.trim()?'unreadable':parseLyrics(text).length?'synced':'text')}catch{lyricsCoverageById.set(track.id,'unreadable')}}));status.textContent=`Scanned ${Math.min(start+batch.length,lyricTracks.length)} of ${lyricTracks.length} local lyric files…`;renderLyricsCoverageSummary();renderLyricsCoverageRows()}renderLyricsCoverageSummary();renderLyricsCoverageRows();status.textContent='Coverage updated. Choose Read lyrics to open a song.';}
+  mountOriginalLrcBrowser(id=>readAudio('source-lrc:'+id,false));
   document.querySelector('#lyricsCloudTimed').onclick = () => {
     document.querySelector('#lyricsLibraryDialog').close();
     document.querySelector('#cloudRecordingSearch').value = '';
@@ -2827,7 +2925,7 @@ Karate||LQ`;
     void downloadSourceLrc(link);
   });
   function updateCatalogLyricLinks(track) {
-    setSourceLrcLink(document.querySelector('#catalogLrcFile'),{page:track && catalogLyricPage(track)},track?.title);
+    setSourceLrcLink(document.querySelector('#catalogLrcFile'),{page:catalogAttachmentPage(track)},track?.title);
     const native=track && nativeLyricsKind(track) && nativeLyricsPage(track.sourceId);
     const urls=track ? [...new Set([native,catalogLyricPage(track),catalogLyricSearch(track).url].filter(Boolean))] : [];
     const primary=document.querySelector('#catalogLyricPage'), secondary=document.querySelector('#catalogAlternateLyricPage');

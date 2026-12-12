@@ -1,9 +1,12 @@
 import { publishedRecordingCover } from '../../published-artwork.mjs';
+import { publicRecordingLyricsKind } from '../../published-recording-lyrics.mjs';
 import { AUDIO_PART_SIZE, MAX_RECORDING_SIZE } from '../../cloud-upload.mjs';
 const MAX_UPLOAD_BYTES = 95 * 1024 * 1024;
 const MAX_COVER_BYTES = 8 * 1024 * 1024;
 const AUDIO_KEY_PREFIX = 'audio/';
 const COVER_KEY_PREFIX = 'covers/';
+const LYRICS_KEY_PREFIX = 'lyrics/';
+const MAX_LYRICS_BODY_BYTES = 128 * 1024;
 const AUDIO_EXTENSIONS = /\.(mp3|m4a|mp4|flac|wav|aac|ogg|opus|aiff?|alac)$/i;
 const COVER_EXTENSIONS = /\.(jpg|jpeg|png|webp|gif|avif)$/i;
 const MIME_BY_EXTENSION = {
@@ -79,9 +82,12 @@ function publicItem(object) {
   const metadata = object.customMetadata || {};
   if (metadata.visibility !== 'public' || metadata.rightsCleared !== 'true') return null;
   const catalogId = metadata.catalogId || object.key.slice(AUDIO_KEY_PREFIX.length);
+  const identity = { catalogId, fingerprint: metadata.fingerprint, etag: object.httpEtag, size: object.size };
   return {
     catalogId,
-    coverUrl: publishedRecordingCover({ catalogId, fingerprint: metadata.fingerprint, etag: object.httpEtag, size: object.size }),
+    coverUrl: publishedRecordingCover(identity),
+    embeddedLyricsKind: publicRecordingLyricsKind(identity),
+    publicLyricsKind: '',
     sourceId: metadata.sourceId || '',
     title: metadata.title || 'Untitled track',
     version: metadata.version || '',
@@ -111,11 +117,105 @@ async function listPublicAudio(bucket) {
     if (!result.truncated || !result.cursor) break;
     cursor = result.cursor;
   }
+  if (items.length) {
+    const recordings = new Map(items.map(item => [lyricsKey(item.catalogId, item.etag), item]));
+    let lyricsCursor;
+    do {
+      const result = await bucket.list({ prefix: LYRICS_KEY_PREFIX, limit: 1000, include: ['customMetadata'], cursor: lyricsCursor });
+      for (const object of result.objects) {
+        const item = recordings.get(object.key);
+        if (item && publicLyricsFormat(object, item.catalogId, item.etag)) {
+          item.publicLyricsKind = object.customMetadata.format === 'lrc' ? 'timed' : 'plain';
+        }
+      }
+      lyricsCursor = result.truncated ? result.cursor : undefined;
+    } while (lyricsCursor);
+  }
   return items;
+}
+
+function lyricsKey(id, etag) {
+  return LYRICS_KEY_PREFIX + id + '/' + encodeURIComponent(etag);
+}
+
+function publicLyricsFormat(object, id, etag) {
+  const metadata = object?.customMetadata;
+  if (!metadata || metadata.lyricsRightsConfirmed !== 'true' || metadata.catalogId !== id || metadata.audioEtag !== etag) return '';
+  return metadata.format === 'txt' || metadata.format === 'lrc' ? metadata.format : '';
+}
+
+async function handleLyrics(request, env, url, writing = false) {
+  const id = url.searchParams.get('lyrics');
+  if (!id || id !== safeId(id)) return json({ error: 'A valid recording id is required.' }, 400);
+  const bucket = env.AUDIO_BUCKET;
+  const recording = await bucket.head(AUDIO_KEY_PREFIX + id);
+  if (!recording?.httpEtag || recording.customMetadata?.visibility !== 'public' || recording.customMetadata?.rightsCleared !== 'true') {
+    return json({ error: 'This recording is unavailable.' }, 404);
+  }
+  const etag = recording.httpEtag;
+  const key = lyricsKey(id, etag);
+  if (url.searchParams.has('audioEtag') && url.searchParams.get('audioEtag') !== etag) {
+    return json({ error: 'The recording has changed.' }, 409);
+  }
+  if (writing) {
+    if (request.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/json') {
+      return json({ error: 'Send lyrics as JSON.' }, 415);
+    }
+    if (Number(request.headers.get('content-length')) > MAX_LYRICS_BODY_BYTES) return json({ error: 'Lyrics exceed 128 KiB.' }, 413);
+    const reader = request.body?.getReader();
+    if (!reader) return json({ error: 'Lyrics are required.' }, 400);
+    const chunks = [];
+    let total = 0;
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > MAX_LYRICS_BODY_BYTES) {
+        await reader.cancel();
+        return json({ error: 'Lyrics exceed 128 KiB.' }, 413);
+      }
+      chunks.push(value);
+    }
+    let payload;
+    try { payload = JSON.parse(await new Blob(chunks).text()); }
+    catch { return json({ error: 'The lyrics JSON could not be read.' }, 400); }
+    if (payload?.lyricsRightsConfirmed !== 'yes') return json({ error: 'Confirm permission to publish the lyrics for this recording.' }, 400);
+    if (payload.audioEtag !== etag) return json({ error: 'The recording changed. Refresh the catalog before publishing lyrics.' }, 409);
+    if (typeof payload.text !== 'string' || /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/.test(payload.text)) {
+      return json({ error: 'Use plain text or LRC lyrics.' }, 400);
+    }
+    const text = payload.text.replace(/\r\n?/g, '\n').trim();
+    if (!text) return json({ error: 'Lyrics are empty.' }, 400);
+    const format = text.split('\n').some(line => {
+      const timestamps = line.trimStart().match(/^(?:\[\d+:[0-5]\d(?:[.:]\d{1,3})?\])+/);
+      return timestamps && line.trimStart().slice(timestamps[0].length).trim().length > 0;
+    }) ? 'lrc' : 'txt';
+    const provenance = payload.provenance;
+    if (provenance !== undefined && !['automatic-timing', 'automatic-transcription', 'embedded'].includes(provenance)) {
+      return json({ error: 'Unrecognized lyric source.' }, 400);
+    }
+    await bucket.put(key, text, {
+      httpMetadata: { contentType: 'text/plain; charset=utf-8' },
+      customMetadata: { catalogId: id, audioEtag: etag, lyricsRightsConfirmed: 'true', format, ...(provenance ? { provenance } : {}) }
+    });
+    const current = await bucket.head(AUDIO_KEY_PREFIX + id);
+    if (current?.httpEtag !== etag || current.customMetadata?.visibility !== 'public' || current.customMetadata?.rightsCleared !== 'true') {
+      return json({ error: 'The recording changed while publishing. Refresh the catalog.' }, 409);
+    }
+    return json({ ok: true, format });
+  }
+  const headOnly = request.method === 'HEAD';
+  const stored = headOnly ? await bucket.head(key) : await bucket.get(key);
+  const format = publicLyricsFormat(stored, id, etag);
+  if (!format) return json({ error: 'No lyrics have been published for this recording.' }, 404);
+  if (headOnly) return new Response(null, { headers: json({}).headers });
+  const provenance = stored.customMetadata.provenance;
+  return json({ text: await new Response(stored.body).text(), format, ...(provenance ? { provenance } : {}) });
 }
 
 async function handleGet(request, env, url, headOnly = false) {
   if (!env?.AUDIO_BUCKET) return json({ error: 'R2 storage is not connected to this Cloudflare Pages project yet.' }, 503);
+  if (url.searchParams.has('lyrics')) return handleLyrics(request, env, url);
   if (url.searchParams.has('cover')) {
     const coverId = safeId(url.searchParams.get('cover'));
     if (!coverId) return json({ error: 'A cover id is required.' }, 400);
@@ -133,16 +233,27 @@ async function handleGet(request, env, url, headOnly = false) {
     return json({ error: 'This audio is not publicly available.' }, 404);
   }
 
+  const requestedEtag = url.searchParams.get('audioEtag');
+  if (requestedEtag !== null && requestedEtag !== head.httpEtag) {
+    return json({ error: 'The recording at this link has changed.' }, 412);
+  }
   const rangeHeader = request.headers.get('Range');
   const range = parseRange(rangeHeader, head.size);
   if (range === false) return new Response(null, {
     status: 416,
     headers: { 'content-range': `bytes */${head.size}`, 'accept-ranges': 'bytes', 'cache-control': 'no-store' }
   });
-  const object = await env.AUDIO_BUCKET.get(key, range ? { range: { offset: range.offset, length: range.length } } : undefined);
-  if (!object) return json({ error: 'This audio is not publicly available.' }, 404);
+  const object = headOnly ? head : await env.AUDIO_BUCKET.get(key, range ? { range: { offset: range.offset, length: range.length } } : undefined);
+  if (!object || object.customMetadata?.visibility !== 'public' || object.customMetadata?.rightsCleared !== 'true') {
+    if (object?.body) await object.body.cancel();
+    return json({ error: 'This audio is not publicly available.' }, 404);
+  }
+  if (requestedEtag !== null && requestedEtag !== object.httpEtag) {
+    if (object.body) await object.body.cancel();
+    return json({ error: 'The recording at this link has changed.' }, 412);
+  }
   const headers = new Headers();
-  object.writeHttpMetadata(headers);
+  object.writeHttpMetadata?.(headers);
   headers.set('content-type', object.httpMetadata?.contentType || head.httpMetadata?.contentType || 'application/octet-stream');
   headers.set('content-length', String(range ? range.length : object.size));
   headers.set('accept-ranges', 'bytes');
@@ -238,6 +349,7 @@ async function handleUpload(request, env, url) {
   if (!adminAuthorized(request, env)) return json({ error: 'The Cloud audio admin token is missing or incorrect.' }, 401);
   if (!env?.AUDIO_BUCKET) return json({ error: 'R2 storage is not connected to this Cloudflare Pages project yet.' }, 503);
 
+  if (request.method === 'PUT') return handleLyrics(request, env, url, true);
   if (url.searchParams.get('check') === '1') return json({ ok: true });
   if (url.searchParams.has('multipart')) return multipartUpload(request, env.AUDIO_BUCKET, url);
 
@@ -315,13 +427,14 @@ export async function onRequest({ request, env }) {
       return json({ error: 'Cloud audio storage is unavailable.' }, 500, cors);
     }
   }
-  const publicCoverRead = ['GET', 'HEAD'].includes(request.method) && url.searchParams.has('cover');
+  const publicCoverRead = ['GET', 'HEAD'].includes(request.method) && url.searchParams.has('cover') && !url.searchParams.has('lyrics');
   if (!sameOrigin(request, url) && !publicCoverRead) return json({ error: 'Cross-origin requests are not allowed.' }, 403);
   try {
     if (request.method === 'GET') return await handleGet(request, env, url);
     if (request.method === 'HEAD') return await handleGet(request, env, url, true);
-    if (request.method === 'POST') return await handleUpload(request, env, url);
-    return json({ error: 'Method not allowed.' }, 405, { allow: 'GET, HEAD, POST' });
+    if (request.method === 'PUT' && url.searchParams.has('lyrics')) return await handleUpload(request, env, url);
+    if (request.method === 'POST' && !url.searchParams.has('lyrics')) return await handleUpload(request, env, url);
+    return json({ error: 'Method not allowed.' }, 405, { allow: url.searchParams.has('lyrics') ? 'GET, HEAD, PUT' : 'GET, HEAD, POST' });
   } catch {
     return json({ error: 'Cloud audio storage could not complete this request.' }, 500);
   }

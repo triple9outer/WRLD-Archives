@@ -213,3 +213,100 @@ test('multipart requires publisher authorization and attested start metadata, va
   assert.equal((await send('abort',undefined,params)).status,200);
   assert.equal(aborted,true);
 });
+
+test('public lyrics follow one recording version and require separate publishing rights', async () => {
+  const bucket = new MemoryBucket();
+  const id = 'recording';
+  const base = 'https://wrld.test/api/cloud-audio';
+  const endpoint = base + '?lyrics=' + id;
+  const headers = {
+    'content-type': 'application/json',
+    'X-WRLD-Archives': '1',
+    Authorization: 'Bearer test-token-that-is-long-enough-123'
+  };
+  const metadata = { rightsCleared: 'true', visibility: 'public', catalogId: id };
+  const request = (url, init = {}) => onRequest(ctx(new Request(url, init), bucket));
+  const input = { lyricsRightsConfirmed: 'yes', audioEtag: '"test-etag"', text: '[00:03.20]Synthetic timed line' };
+  const put = (body, edits = {}) => request(endpoint, {
+    method: 'PUT', headers: { ...headers, ...edits }, body: typeof body === 'string' ? body : JSON.stringify(body)
+  });
+  const listed = async () => (await (await request(base + '?list=1')).json()).items;
+  assert.equal((await put(input)).status, 404);
+  await bucket.put('audio/' + id, 'synthetic recording', { httpMetadata: { contentType: 'audio/mpeg' }, customMetadata: metadata });
+  assert.equal((await request(endpoint)).status, 404);
+  assert.equal((await put(input, { 'X-WRLD-Archives': '' })).status, 403);
+  assert.equal((await put(input, { Authorization: '' })).status, 401);
+  assert.equal((await put(input, { 'content-type': 'text/plain' })).status, 415);
+  assert.equal((await put('{')).status, 400);
+  assert.equal((await put({ ...input, lyricsRightsConfirmed: '' })).status, 400);
+  assert.equal((await put({ ...input, audioEtag: 'different' })).status, 409);
+  assert.equal((await put({ ...input, text: '  ' })).status, 400);
+  assert.equal((await put({ ...input, text: 'binary\u0000data' })).status, 400);
+  assert.equal((await put({ ...input, text: 'a'.repeat(140 * 1024) })).status, 413);
+  assert.equal((await put(input, { Origin: 'https://triple9outer.github.io' })).status, 403);
+  assert.equal((await request(base + '?lyrics=record/ing')).status, 400);
+  assert.equal((await request(endpoint + '&cover=recording', { headers: { Origin: 'https://third-party.test' } })).status, 403);
+  assert.equal(bucket.objects.size, 1);
+  assert.equal((await listed())[0].publicLyricsKind, '');
+
+  assert.deepEqual(await (await put(input)).json(), { ok: true, format: 'lrc' });
+  const mirror = await request(endpoint + '&' + new URLSearchParams({ audioEtag: input.audioEtag }), {
+    headers: { Origin: 'https://triple9outer.github.io' }
+  });
+  assert.equal(mirror.headers.get('access-control-allow-origin'), 'https://triple9outer.github.io');
+  assert.equal(mirror.headers.get('cache-control'), 'no-store');
+  assert.deepEqual(await mirror.json(), { text: input.text, format: 'lrc' });
+  const check = await request(endpoint, { method: 'HEAD' });
+  assert.equal(check.status, 200);
+  assert.equal(await check.text(), '');
+  assert.equal((await listed())[0].publicLyricsKind, 'timed');
+  assert.equal((await put({ ...input, provenance: 'made-up-source' })).status, 400);
+  assert.equal((await put({ ...input, provenance: 'automatic-timing' })).status, 200);
+  assert.equal((await (await request(endpoint)).json()).provenance, 'automatic-timing');
+  assert.equal((await put({ ...input, text: ' First line\r\nSecond line ' })).status, 200);
+  assert.deepEqual(await (await request(endpoint)).json(), { text: 'First line\nSecond line', format: 'txt' });
+  assert.equal((await listed())[0].publicLyricsKind, 'plain');
+
+  const sidecar = [...bucket.objects.values()].find(item => item.key.startsWith('lyrics/'));
+  sidecar.customMetadata.lyricsRightsConfirmed = 'false';
+  assert.equal((await request(endpoint)).status, 404);
+  assert.equal((await listed())[0].publicLyricsKind, '');
+  sidecar.customMetadata.lyricsRightsConfirmed = 'true';
+  metadata.visibility = 'private';
+  assert.equal((await request(endpoint)).status, 404);
+  assert.equal((await put(input)).status, 404);
+  assert.deepEqual(await listed(), []);
+  metadata.visibility = 'public';
+  metadata.rightsCleared = 'false';
+  assert.equal((await request(endpoint)).status, 404);
+  metadata.rightsCleared = 'true';
+  bucket.objects.get('audio/' + id).httpEtag = '"replacement"';
+  assert.equal((await request(endpoint)).status, 404);
+  assert.equal((await request(endpoint + '&' + new URLSearchParams({ audioEtag: input.audioEtag }))).status, 409);
+  assert.equal((await listed())[0].publicLyricsKind, '');
+  assert.equal((await put(input)).status, 409);
+  assert.equal((await put({ ...input, audioEtag: '"replacement"', text: 'Replacement text' })).status, 200);
+  assert.deepEqual(await (await request(endpoint)).json(), { text: 'Replacement text', format: 'txt' });
+});
+
+test('version-specific public audio links honor byte ranges, reject replaced content, and keep private recordings hidden', async () => {
+  const bucket = new MemoryBucket();
+  const key = 'audio/versioned';
+  await bucket.put(key, 'abcdefgh', { httpMetadata: { contentType: 'audio/wav' }, customMetadata: { visibility: 'public', rightsCleared: 'true' } });
+  const url = new URL('https://wrld.test/api/cloud-audio?id=versioned');
+  url.searchParams.set('audioEtag', '"test-etag"');
+  const call = (method = 'GET') => onRequest(ctx(new Request(url, { method, headers: { Range: 'bytes=2-4', Origin:'https://triple9outer.github.io' } }), bucket));
+  assert.equal(await (await call()).text(), 'cde');
+  const head = await call('HEAD');
+  assert.equal(head.status, 206);
+  assert.equal(head.headers.get('content-length'), '3');
+  assert.equal(await head.text(), '');
+  const read = bucket.get.bind(bucket);
+  bucket.get = async (...args) => { const object = await read(...args); object.httpEtag = '"changed-during-read"'; return object; };
+  assert.equal((await call()).status, 412);
+  bucket.objects.get(key).httpEtag = '"replacement"';
+  assert.equal((await call()).status, 412);
+  assert.equal((await call('HEAD')).status, 412);
+  bucket.objects.get(key).customMetadata.visibility = 'private';
+  assert.equal((await call()).status, 404);
+});

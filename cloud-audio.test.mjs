@@ -100,3 +100,24 @@ test('cloud audio fails closed when R2 is not bound and rejects cross-origin req
   const crossOrigin = new Request('https://wrld.test/api/cloud-audio?list=1', { headers: { Origin: 'https://other.test' } });
   assert.equal((await onRequest(ctx(crossOrigin))).status, 403);
 });
+
+test('GitHub listeners can read published ranges without granting cross-origin writes', async () => {
+  const base = 'https://wrld-archives.pages.dev/api/cloud-audio';
+  const origin = 'https://triple9outer.github.io';
+  const bucket = new MemoryBucket();
+  await bucket.put('audio/range', 'abcdefgh', {
+    customMetadata: { visibility: 'public', rightsCleared: 'true', catalogId: 'range' },
+    httpMetadata: { contentType: 'audio/mpeg' }
+  });
+  const request = (query, method, headers = {}) => onRequest(ctx(new Request(base + query, {
+    method, headers: { Origin: origin, ...headers }
+  }), bucket));
+  const list = await request('?list=1', 'GET');
+  assert.equal(list.headers.get('access-control-allow-origin'), origin);
+  assert.equal((await list.json()).items.length, 1);
+  const partial = await request('?id=range', 'GET', { Range: 'bytes=0-1' });
+  assert.equal(partial.status, 206);
+  assert.equal(await partial.text(), 'ab');
+  assert.equal((await request('', 'OPTIONS')).status, 204);
+  assert.equal((await request('', 'POST')).status, 403);
+});

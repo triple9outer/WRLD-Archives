@@ -22,7 +22,9 @@ The GitHub Pages build remains a static site. The app fetches public song metada
 
 ## Cloud audio archive
 
-The **Cloud audio** sidebar page can list and stream audio for every visitor and provides an admin-only upload flow for authorized recordings. It streams through the Pages Function and a private R2 bucket; the bucket itself should not be made public. Uploads require the admin secret and an explicit rights confirmation, but the app cannot independently verify licenses. Do not upload leaked or other copyrighted recordings unless you have the rights to distribute those specific files. GitHub Pages cannot run this endpoint; this feature requires a Cloudflare Pages deployment.
+[Listen to cloud audio](https://wrld-archives.pages.dev/?cloud=listen) or [open Publisher tools](https://wrld-archives.pages.dev/?cloud=publish) to enter the admin token on the website.
+
+The **Cloud audio** sidebar page can list and stream audio for every visitor and provides an admin-only upload flow for authorized recordings. It streams through the Pages Function and a private R2 bucket; the bucket itself should not be made public. Uploads require the admin secret and an explicit rights confirmation, but the app cannot independently verify licenses. Do not upload leaked or other copyrighted recordings unless you have the rights to distribute those specific files. The GitHub Pages mirror reads the Cloudflare API, and publishing takes place on the Cloudflare site. Use **Choose audio files** or **Choose audio folder** to select recordings from iCloud Drive.
 
 To configure it in Cloudflare:
 
@@ -65,7 +67,7 @@ The sidebar’s **Account** panel supports Discord and Google OAuth, email sign-
 
 To enable sign-in:
 
-1. Create a Supabase project and set its **Site URL** to the production app address. Add the production address, the Cloudflare Pages address if used, and `http://localhost:4178` to the allowed redirect URLs. Supabase’s URL and redirect setup is documented in its [redirect URLs guide](https://supabase.com/docs/guides/auth/redirect-urls).
+1. Create a Supabase project and set its **Site URL** to `https://wrld-archives.pages.dev/`. Add that exact root URL and `http://localhost:4178` to the allowed redirect URLs. Supabase’s URL and redirect setup is documented in its [redirect URLs guide](https://supabase.com/docs/guides/auth/redirect-urls).
 2. In Supabase Auth providers, enable email, Google, Discord, and phone as needed. Google and Discord each require an OAuth application; use the callback URL Supabase shows, then store each provider’s client ID and secret in the Supabase dashboard. Never put an OAuth client secret or Supabase secret/service-role key in this repository or in chat. See Supabase’s [Google](https://supabase.com/docs/guides/auth/social-sign-in/auth-google) and [Discord](https://supabase.com/docs/guides/auth/social-sign-in/auth-discord) guides.
 3. For phone sign-in, configure an SMS provider in Supabase. SMS can incur provider fees; set rate limits and CAPTCHA before opening sign-up publicly. See the [phone sign-in guide](https://supabase.com/docs/guides/auth/phone-login).
 4. `auth-config.js` contains the project URL and **publishable** key. The publishable key is intended for browser use; never place a Supabase secret key or OAuth client secret in the app.

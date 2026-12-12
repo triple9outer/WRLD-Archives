@@ -248,6 +248,24 @@ async function handleCoverUpload(form, env) {
 
 export async function onRequest({ request, env }) {
   const url = new URL(request.url);
+  const mirrorOrigin = 'https://triple9outer.github.io';
+  if (request.headers.get('Origin') === mirrorOrigin && ['GET', 'HEAD', 'OPTIONS'].includes(request.method)) {
+    const cors = {
+      'access-control-allow-origin': mirrorOrigin,
+      'access-control-allow-methods': 'GET, HEAD, OPTIONS',
+      'access-control-allow-headers': 'Range, X-WRLD-Archives',
+      'access-control-expose-headers': 'Accept-Ranges, Content-Range, Content-Length',
+      'vary': 'Origin'
+    };
+    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+    try {
+      const response = await handleGet(request, env, url, request.method === 'HEAD');
+      for (const [key, value] of Object.entries(cors)) response.headers.set(key, value);
+      return response;
+    } catch {
+      return json({ error: 'Cloud audio storage is unavailable.' }, 500, cors);
+    }
+  }
   const publicCoverRead = ['GET', 'HEAD'].includes(request.method) && url.searchParams.has('cover');
   if (!sameOrigin(request, url) && !publicCoverRead) return json({ error: 'Cross-origin requests are not allowed.' }, 403);
   try {

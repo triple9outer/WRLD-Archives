@@ -84,12 +84,27 @@ export function initAccountAuth() {
   }
 
   function returnUrl() {
-    const url = new URL(window.location.href);
+    if (location.origin === 'https://wrld-archives.pages.dev') {
+      const view = new URLSearchParams(location.search).get('cloud');
+      if (view === 'listen' || view === 'publish') sessionStorage.setItem('wrld-login-cloud-view', view);
+      else sessionStorage.removeItem('wrld-login-cloud-view');
+      return location.origin + '/';
+    }
+    const url = new URL(location.href);
     url.hash = '';
-    return url.toString();
+    url.search = '';
+    return url.href;
   }
 
   async function openAccount() {
+    if (location.origin === 'https://triple9outer.github.io') {
+      const target = new URL('https://wrld-archives.pages.dev/');
+      target.searchParams.set('account', '1');
+      const view = new URLSearchParams(location.search).get('cloud');
+      if (view === 'listen' || view === 'publish') target.searchParams.set('cloud', view);
+      location.assign(target.href);
+      return;
+    }
     if (!dialog.open) dialog.showModal();
     setStatus('');
     if (!configured) {
@@ -201,6 +216,12 @@ export function initAccountAuth() {
   });
 
   renderSession(null);
+  if (location.origin === 'https://wrld-archives.pages.dev' && new URLSearchParams(location.search).get('account') === '1') {
+    const url = new URL(location.href);
+    url.searchParams.delete('account');
+    history.replaceState(null, '', url);
+    void openAccount();
+  }
   if (configured) {
     ensureClient().then(async auth => {
       const { data, error } = await auth.auth.getSession();

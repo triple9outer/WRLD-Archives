@@ -1005,6 +1005,7 @@
             <input hidden id="cloudFilePicker" multiple type="file" accept="audio/*,.m4a,.mp4,.flac,.aif,.aiff,.alac,.opus">
             <input hidden id="cloudFolderPicker" multiple type="file" webkitdirectory directory>
           </div>
+          <button class="secondary" type="button" id="importCloudSelection" hidden>Add selection to Drive songs</button>
           <small id="cloudSelectionStatus" role="status">Source: linked files on this device</small>
           <label class="cloudRightsConfirm"><input id="cloudRightsConfirmed" type="checkbox"> I own or have explicit permission to distribute each recording in this selection publicly.</label>
           <button id="cloudUploadDrive" type="button">Publish selected audio</button>
@@ -1431,6 +1432,7 @@ Karate||LQ`;
     selectedCloudFiles = files === null ? null : Array.from(files).filter(file => audioExt.test(file.name));
     document.querySelector('#cloudRightsConfirmed').checked = false;
     document.querySelector('#clearCloudSelection').hidden = selectedCloudFiles === null;
+    document.querySelector('#importCloudSelection').hidden = !selectedCloudFiles?.length;
     document.querySelector('#cloudSelectionStatus').textContent = selectedCloudFiles === null
       ? 'Source: linked files on this device'
       : selectedCloudFiles.length + ' audio files selected';
@@ -1442,6 +1444,13 @@ Karate||LQ`;
     picker.onchange = () => { setCloudSelection(picker.files); picker.value = ''; };
   }
   document.querySelector('#clearCloudSelection').onclick = () => setCloudSelection(null);
+  document.querySelector('#importCloudSelection').onclick = async event => {
+    const button = event.currentTarget;
+    button.disabled = true;
+    try {
+      await importSelectedDeviceFiles(selectedCloudFiles || [], 'Local import');
+    } finally { button.disabled = false; }
+  };
   const onGitHubMirror = location.origin === 'https://triple9outer.github.io';
   document.querySelector('#cloudPublisherSite').hidden = !onGitHubMirror;
   document.querySelector('#cloudPublisherForm').hidden = onGitHubMirror;

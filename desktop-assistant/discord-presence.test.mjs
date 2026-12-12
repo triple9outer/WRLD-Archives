@@ -50,3 +50,19 @@ test('RPC frames use Discord little-endian headers and UTF-8 JSON payloads', () 
   assert.equal(frame.readUInt32LE(4), frame.length - 8);
   assert.deepEqual(JSON.parse(frame.subarray(8).toString('utf8')), { cmd: 'SET_ACTIVITY', args: { activity: null }, nonce: 'test' });
 });
+
+test('per-song artwork wins over the app asset and hidden songs use only the app asset', async () => {
+  const { DiscordPresenceService } = await import('./discord-presence.mjs');
+  const service = new DiscordPresenceService({ applicationId: '123456789012345678', assetKey: 'brand' });
+  const frames = [];
+  service.connected = true;
+  service.connection = { request: async (cmd, args) => frames.push(args.activity), close() {} };
+  try {
+    const track = {title: 'Draft', status: 'unreleased', coverUrl: 'https://example.com/draft.jpg'};
+    await service.enable(track, true);
+    await service.update(track, false);
+    assert.equal(frames[0].assets.large_image, track.coverUrl);
+    assert.equal(frames[1].assets.large_image, 'brand');
+    assert.equal(frames[1].details, 'Unreleased song');
+  } finally { service.close(); }
+});

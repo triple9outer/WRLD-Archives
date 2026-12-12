@@ -290,3 +290,30 @@ export function artworkImageUrl(path, baseUrl = '') {
   if (!value) return '';
   return baseUrl ? new URL(value.replace(/^\.\//, ''), baseUrl).href : `./${value.replace(/^\.\//, '')}`;
 }
+
+// Only digests from the shipped cover index can become public asset URLs.
+export async function bundledEmbeddedCover(cover, coverIndex) {
+  if (!cover?.size || !globalThis.crypto?.subtle || !coverIndex?.embeddedAssets) return '';
+  const bytes = await crypto.subtle.digest('SHA-256', await cover.arrayBuffer());
+  const prefix = Array.from(new Uint8Array(bytes, 0, 10), n => n.toString(16).padStart(2, '0')).join('');
+  const path = 'assets/covers/' + prefix + '.jpg';
+  return coverIndex.embeddedAssets.includes(path) ? path : '';
+}
+
+export function discordCoverUrl(candidates, appBase) {
+  for (const candidate of candidates) {
+    const value = typeof candidate === 'string' && candidate.trim();
+    if (!value) continue;
+    if (/^(?:\.\/)?assets\/covers\/[\w.-]+\.(?:jpe?g|png|webp|gif|avif)$/i.test(value)) {
+      const root = appBase?.startsWith('https://triple9outer.github.io/WRLD-Archives/')
+        ? 'https://triple9outer.github.io/WRLD-Archives/' : 'https://wrld-archives.pages.dev/';
+      return new URL(value, root).href;
+    }
+    try {
+      const url = new URL(value);
+      if (url.protocol === 'https:' && !url.username && !url.password && url.pathname !== '/' &&
+          !/\.(?:html?|svg)$/i.test(url.pathname)) return url.href;
+    } catch { /* Try the next image from the catalog. */ }
+  }
+  return '';
+}

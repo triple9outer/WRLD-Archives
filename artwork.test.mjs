@@ -72,3 +72,16 @@ test('cover URLs keep Apple hosts absolute and resolve bundled paths relative to
   assert.equal(artworkImageUrl('https://is1-ssl.mzstatic.com/art.jpg'), 'https://is1-ssl.mzstatic.com/art.jpg');
   assert.equal(artworkImageUrl('assets/covers/official-legends-never-die.jpg', 'https://example.test/WRLD-Archives/'), 'https://example.test/WRLD-Archives/assets/covers/official-legends-never-die.jpg');
 });
+
+test('Discord skips missing URL, browser blobs and HTML and uses real public image paths on localhost and hosted apps', async () => {
+  const { discordCoverUrl, bundledEmbeddedCover } = await import('./artwork.mjs');
+  const candidates = [undefined, '', 'data:image/png;base64,AA==', 'blob:https://local.example/uid',
+    'https://wrld-archives.pages.dev/', 'https://wrld-archives.pages.dev/index.html',
+    'assets/covers/official-hide.jpg'];
+  assert.equal(discordCoverUrl(candidates, 'http://localhost:4178/'), 'https://wrld-archives.pages.dev/assets/covers/official-hide.jpg');
+  assert.equal(discordCoverUrl(['assets/covers/archive-placeholder.svg'], 'https://wrld-archives.pages.dev/'), '');
+  const marker = new Blob(['hello']);
+  const publicPath = 'assets/covers/2cf24dba5fb0a30e26e8.jpg';
+  assert.equal(await bundledEmbeddedCover(marker, {embeddedAssets:[publicPath]}), publicPath);
+  assert.equal(await bundledEmbeddedCover(marker, {embeddedAssets:[]}), '');
+});

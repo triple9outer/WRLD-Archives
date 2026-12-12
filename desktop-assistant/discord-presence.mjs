@@ -1,12 +1,6 @@
 import net from 'node:net';
-import os from 'node:os';
 import path from 'node:path';
-import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import { chmod, mkdir, readFile, writeFile } from 'node:fs/promises';
-
-const DISCORD_TOKEN_URL = 'https://discord.com/api/oauth2/token';
-const AUTH_FILE = path.join(os.homedir(), '.wrld-archives', 'discord-auth.json');
-
+import { randomUUID } from 'node:crypto';
 export function encodeRpcFrame(opcode, value) {
   const body = Buffer.from(JSON.stringify(value), 'utf8');
   const header = Buffer.alloc(8);
@@ -30,7 +24,7 @@ export function sanitizePresenceTrack(track = {}, { showUnreleased = true, now =
     details: cleanText(details, 128),
     state: ['Juice WRLD', album].filter(Boolean).join(' · '),
   };
-  if (coverUrl) activity.assets = { large_image: coverUrl, large_text: 'WRLD Archives' };
+  if (coverUrl && !hiddenTitle) activity.assets = { large_image: coverUrl, large_text: 'WRLD Archives' };
   if (track.playing === true) {
     const position = Math.max(0, finite(track.position));
     const duration = Math.max(0, finite(track.duration));
@@ -172,29 +166,6 @@ class DiscordRpcConnection {
   close() { if (!this.closed) this.socket.end(encodeRpcFrame(2, {})); }
 }
 
-async function postToken(form) {
-  const response = await fetch(DISCORD_TOKEN_URL, {
-    method: 'POST',
-    headers: { 'content-type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams(form),
-    signal: AbortSignal.timeout(12_000),
-  });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error_description || data.error || 'Discord token exchange failed.');
-  return data;
-}
-
-async function loadSavedAuth() {
-  try { return JSON.parse(await readFile(AUTH_FILE, 'utf8')); }
-  catch { return null; }
-}
-
-async function saveAuth(data) {
-  await mkdir(path.dirname(AUTH_FILE), { recursive: true, mode: 0o700 });
-  await writeFile(AUTH_FILE, JSON.stringify({ refresh_token: data.refresh_token, expires_at: Date.now() + Math.max(0, Number(data.expires_in) || 0) * 1000 }), { mode: 0o600 });
-  await chmod(AUTH_FILE, 0o600).catch(() => {});
-}
-
 export class DiscordPresenceService {
   constructor({ applicationId = process.env.WRLD_DISCORD_APPLICATION_ID || process.env.DISCORD_APPLICATION_ID || '', assetKey = process.env.WRLD_DISCORD_ASSET_KEY || '' } = {}) {
     const candidateId = String(applicationId).trim();
@@ -283,30 +254,6 @@ export class DiscordPresenceService {
     });
     await rpc.handshake(this.applicationId);
 
-    const saved = await loadSavedAuth();
-    let token = null;
-    if (saved?.refresh_token) {
-      try {
-        token = await postToken({ grant_type: 'refresh_token', client_id: this.applicationId, refresh_token: saved.refresh_token });
-        await saveAuth({ ...token, refresh_token: token.refresh_token || saved.refresh_token });
-      } catch { /* The existing consent can be refreshed by asking the user to authorize again. */ }
-    }
-    if (!token) {
-      const verifier = randomBytes(32).toString('base64url');
-      const challenge = createHash('sha256').update(verifier).digest('base64url');
-      const auth = await rpc.request('AUTHORIZE', {
-        client_id: this.applicationId,
-        scopes: ['rpc'],
-        response_type: 'code',
-        code_challenge: challenge,
-        code_challenge_method: 'S256',
-      }, 120_000);
-      if (!auth.code) throw new Error('Discord did not return an authorization code.');
-      token = await postToken({ grant_type: 'authorization_code', client_id: this.applicationId, code: auth.code, code_verifier: verifier });
-      await saveAuth(token);
-    }
-    if (!token.access_token) throw new Error('Discord did not provide a Rich Presence access token.');
-    await rpc.request('AUTHENTICATE', { access_token: token.access_token });
     this.connected = true;
     this.state = 'connected';
     this.error = '';
@@ -316,10 +263,10 @@ export class DiscordPresenceService {
   async #applyLatest() {
     if (!this.connection || !this.connected || !this.enabled) return;
     const activity = this.latest ? { ...this.latest } : null;
-    if (activity && this.assetKey) {
+    if (activity && !activity.assets?.large_image && this.assetKey) {
       activity.assets = { large_image: this.assetKey, large_text: 'WRLD Archives' };
     }
-    try { await this.connection.request('SET_ACTIVITY', { pid: process.pid, activity }); }
+    try { await this.connection.request('SET_ACTIVITY', { pid: process.pid, activity }); this.error = ''; }
     catch (error) { this.error = error.message; throw error; }
   }
 

@@ -169,7 +169,7 @@ function isDiscordPresenceRequest(req) {
   if (!['127.0.0.1', 'localhost'].some(name => host === `${name}:${PORT}`)) return false;
   const origin = req.headers.origin;
   if (!origin) return true;
-  return origin === `http://${host}` || (WRLD_ARCHIVES_ORIGIN && origin === WRLD_ARCHIVES_ORIGIN);
+  return origin === `http://${host}` || origin === 'https://wrld-archives.pages.dev' || origin === WRLD_ARCHIVES_ORIGIN;
 }
 
 function isArchiveAiRequest(req) {

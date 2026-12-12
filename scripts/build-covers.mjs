@@ -193,6 +193,7 @@ for (const imagePath of walkImages(inputRoot).sort((a, b) => a.localeCompare(b))
   for (const audioPath of matches) mapArtworkToAudio(basename(audioPath), asset);
 }
 
+index.embeddedAssets = [...new Set([...(coverIndex.embeddedAssets || []), ...seenImages.values()])].sort();
 const manifest = `// Built from embedded and sidecar artwork in the supplied local audio folder.\nexport default ${JSON.stringify(index)};\n`;
 writeFileSync(join(root, 'cover-index.mjs'), manifest);
 rmSync(tempRoot, { recursive: true, force: true });

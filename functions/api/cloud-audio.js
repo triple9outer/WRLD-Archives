@@ -1,3 +1,4 @@
+import { AUDIO_PART_SIZE, MAX_RECORDING_SIZE } from '../../cloud-upload.mjs';
 const MAX_UPLOAD_BYTES = 95 * 1024 * 1024;
 const MAX_COVER_BYTES = 8 * 1024 * 1024;
 const AUDIO_KEY_PREFIX = 'audio/';
@@ -85,6 +86,7 @@ function publicItem(object) {
     artist: metadata.artist || 'Juice WRLD',
     contentType: object.httpMetadata?.contentType || 'application/octet-stream',
     size: object.size,
+    fingerprint: metadata.fingerprint || '',
     etag: object.httpEtag || ''
   };
 }
@@ -168,6 +170,62 @@ async function handleGetCover(env, coverId, headOnly = false) {
   return new Response(headOnly ? null : object.body, { status: 200, headers });
 }
 
+function recordingOptions(fields, name) {
+  const extension = name.split('.').pop().toLowerCase();
+  return {
+    httpMetadata: { contentType: MIME_BY_EXTENSION[extension], contentDisposition: 'inline', cacheControl: 'public, max-age=900' },
+    customMetadata: {
+      catalogId: safeId(fields.catalogId), title: clean(fields.title), sourceId: safeId(fields.sourceId), version: clean(fields.version, 100),
+      album: clean(fields.album), artist: clean(fields.artist) || 'Juice WRLD', fileName: name,
+      fingerprint: /^[a-f0-9]{64}$/.test(fields.fingerprint) ? fields.fingerprint : '',
+      visibility: 'public', rightsCleared: 'true'
+    }
+  };
+}
+
+async function multipartUpload(request, bucket, url) {
+  const action = url.searchParams.get('multipart');
+  const length = Number(request.headers.get('content-length'));
+  if (length > (action === 'part' ? AUDIO_PART_SIZE : 1024 * 1024)) return json({ error: 'Upload part is too large.' }, 413);
+  if (action === 'start') {
+    const data = await request.json().catch(() => null);
+    const name = clean(data?.name, 240), id = safeId(data?.catalogId);
+    if (!data || data.rightsConfirmed !== 'yes' || !id || !clean(data.title) || !AUDIO_EXTENSIONS.test(name) ||
+        !Number.isSafeInteger(data.size) || data.size < 1 || data.size > MAX_RECORDING_SIZE || !/^[a-f0-9]{64}$/.test(data.fingerprint)) {
+      return json({ error: 'Choose a supported recording up to 1 GiB and confirm public distribution permission.' }, 400);
+    }
+    const key = AUDIO_KEY_PREFIX + id;
+    const head = await bucket.head(key);
+    if (head?.customMetadata?.fingerprint === data.fingerprint && publicItem(head) && head.size === data.size) return json({ ok: true, existing: true, catalogId: id });
+    const upload = await bucket.createMultipartUpload(key, recordingOptions(data, name));
+    return json({ ok: true, uploadId: upload.uploadId });
+  }
+  const id = safeId(url.searchParams.get('id')), uploadId = url.searchParams.get('upload'), size = Number(url.searchParams.get('size'));
+  if (!id || !uploadId || uploadId.length > 2048 || !Number.isSafeInteger(size) || size < 1 || size > MAX_RECORDING_SIZE) return json({ error: 'Invalid multipart upload.' }, 400);
+  const key = AUDIO_KEY_PREFIX + id, upload = bucket.resumeMultipartUpload(key, uploadId);
+  const count = Math.ceil(size / AUDIO_PART_SIZE);
+  if (action === 'part') {
+    const number = Number(url.searchParams.get('part'));
+    const expected = number === count ? size - (count - 1) * AUDIO_PART_SIZE : AUDIO_PART_SIZE;
+    if (!Number.isInteger(number) || number < 1 || number > count || length !== expected) return json({ error: 'The audio part has an unexpected size or position.' }, 400);
+    const buffer = await request.arrayBuffer();
+    if (buffer.byteLength !== expected) return json({ error: 'The audio part was incomplete.' }, 400);
+    const part = await upload.uploadPart(number, buffer);
+    return json({ ok: true, etag: part.etag });
+  }
+  if (action === 'abort') { await upload.abort(); return json({ ok: true }); }
+  if (action !== 'complete') return json({ error: 'Unknown multipart operation.' }, 400);
+  const data = await request.json().catch(() => null);
+  if (!Array.isArray(data?.parts) || data.parts.length !== count || !/^[a-f0-9]{64}$/.test(data.fingerprint) ||
+      data.parts.some((p,i) => p?.partNumber !== i + 1 || typeof p.etag !== 'string' || !p.etag || p.etag.length > 4096)) return json({ error: 'The upload has missing parts.' }, 400);
+  try { await upload.complete(data.parts); }
+  catch (error) {
+    const head = await bucket.head(key);
+    if (head?.customMetadata?.fingerprint !== data.fingerprint || head.size !== size) throw error;
+  }
+  return json({ ok: true, catalogId: id, size });
+}
+
 async function handleUpload(request, env, url) {
   if (!sameOrigin(request, url)) return json({ error: 'Cross-origin uploads are not allowed.' }, 403);
   if (request.headers.get('X-WRLD-Archives') !== '1') return json({ error: 'Use WRLD Archives to upload audio.' }, 403);
@@ -178,6 +236,7 @@ async function handleUpload(request, env, url) {
   if (!env?.AUDIO_BUCKET) return json({ error: 'R2 storage is not connected to this Cloudflare Pages project yet.' }, 503);
 
   if (url.searchParams.get('check') === '1') return json({ ok: true });
+  if (url.searchParams.has('multipart')) return multipartUpload(request, env.AUDIO_BUCKET, url);
 
   const contentLength = Number(request.headers.get('Content-Length'));
   if (Number.isFinite(contentLength) && contentLength > MAX_UPLOAD_BYTES + 512_000) {
@@ -198,26 +257,8 @@ async function handleUpload(request, env, url) {
   const catalogId = safeId(form.get('catalogId'));
   const title = clean(form.get('title'));
   if (!catalogId || !title) return json({ error: 'A stable catalog id and song title are required.' }, 400);
-  const extension = fileName.split('.').pop().toLowerCase();
-  const contentType = file.type?.startsWith('audio/') || file.type === 'video/mp4'
-    ? file.type
-    : MIME_BY_EXTENSION[extension] || 'application/octet-stream';
-  const metadata = {
-    catalogId,
-    sourceId: safeId(form.get('sourceId')),
-    title,
-    version: clean(form.get('version'), 100),
-    album: clean(form.get('album'), 180),
-    artist: clean(form.get('artist'), 180) || 'Juice WRLD',
-    fileName,
-    visibility: 'public',
-    rightsCleared: 'true'
-  };
-  const key = `${AUDIO_KEY_PREFIX}${catalogId}`;
-  await env.AUDIO_BUCKET.put(key, file, {
-    httpMetadata: { contentType, contentDisposition: 'inline', cacheControl: 'public, max-age=900' },
-    customMetadata: metadata
-  });
+  const fields = Object.fromEntries(['catalogId','title','sourceId','version','album','artist','fingerprint'].map(name => [name, form.get(name)]));
+  await env.AUDIO_BUCKET.put(AUDIO_KEY_PREFIX + catalogId, file, recordingOptions(fields, fileName));
   return json({ ok: true, catalogId, title, size: file.size });
 }
 

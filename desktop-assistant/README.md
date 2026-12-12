@@ -39,14 +39,13 @@ The bot must stay running for slash commands to respond. This source package doe
 
 ## Discord listening status (Rich Presence)
 
-The music page can optionally show the current song on the listener's Discord profile. It is off by default and uses the local desktop companion plus the Discord desktop app; a Discord server bot cannot set a member's personal status. The companion sends the track title, album, play/pause state, playback position, and a publicly hosted cover image URL to Discord. Covers saved only in the browser stay local unless the listener enables **Publish local covers for Discord**, enters the Cloud admin token, and confirms permission to share the artwork publicly. That option uploads cover images to the app's public R2 endpoint; it never uploads song audio or lyrics. Previously published covers remain public in R2 until removed there. Each listener controls whether unreleased titles are shown. A local refresh token is saved in `~/.wrld-archives/discord-auth.json` with owner-only file permissions; switch sharing off in the page to clear the displayed activity.
+Turn on **Share my listening status** to send the current song, album, playback time and public cover to Discord. The companion connects to the running Discord desktop client using its local Rich Presence interface. The sharing switch also clears the activity when turned off.
 
-1. In the Discord Developer Portal, create or choose an application. Set it up as a public OAuth client so the local PKCE flow can exchange and refresh tokens.
-2. Copy its Application ID to `WRLD_DISCORD_APPLICATION_ID` in `.env`. Do not paste a bot token here. The bot token is not used for this feature.
-3. If the music page is hosted on GitHub Pages or Cloudflare Pages, set `WRLD_ARCHIVES_ORIGIN` to that exact origin (for example, `https://username.github.io`), then restart the companion. Leave it blank when the page is served from the companion's own local address.
-4. Open Discord desktop and the music page on the same computer, then enable **Share my listening status**. Discord may show its authorization prompt.
+1. In the Discord Developer Portal, create or choose an application and copy its Application ID into `WRLD_DISCORD_APPLICATION_ID` in `.env`.
+2. Start the desktop companion and Discord on the same computer. The companion accepts presence requests from the production WRLD Archives site. For another hosted copy, set `WRLD_ARCHIVES_ORIGIN` to its exact origin and restart the companion.
+3. Open the music page, expand **Listening status** and enable sharing. Allow your browser to reach the local companion if prompted. Discord’s activity privacy settings control who can see it.
 
-Discord currently restricts the `rpc` scope used for Rich Presence to approved applications. Discord can reject the connection until it grants RPC access; public availability may require approval. Discord's activity privacy settings also control who can see a profile status. The page's setup dialog explains these limits and the local companion steps.
+The app checks the playing file’s embedded artwork against the archive’s published assets, then looks for public track or album art. For a local image you have permission to publish, open **Cover setup**, enter your publisher token, confirm permission and enable **Publish local covers for Discord**. Published images remain in R2 until removed there. When you hide unreleased titles, their artwork stays private. [Discord Rich Presence documentation](https://docs.discord.com/developers/discord-social-sdk/development-guides/setting-rich-presence)
 
 ## Reimagined Discography AI
 

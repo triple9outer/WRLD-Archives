@@ -178,3 +178,38 @@ test('multipart audio and cover files reach R2 with known sizes and exact origin
     }
   }
 });
+
+test('multipart requires publisher authorization and attested start metadata, validates parts, and completes idempotently', async () => {
+  const base='https://wrld.test/api/cloud-audio', token='test-token-that-is-long-enough-123', hash='b'.repeat(64);
+  const bucket=new MemoryBucket();
+  let options, completed=false, aborted=false, body;
+  bucket.createMultipartUpload=async (key, metadata) => {assert.equal(key,'audio/test');options=metadata;return {uploadId:'fixture'}};
+  bucket.resumeMultipartUpload=()=>({
+    async uploadPart(part, bytes) {assert.equal(part,1);body=bytes;return {etag:'x'.repeat(171)};},
+    async complete(parts) {if(completed)throw Error('finished');assert.equal(parts.length,1);await bucket.put('audio/test',body,options);completed=true;},
+    async abort(){aborted=true}
+  });
+  async function send(action, payload, params={}, authorized=true) {
+    const headers = { 'X-WRLD-Archives':'1' };
+    if(authorized)headers.Authorization='Bearer '+token;
+    const bytes=typeof payload==='string'?payload:JSON.stringify(payload);
+    headers['Content-Length']=String(Buffer.byteLength(bytes||''));
+    return onRequest(ctx(new Request(base+'?'+new URLSearchParams({multipart:action,...params}),{method:'POST',headers,body:bytes}),bucket));
+  }
+  const input={name:'file.flac',catalogId:'test',title:'Test',size:6,fingerprint:hash,rightsConfirmed:'yes'};
+  assert.equal((await send('start',input,{},false)).status,401);
+  assert.equal((await send('start',{...input,rightsConfirmed:'no'})).status,400);
+  assert.equal((await send('start',{...input,size:1024**3+1})).status,400);
+  assert.equal((await(await send('start',input)).json()).uploadId,'fixture');
+  const params={id:'test',size:'6',upload:'fixture'};
+  assert.equal((await send('part','abc',{...params,part:'1'})).status,400);
+  assert.equal((await send('part','abcdef',{...params,part:'1'})).status,200);
+  const manifest={parts:[{etag:'x'.repeat(171),partNumber:1}],fingerprint:hash};
+  assert.equal((await send('complete',{...manifest,parts:[]},params)).status,400);
+  for(let i=0;i<2;i++)assert.equal((await send('complete',manifest,params)).status,200);
+  assert.equal((await(await send('start',input)).json()).existing,true);
+  const ranged=await onRequest(ctx(new Request(base+'?id=test',{headers:{Range:'bytes=2-3'}}),bucket));
+  assert.equal(await ranged.text(),'cd');
+  assert.equal((await send('abort',undefined,params)).status,200);
+  assert.equal(aborted,true);
+});

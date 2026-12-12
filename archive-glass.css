@@ -156,3 +156,24 @@ body .project .projectCover {border-radius:8px!important}
 #localAudioImport.dropActive {display:grid!important}
 #sidebar .sideBottom a {color:#e5d7ee;text-decoration:none;line-height:1.8}
 #sidebar .sideBottom a:hover {text-decoration:underline}
+.lyricsCoverageRow {grid-template-columns:minmax(0,1fr) auto auto auto auto}
+@media(max-width:760px){
+  .lyricsCoverageRow {display:flex;flex-wrap:wrap;gap:6px}
+  .lyricsCoverageRow .lyricsCoverageCopy {flex:1 0 70%;min-width:0}
+  .lyricsCoverageRow .lyricsCoverageState {flex:1 0 100%}
+  .lyricsCoverageRow button,.lyricsCoverageRow .audioBtn {min-height:40px}
+}
+.playlistArtEditor:not([hidden]),.playlistRowTitle {display:flex;align-items:center;gap:12px}
+.playlistArtEditor {padding:12px;margin:8px 0;border-radius:12px;background:var(--glass-card);border:1px solid var(--glass-edge)}
+.playlistArtEditor img {width:64px;height:64px;object-fit:cover;border-radius:9px}
+.playlistArtEditor label {display:grid;gap:5px}
+:is(#playlistRows,#homePlaylistRows) img[data-playlist-cover] {width:38px;height:38px;object-fit:cover;border-radius:7px}
+.homePicker {display:flex;gap:10px 18px;flex-wrap:wrap;padding:14px}
+.homePicker legend {padding:0 7px;font-weight:650}
+.homePicker label {display:flex;align-items:center;gap:7px;min-height:32px}
+.homePicker input {accent-color:var(--app-accent)}
+.archiveQuickPicks>button[hidden],#homeHub:not(:has([data-home-tile]:not([hidden]))) :is(.archiveQuickPicks,.quickHeading) {display:none!important}
+#trackConnectionsPanel details {padding:8px 5px;border-bottom:1px solid var(--glass-edge)}
+#trackConnectionsPanel details summary {cursor:pointer;min-height:28px}
+#trackConnectionsPanel details button {display:block;width:100%;padding:8px 10px;margin:5px 0;text-align:left;min-height:40px;white-space:normal}
+#trackConnectionsPanel details button small {display:block;opacity:.8}

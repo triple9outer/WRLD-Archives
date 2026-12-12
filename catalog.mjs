@@ -39,6 +39,8 @@ export function normalizeApiSong(song) {
     source: 'juicewrldapi',
     sourceId: song.id == null ? '' : String(song.id),
     sourceCategory: String(song.category),
+    ...(typeof song.has_synced_lyrics === 'boolean' && typeof song.has_lyrics === 'boolean'
+      ? {nativeLyricsKind:song.has_synced_lyrics ? 'timed' : song.has_lyrics ? 'plain' : ''} : {}),
     album,
     albumMemberships: Array.isArray(song.albumMemberships) ? [...new Set(song.albumMemberships.map(String))] : (album ? [album] : []),
     era: String(era || ''),
@@ -78,6 +80,10 @@ export function mergeApiCatalog(existingTracks, apiSongs, createId = () => crypt
       }
       if (track.sourceCategory !== normalized.sourceCategory) {
         track.sourceCategory = normalized.sourceCategory;
+        updated++;
+      }
+      if (normalized.nativeLyricsKind !== undefined && track.nativeLyricsKind !== normalized.nativeLyricsKind) {
+        track.nativeLyricsKind = normalized.nativeLyricsKind;
         updated++;
       }
       const leakStatus = track.remaster ? 'unleaked' : normalized.leakStatus;

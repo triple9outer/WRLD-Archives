@@ -33,6 +33,8 @@ function metadataOnly(song) {
     id: song.id == null ? '' : String(song.id),
     public_id: song.public_id == null ? null : String(song.public_id),
     name,
+    ...(typeof song.has_lyrics === 'boolean' ? { has_lyrics:song.has_lyrics } : {}),
+    ...(typeof song.has_synced_lyrics === 'boolean' ? { has_synced_lyrics:song.has_synced_lyrics } : {}),
     category: song.category,
     version_title: cleanText(song.version_title, 100),
     track_titles: Array.isArray(song.track_titles) ? song.track_titles.map(title => cleanText(title, 180)).filter(Boolean) : [],

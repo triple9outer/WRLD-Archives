@@ -133,3 +133,14 @@
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more){
   #player#player,#desktopStage .desktopStageTools,#desktopStage .desktopGlassPlayer,#desktopStage .desktopQueuePanel,#desktopStage .desktopSearchPanel,#desktopStage .desktopThemePanel,#nowPlayingDialog .nowPlayingLyricsPanel{background:#17141e!important;backdrop-filter:none;-webkit-backdrop-filter:none;}
 }
+
+.lyricVersionControl {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin: .5rem 0;
+  font-size: .85rem;
+}
+.lyricVersionControl[hidden] { display: none; }
+.lyricVersionControl select { max-width: 100%; }

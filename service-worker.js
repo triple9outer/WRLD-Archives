@@ -1,9 +1,10 @@
-const CACHE = 'wrld-archives-shell-v75';
+const CACHE = 'wrld-archives-shell-v76';
 const SHELL = [
   './',
   './index.html',
   './archive-glass.css',
   './fan-room.mjs',
+  './track-connections.mjs',
   './cloud-lyrics-view.mjs',
   './daily-listening.mjs',
   './catalog.mjs',
@@ -37,6 +38,8 @@ const SHELL = [
   './player-glass.css',
   './player-sound.mjs',
   './drop-import.mjs',
+  './mp3-tags.mjs',
+  './offline-cloud.mjs',
   './fan-challenge.mjs',
   './listen-party.mjs',
   './playlist-interchange.mjs',
@@ -45,6 +48,12 @@ const SHELL = [
   './catalog-lyric-pages.mjs',
   './catalog-lyric-pages-data.mjs',
   './community-lyrics.mjs',
+  './native-lyrics.mjs',
+  './lyric-editions.mjs',
+  './native-lyrics-data.mjs',
+  './catalog-lyric-search.mjs',
+  './catalog-lyric-search-data.mjs',
+  './lyric-search-links.mjs',
   './catalog-corrections.mjs',
   './assets/covers/official-goodbye-good-riddance.jpg',
   './assets/covers/official-death-race-for-love.jpg',

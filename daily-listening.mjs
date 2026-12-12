@@ -103,7 +103,7 @@ export function mountDailyListening(api) {
       const collectionName = String(entry?.collectionName || '').trim();
       const releaseDate = String(entry?.releaseDate || '').slice(0, 10);
       if (!collectionId || !collectionName || releaseDate <= CATALOG_BASELINE || !Array.isArray(entry.tracks)) continue;
-      albumNames.add(collectionName);
+      if (Number(entry.trackCount) !== 1 && !/[–—-]\s*single\s*$/i.test(collectionName)) albumNames.add(collectionName);
       for (const [index, song] of entry.tracks.entries()) {
         const title = String(song?.title || '').trim();
         if (!title) continue;

@@ -126,6 +126,7 @@ async function listPublicAudio(bucket) {
         const item = recordings.get(object.key);
         if (item && publicLyricsFormat(object, item.catalogId, item.etag)) {
           item.publicLyricsKind = object.customMetadata.format === 'lrc' ? 'timed' : 'plain';
+          item.publicLyricsRevision = lyricRevision(object);
         }
       }
       lyricsCursor = result.truncated ? result.cursor : undefined;
@@ -136,6 +137,10 @@ async function listPublicAudio(bucket) {
 
 function lyricsKey(id, etag) {
   return LYRICS_KEY_PREFIX + id + '/' + encodeURIComponent(etag);
+}
+
+function lyricRevision(object) {
+  return [object.httpEtag || object.etag || '', object.customMetadata.format, object.customMetadata.provenance || ''].join('|');
 }
 
 function publicLyricsFormat(object, id, etag) {
@@ -210,7 +215,7 @@ async function handleLyrics(request, env, url, writing = false) {
   if (!format) return json({ error: 'No lyrics have been published for this recording.' }, 404);
   if (headOnly) return new Response(null, { headers: json({}).headers });
   const provenance = stored.customMetadata.provenance;
-  return json({ text: await new Response(stored.body).text(), format, ...(provenance ? { provenance } : {}) });
+  return json({ text: await new Response(stored.body).text(), format, revision: lyricRevision(stored), ...(provenance ? { provenance } : {}) });
 }
 
 async function handleGet(request, env, url, headOnly = false) {

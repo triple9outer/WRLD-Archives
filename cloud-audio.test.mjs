@@ -255,16 +255,19 @@ test('public lyrics follow one recording version and require separate publishing
   });
   assert.equal(mirror.headers.get('access-control-allow-origin'), 'https://triple9outer.github.io');
   assert.equal(mirror.headers.get('cache-control'), 'no-store');
-  assert.deepEqual(await mirror.json(), { text: input.text, format: 'lrc' });
+  assert.deepEqual(await mirror.json(), { text: input.text, format: 'lrc', revision: (await listed())[0].publicLyricsRevision });
   const check = await request(endpoint, { method: 'HEAD' });
   assert.equal(check.status, 200);
   assert.equal(await check.text(), '');
   assert.equal((await listed())[0].publicLyricsKind, 'timed');
+  const originalRevision = (await listed())[0].publicLyricsRevision;
+  assert.ok(originalRevision);
   assert.equal((await put({ ...input, provenance: 'made-up-source' })).status, 400);
   assert.equal((await put({ ...input, provenance: 'automatic-timing' })).status, 200);
   assert.equal((await (await request(endpoint)).json()).provenance, 'automatic-timing');
+  assert.notEqual(originalRevision,(await listed())[0].publicLyricsRevision);
   assert.equal((await put({ ...input, text: ' First line\r\nSecond line ' })).status, 200);
-  assert.deepEqual(await (await request(endpoint)).json(), { text: 'First line\nSecond line', format: 'txt' });
+  assert.deepEqual(await (await request(endpoint)).json(), { text: 'First line\nSecond line', format: 'txt', revision: (await listed())[0].publicLyricsRevision });
   assert.equal((await listed())[0].publicLyricsKind, 'plain');
 
   const sidecar = [...bucket.objects.values()].find(item => item.key.startsWith('lyrics/'));
@@ -286,7 +289,7 @@ test('public lyrics follow one recording version and require separate publishing
   assert.equal((await listed())[0].publicLyricsKind, '');
   assert.equal((await put(input)).status, 409);
   assert.equal((await put({ ...input, audioEtag: '"replacement"', text: 'Replacement text' })).status, 200);
-  assert.deepEqual(await (await request(endpoint)).json(), { text: 'Replacement text', format: 'txt' });
+  assert.deepEqual(await (await request(endpoint)).json(), { text: 'Replacement text', format: 'txt', revision: (await listed())[0].publicLyricsRevision });
 });
 
 test('version-specific public audio links honor byte ranges, reject replaced content, and keep private recordings hidden', async () => {

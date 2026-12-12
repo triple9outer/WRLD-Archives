@@ -48,7 +48,7 @@ Ambient desktop can look up an embeddable official music video for a currently p
 
 ## Automatic synced lyrics
 
-The expanded player automatically checks Musixmatch for synced captions when playback starts (on by default; turn off **Automatically find synced captions** in the player to disable it). It skips local timed `.lrc` files, searches only once per song per page session, and still offers **Find synced lyrics** for a manual retry. The player opens automatically to show the lookup and captions; Ambient desktop displays the active line too. It displays the returned copyright and Musixmatch credit and sends the provider's tracking pixel or script as required. Provider lyrics remain in memory for the current song only; the app and service worker do not save or cache them. Only tracks covered by your Musixmatch account and plan can return captions.
+The expanded player looks for saved or recording-matched lyrics when playback starts. If it still needs lyrics, it can also check Musixmatch. Turn off **Automatically find synced captions** in the player to disable the automatic Musixmatch lookup. It skips local timed `.lrc` files, searches only once per song per page session, and still offers **Find synced lyrics** for a manual retry. The player opens automatically to show the lookup and captions; Ambient desktop displays the active line too. It displays the returned copyright and Musixmatch credit and sends the provider's tracking pixel or script as required. Provider lyrics remain in memory for the current song only; the app and service worker do not save or cache them. Only tracks covered by your Musixmatch account and plan can return captions.
 
 This endpoint is a Cloudflare Pages Function at `functions/api/lyrics.js`. GitHub Pages cannot run it. To enable lookup:
 
@@ -174,6 +174,10 @@ Home features an album from the released catalog and shortcuts to Cloud audio, p
 
 Open **Now Playing → Lyrics → Lyric controls** to change the text size, pause automatic scrolling or adjust the delay for that recording. Selecting a timed line seeks to its position. Cloud lyric responses identify original embedded text, automatic timing and automatic transcription. The public audio list includes a synced-lyrics filter. Audio revisions have separate lyric records.
 
+**Lyrics & captions** shows which songs have synced lines, plain text or a matched online lyric page. The catalog uses the internal song ID from JuiceWRLDAPI, including alternate takes. Opening a lyric reader requests that recording from the provider and displays its source. The downloadable source audit lists the result per catalog entry. When several recordings share a title, use **Recording** in the lyric reader to choose the take by duration, era, and credits. Run `node scripts/audit-native-lyrics.mjs` to refresh the availability snapshot. [JuiceWRLDAPI song lookup](https://github.com/Juice-WRLD-API/Unreleased/wiki/Songs-and-Search)
+
+When cloud or drive audio is playing, the player uses the audio fingerprint or the exact size and ETag to find an independently matched lyric source. Saved edits, embedded words and manually published lyrics take priority. A verified online source supersedes a machine transcription. If a recording's words match but its timing differs, Now Playing displays plain text. When both versions are available, the **Lyric version** menu switches between sourced words and automatic timed captions. Downloaded recordings can play their published captions offline.
+
 **Song details → Lyrics** opens a reader even for catalog entries with no playable audio. The reader credits the lyric source. The metadata index can be refreshed with `node scripts/build-catalog-lyric-pages.mjs`. It uses version, release status, title and available duration to look for a single matching song page. [JuiceWRLD.io developer documentation](https://juicewrld.io/developers)
 
 ### Community listening
@@ -182,3 +186,20 @@ Open **Now Playing → Lyrics → Lyric controls** to change the text size, paus
 - **Fan room** includes a daily mystery clip, blind rankings and cards earned by playing songs. These activities are optional.
 - Queue search, **Play next** and **Reshuffle remaining** work in the player. Now Playing also supports repeating a marked section. Playlist import and export support JSON, CSV, TSV and M3U8.
 - Drop a folder or audio, artwork and lyric files onto the library to use the existing local file importer. The account area and cloud publisher remain separate.
+
+
+### Community requests
+
+The feature discussions come from the [JuiceWRLD.io ideas board](https://juicewrld.io/ideas) and [JuiceWRLDAPI suggestions forum](https://discord.com/channels/1401391540898631690/1439813995438538792). The following groups track how those requests apply to WRLD Archives.
+
+| Requests | Available in WRLD Archives | Remaining work |
+| --- | --- | --- |
+| Alternate takes, freestyles, recording dates and unheard tracks | Version-specific song links, recording-date sort and catalog filters for type and listening history | Missing recording dates or takes need an identifiable source. |
+| Lyrics for sessions and versions | Public per-recording captions, local line timing, a catalog reader, source credits and lyric export for editable text | Catalog entries without matching words or recordings still need a source. |
+| Library and playlist organization | Queue search, Play next, paste/import/export tracklists, reorder, rename, playlist artwork and home shortcuts | Public playlist discovery and concurrent editing are separate features. |
+| Playback controls | A–B repeat, sleep timer, floating player, per-track EQ, leveling, reverb, nightcore, Ambient visualizers and listening parties | Native system-wide shortcuts and casting depend on platform support. |
+| Fan activities | Daily listening challenge, blind rankings, song cards and personal listening statistics | Multiplayer competitions and leaderboards remain open. The chosen scope excludes gambling. |
+| Community corrections | Song details prepares a version-specific correction with an evidence link and a route to the WRLD Archives review channel. Listeners can keep a draft on their device. | Global editor history and rollback would need a shared moderation backend. |
+| Studio, raw vocals, live recordings and other media | Catalog filters expose documented recording types. The library can play authorized files. | New source material requires the actual recording or images and publication permission. A separate DAW, galleries and third-party service changes remain outside the released features. |
+
+In WRLD Archives Discord, use [catalog corrections](https://discord.com/channels/1557617083779514428/1581255248301924463) for song details, [app help](https://discord.com/channels/1557617083779514428/1581255201246023690) for playback or sign-in problems, and [feature requests](https://discord.com/channels/1557617083779514428/1581255241611874334) for suggestions.

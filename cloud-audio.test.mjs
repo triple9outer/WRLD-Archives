@@ -121,3 +121,60 @@ test('GitHub listeners can read published ranges without granting cross-origin w
   assert.equal((await request('', 'OPTIONS')).status, 204);
   assert.equal((await request('', 'POST')).status, 403);
 });
+
+test('checking publisher access validates the token, origin and R2 binding without writing a file', async () => {
+  const bucket = new MemoryBucket();
+  const url = 'https://wrld.test/api/cloud-audio?check=1';
+  const headers = { 'X-WRLD-Archives': '1', Authorization: 'Bearer test-token-that-is-long-enough-123' };
+  const check = (changedHeaders = {}, env = {}) => {
+    const context = ctx(new Request(url, { method: 'POST', headers: { ...headers, ...changedHeaders } }), bucket);
+    return onRequest({ ...context, env: { ...context.env, ...env } });
+  };
+  const response = await check();
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { ok: true });
+  assert.equal(response.headers.get('cache-control'), 'no-store');
+  assert.equal((await check({ Authorization: 'Bearer invalid' })).status, 401);
+  assert.equal((await check({ Origin: 'https://other.test' })).status, 403);
+  assert.equal((await check({ 'X-WRLD-Archives': '' })).status, 403);
+  assert.equal((await check({}, { AUDIO_BUCKET: null })).status, 503);
+  assert.equal((await check({}, { WRLD_CLOUD_ADMIN_TOKEN: '' })).status, 503);
+  assert.equal(bucket.objects.size, 0);
+});
+
+test('multipart audio and cover files reach R2 with known sizes and exact original bytes', async () => {
+  class BlobBucket extends MemoryBucket {
+    async put(key, body, options) {
+      assert.ok(body instanceof Blob);
+      assert.equal(body.size, 8);
+      return super.put(key, body, options);
+    }
+  }
+  const bucket = new BlobBucket();
+  const base = 'https://wrld.test/api/cloud-audio';
+  const bytes = new Uint8Array([0, 255, 0, 12, 208, 24, 251, 26]);
+  for (const cover of [false, true]) {
+    const form = new FormData();
+    form.set('catalogId', 'fixture');
+    form.set('title', 'Example');
+    form.set('file', new Blob([bytes], { type: cover ? 'image/png' : 'audio/flac' }), cover ? 'cover.png' : 'audio.flac');
+    if (cover) {
+      form.set('kind', 'cover');
+      form.set('coverRightsConfirmed', 'yes');
+    } else {
+      form.set('rightsConfirmed', 'yes');
+    }
+    const upload = await onRequest(ctx(new Request(base, {
+      method: 'POST', headers: { Authorization: 'Bearer test-token-that-is-long-enough-123', 'X-WRLD-Archives': '1' }, body: form
+    }), bucket));
+    assert.equal(upload.status, 200);
+    const url = base + (cover ? '?cover=fixture' : '?id=fixture');
+    const read = await onRequest(ctx(new Request(url), bucket));
+    assert.deepEqual(new Uint8Array(await read.arrayBuffer()), bytes);
+    if (!cover) {
+      const partial = await onRequest(ctx(new Request(url, { headers: { Range: 'bytes=1-3' } }), bucket));
+      assert.equal(partial.status, 206);
+      assert.deepEqual(new Uint8Array(await partial.arrayBuffer()), bytes.slice(1, 4));
+    }
+  }
+});

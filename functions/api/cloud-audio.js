@@ -171,8 +171,13 @@ async function handleGetCover(env, coverId, headOnly = false) {
 async function handleUpload(request, env, url) {
   if (!sameOrigin(request, url)) return json({ error: 'Cross-origin uploads are not allowed.' }, 403);
   if (request.headers.get('X-WRLD-Archives') !== '1') return json({ error: 'Use WRLD Archives to upload audio.' }, 403);
+  if (typeof env?.WRLD_CLOUD_ADMIN_TOKEN !== 'string' || env.WRLD_CLOUD_ADMIN_TOKEN.length < 24) {
+    return json({ error: 'Publisher access is not configured. Set WRLD_CLOUD_ADMIN_TOKEN to at least 24 characters in the production environment.' }, 503);
+  }
   if (!adminAuthorized(request, env)) return json({ error: 'The Cloud audio admin token is missing or incorrect.' }, 401);
   if (!env?.AUDIO_BUCKET) return json({ error: 'R2 storage is not connected to this Cloudflare Pages project yet.' }, 503);
+
+  if (url.searchParams.get('check') === '1') return json({ ok: true });
 
   const contentLength = Number(request.headers.get('Content-Length'));
   if (Number.isFinite(contentLength) && contentLength > MAX_UPLOAD_BYTES + 512_000) {
@@ -209,7 +214,7 @@ async function handleUpload(request, env, url) {
     rightsCleared: 'true'
   };
   const key = `${AUDIO_KEY_PREFIX}${catalogId}`;
-  await env.AUDIO_BUCKET.put(key, file.stream(), {
+  await env.AUDIO_BUCKET.put(key, file, {
     httpMetadata: { contentType, contentDisposition: 'inline', cacheControl: 'public, max-age=900' },
     customMetadata: metadata
   });
@@ -233,7 +238,7 @@ async function handleCoverUpload(form, env) {
     : IMAGE_MIME_BY_EXTENSION[extension];
   if (!contentType) return json({ error: 'Choose a JPEG, PNG, WebP, GIF, or AVIF cover.' }, 400);
   const key = `${COVER_KEY_PREFIX}${catalogId}`;
-  await env.AUDIO_BUCKET.put(key, file.stream(), {
+  await env.AUDIO_BUCKET.put(key, file, {
     httpMetadata: { contentType, contentDisposition: 'inline', cacheControl: 'public, max-age=86400, immutable' },
     customMetadata: {
       catalogId,

@@ -1,0 +1,118 @@
+#accountDialog {
+  width: min(42rem, calc(100vw - 1rem));
+  max-height: min(90dvh, 52rem);
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+#accountDialog .accountShell { padding: clamp(1rem, 4vw, 1.75rem); }
+#accountDialog .accountHead { margin-bottom: 1.2rem; }
+#accountDialog .hubProfile {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  padding: clamp(1rem, 4vw, 1.6rem);
+  min-height: 7.5rem;
+  border-radius: 1.15rem;
+  background: linear-gradient(115deg, #321a4a, #572c75 65%, #754285);
+  border: 1px solid #eed7ff30;
+}
+#accountDialog .hubProfile::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+  inset: -80% -23% -110% 48%;
+  background: repeating-radial-gradient(ellipse at center, transparent 0 9px, #efbaff27 10px 11px, transparent 12px 17px);
+  transform: rotate(-27deg);
+  mask-image: linear-gradient(to right, transparent, #000);
+}
+#accountDialog .hubProfile > div { min-width: 0; overflow-wrap: anywhere; }
+#accountDialog .hubMonogram {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 3.6rem;
+  aspect-ratio: 1;
+  background: #e9d7f3;
+  color: #3a2147;
+  font: 700 1.35rem "Space Grotesk", sans-serif;
+  border-radius: 50%;
+}
+#accountIdentity { font: 700 clamp(1.3rem, 5vw, 2rem)/1.15 "Space Grotesk",sans-serif; }
+#accountIdentityDetail { margin: .25rem 0 0; color: #eddff0; }
+#accountDialog .hubTabs {
+  display: flex;
+  border-bottom: 1px solid #ead3ff32;
+  margin: .65rem 0 1.1rem;
+}
+#accountDialog .hubTabs button {
+  flex: 1;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: #cebed8;
+  box-shadow: none;
+  padding: .65rem .25rem;
+  min-height: 44px;
+  font-size: .86rem;
+}
+#accountDialog .hubTabs button[aria-selected="true"] { color: #fdf6ff; border-bottom-color: #d9a6fa; }
+#accountDialog .hubPanel { min-width: 0; }
+#accountDialog .hubPanel h3 { margin: 0 0 .6rem; font-size: 1.15rem; }
+#accountDialog .hubPanel p { margin: .65rem 0; color: #d8cadf; font-size: .86rem; }
+#accountDialog .hubMetricGrid, #accountDialog .hubFilters { display: grid; gap: .55rem; }
+#accountDialog .hubMetricGrid { grid-template-columns: repeat(3,minmax(0,1fr)); }
+#accountDialog .hubMetricGrid > div {
+  padding: .8rem;
+  border-radius: .8rem;
+  background: #ffffff09;
+  border: 1px solid #dfc2f329;
+}
+#accountDialog .hubMetricGrid strong { display: block; font: 700 1.45rem "Space Grotesk", sans-serif; }
+#accountDialog .hubMetricGrid span { color: #d6c6de; font-size: .78rem; }
+#accountDialog .hubShortcuts { display: flex; flex-wrap: wrap; gap: .55rem; margin-top: .85rem; }
+#accountDialog .hubPanel button { min-height: 44px; font-size: .85rem; }
+#accountDialog #hubImportSpotify { background: #d8b4f5; color: #281731; }
+#accountDialog .hubHint, #accountDialog #hubResultsCount { font-size: .76rem; color: #bfb1c7; }
+#accountDialog #hubImportStatus[data-error] { color: #ffbdc1; }
+#accountDialog #hubWarnings { margin-block: .8rem; font-size: .82rem; color: #e4d2ed; }
+#accountDialog #hubWarnings summary { cursor: pointer; }
+#accountDialog #hubBrowse { padding-top: .8rem; border-top: 1px solid #ead3ff24; }
+#accountDialog .hubFilters { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); }
+#accountDialog .hubFilters label { min-width: 0; font-size: .75rem; font-weight: 600; color: #d8c9e2; }
+#accountDialog .hubFilters :is(select,input) {
+  display: block;
+  width: 100%;
+  margin-top: .3rem;
+  min-height: 44px;
+  background: #1a141f;
+  border: 1px solid #dfc2f344;
+  border-radius: .6rem;
+  color: #fff;
+  padding: .5rem;
+  font: inherit;
+}
+#accountDialog .hubListHead { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
+#accountDialog .hubListHead h4 { margin: 0; font-size: 1rem; overflow-wrap: anywhere; }
+#hubResults { padding: 0; margin: .5rem 0; list-style: none; }
+#hubResults li { display: flex; align-items: center; gap: .7rem; min-height: 52px; padding: .5rem 0; border-bottom: 1px solid #ead3ff20; }
+#hubResults .hubItemText { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.35; }
+#hubResults .hubItemText > * { display: block; }
+#hubResults strong { color: #f5edf8; font-size: .88rem; }
+#hubResults small { font-size: .76rem; color: #c8b9d0; margin-top: .12rem; }
+#hubResults a { display: inline-flex; align-items: center; min-height: 44px; color: #dcbcf6; font-size: .78rem; text-underline-offset: .2rem; }
+#accountDialog :focus-visible { outline: 2px solid #e3befb; outline-offset: 2px; }
+@media (max-width: 500px) {
+  #accountDialog .hubShortcuts > button { flex: 1 1 7.5rem; }
+  #accountDialog .hubMetricGrid > div { padding: .55rem; }
+  #hubResults li { flex-wrap: wrap; gap: .3rem .6rem; }
+  #hubResults .hubItemText { flex-basis: 55%; }
+}
+#accountDialog .hubSpotifyHead { display: flex; align-items: center; justify-content: space-between; gap: .7rem; }
+#accountDialog .hubSpotifyHead h3 { margin: 0; }
+#accountDialog .hubSpotifyHead a { display: inline-flex; align-items: center; gap: .4rem; color: #fff; font-size: .85rem; text-decoration: none; min-height: 44px; }
+#hubResults .hubItemCover { width: 40px; height: 40px; flex: none; object-fit: contain; }

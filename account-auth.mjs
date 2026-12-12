@@ -1,3 +1,7 @@
+import { initAccountHub } from './account-hub.mjs';
+import { importSpotifyLibrary, SPOTIFY_SCOPES } from './spotify-library.mjs';
+import { beginSpotifyConsent, clearSpotifyConsent, readSpotifyConsent, privateAuthFetch, spotifyIdentity } from './spotify-session.mjs';
+
 const config = window.WRLD_AUTH_CONFIG || {};
 const supabaseUrl = String(config.supabaseUrl || config.url || '').trim().replace(/\/+$/, '');
 const publishableKey = String(config.publishableKey || config.anonKey || '').trim();
@@ -13,6 +17,16 @@ function validProjectUrl(value) {
 
 const configured = validProjectUrl(supabaseUrl) && publishableKey.length >= 20;
 let clientPromise;
+let spotifyGrant = null;
+const callbackQuery = new URLSearchParams(location.search);
+for (const [key, value] of new URLSearchParams(location.hash.slice(1))) {
+  if (!callbackQuery.has(key)) callbackQuery.set(key, value);
+}
+const spotifyIntent = readSpotifyConsent(sessionStorage, callbackQuery);
+let pendingSpotifyLink = null;
+const authFetch = privateAuthFetch(supabaseUrl, spotifyIntent, grant => { spotifyGrant = grant; }, fetch, (url, challenge) => {
+  pendingSpotifyLink = { url, challenge };
+});
 
 export async function getSupabaseClient() {
   if (!configured) throw new Error('Sign-in has not been configured for this app yet.');
@@ -20,6 +34,7 @@ export async function getSupabaseClient() {
     clientPromise = import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/+esm').then(({ createClient }) => {
       if (typeof createClient !== 'function') throw new Error('The sign-in library could not be loaded.');
       return createClient(supabaseUrl, publishableKey, {
+        global: { fetch: authFetch },
         auth: {
           autoRefreshToken: true,
           detectSessionInUrl: true,
@@ -45,6 +60,88 @@ export function initAccountAuth() {
   const badge = document.querySelector('#accountNavState');
   let client = null;
   let pendingPhone = '';
+  let available = {};
+  let activeUser = null;
+  const providerNames = { spotify: 'Spotify', discord: 'Discord', google: 'Google', email: 'Email', phone: 'Phone' };
+
+  const hub = initAccountHub(dialog, {
+    authorizeSpotify,
+    async importSpotify(options) {
+      if (!activeUser || !spotifyGrant || spotifyGrant.userId !== activeUser.id || spotifyGrant.spotifyId !== spotifyIdentity(activeUser)) {
+        throw new Error('Connect Spotify again to read this library.');
+      }
+      try {
+        return await importSpotifyLibrary({ ...options, accessToken: spotifyGrant.token, expectedSpotifyId: spotifyGrant.spotifyId });
+      } catch (error) {
+        if (error.status === 401 || error.code === 'spotify_identity_mismatch') {
+          spotifyGrant = null;
+          updateHub();
+        }
+        throw error;
+      }
+    }
+  });
+
+  function updateHub() {
+    hub.setSession(activeUser, {
+      canImport: !!activeUser && spotifyGrant?.userId === activeUser.id,
+      spotifyAvailable: available.spotify !== false
+    });
+  }
+
+  async function authorizeSpotify() {
+    if (!activeUser) throw new Error('Sign in to WRLD Archives to import from Spotify.');
+    const auth = await ensureClient();
+    const credentials = { provider: 'spotify', options: { redirectTo: returnUrl(), scopes: SPOTIFY_SCOPES, skipBrowserRedirect: true } };
+    const userId = activeUser.id;
+    try {
+      const { data, error } = spotifyIdentity(activeUser)
+        ? await auth.auth.signInWithOAuth(credentials)
+        : await auth.auth.linkIdentity(credentials);
+      if (error) throw error;
+      const target = new URL(data.url);
+      const expectedChallenge = target.origin === new URL(supabaseUrl).origin
+        ? target.searchParams.get('code_challenge')
+        : pendingSpotifyLink?.url === data.url ? pendingSpotifyLink.challenge : null;
+      pendingSpotifyLink = null;
+      if (!expectedChallenge || ![new URL(supabaseUrl).origin, 'https://accounts.spotify.com'].includes(target.origin)) {
+        throw new Error('Could not start a verified Spotify connection. Try again in this browser.');
+      }
+      beginSpotifyConsent(sessionStorage, userId, expectedChallenge);
+      location.assign(target.href);
+    } catch (error) {
+      clearSpotifyConsent(sessionStorage);
+      throw error;
+    }
+  }
+
+  function renderMethods() {
+    updateHub();
+    const identities = new Set((activeUser?.identities || []).map(identity => identity.provider));
+    if (activeUser?.email_confirmed_at) identities.add('email');
+    if (activeUser?.phone_confirmed_at) identities.add('phone');
+    $('#linkedMethods').textContent = [...identities].map(id => providerNames[id] || id).join(' · ');
+    for (const button of dialog.querySelectorAll('[data-link-provider]')) {
+      const provider = button.dataset.linkProvider;
+      button.hidden = available[provider] === false;
+      button.disabled = identities.has(provider);
+      button.textContent = identities.has(provider) ? providerNames[provider] + ' linked' : 'Link ' + providerNames[provider];
+    }
+    for (const id of ['discord', 'google', 'spotify']) {
+      $('#account' + providerNames[id]).hidden = available[id] === false;
+    }
+    $('#accountPhone').closest('section').hidden = available.phone === false;
+    $('#accountEmail').closest('section').hidden = available.email === false;
+  }
+
+  async function loadProviderSettings() {
+    try {
+      const response = await fetch(supabaseUrl + '/auth/v1/settings', { headers: { apikey: publishableKey } });
+      if (!response.ok) return;
+      available = (await response.json()).external || {};
+      renderMethods();
+    } catch { /* Existing sign-in options still work if settings are temporarily unavailable. */ }
+  }
 
   function setStatus(message = '', kind = 'info') {
     status.textContent = message;
@@ -53,6 +150,10 @@ export function initAccountAuth() {
 
   function renderSession(session) {
     const user = session?.user || null;
+    if (activeUser && activeUser.id !== user?.id) spotifyGrant = null;
+    activeUser = user;
+    renderMethods();
+    $('#accountTitle').textContent = user ? 'Your account' : 'Sign in';
     setupNotice.hidden = configured;
     signedOut.hidden = !configured || Boolean(user);
     signedIn.hidden = !user;
@@ -77,7 +178,7 @@ export function initAccountAuth() {
     }
     client ||= await getSupabaseClient();
     if (!client.authListenerAttached) {
-      client.auth.onAuthStateChange((event, session) => { renderSession(session); if (event === 'SIGNED_IN' && dialog.open) dialog.close(); });
+      client.auth.onAuthStateChange((event, session) => { renderSession(session); if (!spotifyIntent && event === 'SIGNED_IN' && dialog.open) dialog.close(); });
       client.authListenerAttached = true;
     }
     return client;
@@ -127,11 +228,30 @@ export function initAccountAuth() {
   $('#accountClose').addEventListener('click', () => dialog.close());
   $('#accountDiscord').addEventListener('click', () => signInWithProvider('discord'));
   $('#accountGoogle').addEventListener('click', () => signInWithProvider('google'));
+  $('#accountSpotify').addEventListener('click', () => signInWithProvider('spotify'));
+  for (const button of dialog.querySelectorAll('[data-link-provider]')) {
+    button.addEventListener('click', async () => {
+      if (!activeUser || button.disabled) return;
+      const provider = button.dataset.linkProvider;
+      button.disabled = true;
+      try {
+        const auth = await ensureClient();
+        setStatus('Opening ' + providerNames[provider] + ' to link your account…');
+        clearSpotifyConsent(sessionStorage);
+        const { error } = await auth.auth.linkIdentity({ provider, options: { redirectTo: returnUrl() } });
+        if (error) throw error;
+      } catch (error) {
+        setStatus(error.message || 'Could not link this account.', 'error');
+        renderMethods();
+      }
+    });
+  }
 
   async function signInWithProvider(provider) {
     try {
       const auth = await ensureClient();
-      setStatus(`Opening ${provider === 'discord' ? 'Discord' : 'Google'} sign-in…`);
+      clearSpotifyConsent(sessionStorage);
+      setStatus(`Opening ${providerNames[provider]} sign-in…`);
       const { error } = await auth.auth.signInWithOAuth({
         provider,
         options: { redirectTo: returnUrl() }
@@ -150,6 +270,7 @@ export function initAccountAuth() {
     }
     try {
       const auth = await ensureClient();
+      clearSpotifyConsent(sessionStorage);
       setStatus('Sending a sign-in link…');
       const { error } = await auth.auth.signInWithOtp({
         email,
@@ -171,6 +292,7 @@ export function initAccountAuth() {
     }
     try {
       const auth = await ensureClient();
+      clearSpotifyConsent(sessionStorage);
       setStatus('Sending a one-time code…');
       const { error } = await auth.auth.signInWithOtp({ phone });
       if (error) throw error;
@@ -223,9 +345,22 @@ export function initAccountAuth() {
     void openAccount();
   }
   if (configured) {
+    void loadProviderSettings();
     ensureClient().then(async auth => {
       const { data, error } = await auth.auth.getSession();
       if (!error) renderSession(data.session);
-    }).catch(() => {});
+      const callbackError = callbackQuery.get('error_description') || callbackQuery.get('error');
+      if (spotifyIntent || callbackError) {
+        if (!dialog.open) dialog.showModal();
+        const grantReady = Boolean(spotifyGrant && activeUser && spotifyGrant.userId === activeUser.id);
+        if (spotifyIntent && activeUser) await hub.openSpotify({ importNow: grantReady });
+        if (!grantReady) setStatus(callbackError || 'Spotify library access was not granted for this WRLD account. Try connecting again or choose a Spotify data export.', 'error');
+      }
+    }).catch(error => {
+      if (spotifyIntent) {
+        if (!dialog.open) dialog.showModal();
+        setStatus(error.message || 'Could not finish connecting Spotify.', 'error');
+      }
+    });
   }
 }

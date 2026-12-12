@@ -904,6 +904,7 @@
   .reimaginedActs{display:grid;gap:16px;margin:20px 0}.reimaginedAct{overflow:hidden;border:1px solid #ffffff16;border-radius:16px;background:rgba(18,15,23,.82)}.reimaginedActHead{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:14px 16px;border-bottom:1px solid #ffffff12;background:linear-gradient(100deg,#2a2033,#19151e)}.reimaginedActHead h3{margin:0;font:700 16px 'Space Grotesk',sans-serif}.reimaginedActHead small,.reimaginedPageStatus{color:#aaa0b2;font-size:11px}.reimaginedTrackList{display:grid}.reimaginedTrack{display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:10px;min-width:0;padding:10px 14px;border-bottom:1px solid #ffffff0c}.reimaginedTrack:last-child{border-bottom:0}.reimaginedTrackNumber{color:#9e91a8;font:600 11px 'Space Grotesk',sans-serif;text-align:center}.reimaginedTrackCopy{display:grid;gap:5px;min-width:0}.reimaginedTrackCopy strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}.reimaginedTrackMeta{display:flex;gap:6px;flex-wrap:wrap;color:#a99eaf;font-size:10px}.reimaginedStatus{width:max-content;padding:3px 7px;border:1px solid #ffffff18;border-radius:99px;color:#ded2ea;font-size:9px;font-weight:750;letter-spacing:.04em}.reimaginedStatus.released{border-color:#68c9a844;background:#68c9a811;color:#a8e8cf}.reimaginedStatus.unreleased{border-color:#cb8bfd55;background:#ad70db16;color:#e1c3fa}.reimaginedTrackActions{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}.reimaginedTrackActions button{min-height:32px;padding:6px 9px;font-size:10px}.reimaginedSavedFilter{display:flex;align-items:center;gap:8px;margin:16px 0}.reimaginedEmpty{padding:24px;border:1px dashed #ffffff2b;border-radius:15px;color:#c5b9d0;background:#ffffff05;font-size:13px;line-height:1.6}
   @media(max-width:650px){.reimaginedProjectGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.reimaginedProjectCard{gap:9px;padding:9px}.reimaginedDetailHero{grid-template-columns:96px minmax(0,1fr);gap:12px;padding:14px}.reimaginedDetailCopy h2{font-size:25px}.reimaginedDetailCopy p{font-size:11px}.reimaginedActions button{min-height:39px}.reimaginedTrack{grid-template-columns:23px minmax(0,1fr);gap:7px;padding:10px}.reimaginedTrackActions{grid-column:2;justify-content:flex-start}.reimaginedTrackCopy strong{white-space:normal;overflow-wrap:anywhere}.reimaginedActHead{padding:12px}}
 </style>
+  <link rel="stylesheet" href="./account-hub.css">
 </head>
 <body>
   <aside class="sidebar" id="sidebar" aria-label="Main navigation">
@@ -977,13 +978,83 @@
   </div>
   <div class="player" id="player"><div class="playerDockHeader"><button class="now nowExpand" id="playerNowPlaying" type="button" aria-label="Open now playing details"><span class="playerDockCover" id="playerDockCover" aria-hidden="true"><span>999</span><img alt=""></span><span class="playerDockCopy"><b id="nowTitle">Nothing playing</b><span id="nowArtist">Select a local file or authorized link</span></span></button><div class="playerDockTransport" role="group" aria-label="Playback controls"><button class="secondary playerDockTransportButton" id="previousTrack" type="button" aria-label="Previous track" title="Previous track">⏮</button><button class="secondary playerDockTransportButton" id="shuffleTrack" type="button" aria-label="Shuffle off" aria-pressed="false" title="Shuffle off">⤨</button><button class="secondary playerDockToggle" id="playerCompactToggle" type="button" aria-label="Play" title="Play or pause">▶</button><button class="secondary playerDockTransportButton" id="nextTrack" type="button" aria-label="Next track" title="Next track">⏭</button><button class="secondary playerDockTransportButton" id="repeatTrack" type="button" aria-label="Repeat off" aria-pressed="false" title="Repeat off">↻</button></div><button class="secondary playerDockToggle playerCollapseToggle" id="playerCollapseToggle" type="button" aria-expanded="true" aria-label="Collapse player" title="Collapse player">⌄</button></div><div class="playerProgress" aria-label="Playback position"><span id="playerCurrentTime">0:00</span><input class="playerSeek" id="playerSeek" type="range" min="0" max="1000" step="1" value="0" aria-label="Seek through song" disabled><span id="playerDuration">0:00</span></div><audio id="audio" preload="metadata" playsinline webkit-playsinline aria-label="Audio playback"></audio><div class="playerControls" aria-label="Player shortcuts"><button class="secondary" id="queueToggle" type="button">Queue</button><button class="secondary" id="historyToggle" type="button">History</button><button class="secondary" id="playlistToggle" type="button">Playlists</button><button class="secondary" id="nowPlayingOpen" type="button">Now Playing</button><button class="secondary" id="shuffleLibraryTrack" type="button">Shuffle library</button><button class="secondary" id="shuffleDriveTrack" type="button">Shuffle Drive</button><button class="secondary" id="mixLabOpen" type="button">Mix Lab</button><button class="secondary" id="shortcutsOpen" type="button" title="Keyboard shortcuts (?)">Keys</button><button class="secondary" id="visualizerOpen" type="button">Visualizer</button></div><div class="playerTools"><label class="volumeControl">Volume <input id="playerVolume" type="range" min="0" max="100" value="100" aria-label="Player volume"><output id="playerVolumeValue" for="playerVolume">100%</output></label><label class="sleepTimerControl">Sleep timer <select id="sleepTimer" aria-label="Set a sleep timer"><option value="off">Off</option><option value="15">15 min</option><option value="30">30 min</option><option value="45">45 min</option><option value="60">1 hour</option><option value="end">End of song</option></select><output id="sleepTimerStatus" role="status" aria-live="polite">Off</output></label><label>Speed <select id="playbackSpeed"><option value="1">1×</option><option value="0.75">0.75×</option><option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label><label>Transition <select id="crossfadeDuration" aria-label="Choose automatic or fixed song transitions"><option value="auto">Auto · best moment</option><option value="0">Off</option><option value="3">3 sec</option><option value="5">5 sec</option><option value="8">8 sec</option><option value="12">12 sec</option></select></label><label>Accent <input id="accentColor" type="color" value="#bd7cff" aria-label="Accent color"></label><button class="secondary" id="resetTheme">Reset theme</button></div><section class="playerPanel" id="queuePanel" hidden><b>Up next</b><div id="queueRows" class="panelRows"></div><button class="secondary" id="clearQueue">Clear queue</button></section><section class="playerPanel" id="historyPanel" hidden><b>Listening history</b><div id="historyRows" class="panelRows"></div></section><section class="playerPanel" id="playlistPanel" hidden><form class="playlistForm" id="playlistForm"><input name="name" placeholder="New playlist name" required><button type="submit">Create playlist</button></form><div class="playerPanelTools"><button class="secondary" id="playlistImportButton">Import shared playlist</button></div><div id="playlistRows" class="panelRows"></div></section></div>
   <dialog class="accountDialog" id="discordPresenceDialog" aria-labelledby="discordPresenceSetupTitle"><div class="accountShell"><header class="accountHead"><div><p class="accountEyebrow">WRLD ARCHIVES · DISCORD</p><h2 id="discordPresenceSetupTitle">Show your listening status</h2></div><button class="secondary" id="discordPresenceClose" type="button" aria-label="Close Discord setup">×</button></header><p class="accountIntro">Discord Rich Presence runs through the desktop companion and the Discord desktop app. The share switch starts off; enabling it asks Discord to authorize WRLD Archives for Rich Presence. You can turn it off here at any time.</p><ol class="discordSetupSteps"><li>Create or choose an application in the <a href="https://discord.com/developers/applications" target="_blank" rel="noopener noreferrer">Discord Developer Portal</a>.</li><li>Set the app to a public OAuth client for PKCE, then copy its Application ID into <code>WRLD_DISCORD_APPLICATION_ID</code> in <code>desktop-assistant/.env</code>. Keep Discord bot tokens separate; this feature does not use a bot token.</li><li>Start the WRLD desktop companion and open Discord on the same computer. Your browser may ask to allow local network access. If the site is hosted, allow its exact origin with <code>WRLD_ARCHIVES_ORIGIN</code> in that local companion’s <code>.env</code>.</li><li>Discord currently restricts the RPC Rich Presence scope to approved applications. If Discord has not approved your app, the connection may be limited to approved testers or rejected.</li></ol><p class="discordSetupFootnote">Rich Presence reports the current title, artist, album, playback time, and a publicly hosted app cover URL. It does not send audio, lyrics, or covers stored only on this device. Discord’s activity privacy settings still control who can see it. Unreleased titles are shared only while the second switch is on. Turning sharing off clears the status; remove the app from Discord’s Authorized Apps settings to revoke its access.</p><button type="button" id="discordPresenceDone">Got it</button></div></dialog>
-  <dialog class="accountDialog" id="accountDialog" aria-labelledby="accountTitle"><div class="accountShell"><header class="accountHead"><div><p class="accountEyebrow">WRLD ARCHIVES · ACCOUNT</p><h2 id="accountTitle">Sign in</h2></div><button class="secondary" id="accountClose" type="button" aria-label="Close account dialog">×</button></header><p class="accountIntro">Sign in with Discord or Google, or use a one-time email link or phone code.</p><section class="accountSetupNotice" id="accountSetupNotice" hidden><strong>Sign-in setup is needed</strong><p>This copy needs a Supabase project URL and publishable key before anyone can sign in. The provider buttons will become available after setup.</p><a href="https://supabase.com/dashboard" target="_blank" rel="noopener noreferrer">Open Supabase dashboard</a></section><div id="accountSignedOut"><div class="accountProviders"><button id="accountDiscord" type="button"><span class="accountProviderMark" aria-hidden="true">D</span>Continue with Discord</button><button id="accountGoogle" type="button"><span class="accountProviderMark" aria-hidden="true">G</span>Continue with Google</button></div><section class="accountMethod"><label for="accountEmail">Email sign-in link</label><div class="accountEntry"><input id="accountEmail" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com"><button id="accountEmailSend" type="button">Email me a link</button></div><small>Use the link sent to your inbox to finish signing in.</small></section><section class="accountMethod"><label for="accountPhone">Phone sign-in code</label><div class="accountEntry"><input id="accountPhone" type="tel" autocomplete="tel" inputmode="tel" placeholder="Include country code"><button id="accountPhoneSend" type="button">Send SMS code</button></div><div class="accountEntry" style="margin-top:8px"><input id="accountPhoneCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="One-time code" aria-label="SMS one-time code" hidden><button id="accountPhoneVerify" type="button" hidden>Verify code</button></div><small>SMS sign-in requires a configured provider. Carrier or provider message fees may apply.</small></section></div><section class="accountSignedIn" id="accountSignedIn" hidden><strong>You’re signed in</strong><p id="accountIdentity"></p><p id="accountIdentityDetail"></p><button class="secondary" id="accountSignOut" type="button">Sign out</button><p id="cloudSyncStatus" class="cloudSyncStatus" role="status" aria-live="polite">Sign in to sync favorites and playlists between devices. Audio files stay on this device.</p></section><p class="accountStatus" id="accountStatus" role="status" aria-live="polite"></p><p class="accountPrivacy">Supabase handles sign-in. WRLD Archives does not ask for your password. Never share an email link or one-time code with anyone. Your songs and audio stay on this device. Sign-in stays in the browser where you complete it; open email or SMS sign-in links in that same browser.</p></div></dialog><dialog class="nowPlayingDialog" id="nowPlayingDialog" aria-labelledby="nowPlayingTitle"><div class="nowPlayingShell"><div class="nowPlayingTop"><b>NOW PLAYING</b><button class="secondary" id="nowPlayingClose" aria-label="Close now playing">×</button></div><div class="nowPlayingMain"><section class="nowPlayingArtworkDeck" aria-label="Now playing"><div class="nowPlayingCover" id="nowPlayingCover"><span>999</span><img alt=""></div><div class="nowPlayingInfo"><p class="nowPlayingEyebrow">JUICE WRLD · WRLD ARCHIVES</p><h2 id="nowPlayingTitle">Nothing playing</h2><p id="nowPlayingSubtitle">Choose a song from your library.</p><div class="nowPlayingControls"><button class="secondary nowPlayingMode" id="nowPlayingShuffle" aria-pressed="false" aria-label="Shuffle off" title="Shuffle">⤨</button><button class="secondary" id="nowPlayingPrevious" aria-label="Previous track">⏮</button><button id="nowPlayingToggle" aria-label="Play or pause">▶</button><button class="secondary" id="nowPlayingNext" aria-label="Next track">⏭</button><button class="secondary nowPlayingMode" id="nowPlayingRepeat" aria-pressed="false" aria-label="Repeat off" title="Repeat">↻</button><button class="secondary nowPlayingFavorite" id="nowPlayingFavorite" aria-pressed="false" aria-label="Add to favorites" title="Favorite">☆</button></div><input id="nowPlayingSeek" class="nowPlayingSeek" type="range" min="0" max="1000" value="0" aria-label="Seek through song"><div class="nowPlayingTime"><span id="nowPlayingCurrentTime">0:00</span><span id="nowPlayingDuration">0:00</span></div><a class="sourceLink" id="nowPlayingGenius" href="https://genius.com/search?q=Juice%20WRLD" target="_blank" rel="noopener noreferrer">Find lyrics on Genius</a><label class="nowPlayingAutoLyrics"><input id="autoShowLyrics" type="checkbox" checked> Auto-open lyrics when playback starts</label><label class="nowPlayingAutoLyrics"><input id="autoFindLyrics" type="checkbox" checked> Automatically find synced captions</label><div class="lyricLookupTools"><button class="secondary" id="findTimedLyrics" type="button">Find synced lyrics</button><span class="lyricLookupStatus" id="lyricLookupStatus" aria-live="polite"></span></div><div class="lyricProviderCredit" id="lyricProviderCredit" hidden><span id="lyricProviderCopyright"></span><a href="https://www.musixmatch.com/" target="_blank" rel="noopener noreferrer">Lyrics powered by Musixmatch</a></div><div class="lyricSyncTools"><button class="secondary" id="lyricSyncStart" disabled>Sync lyrics to audio</button><button class="secondary" id="lyricSyncMark" hidden>Mark next line</button><button id="lyricSyncSave" hidden>Save timed lyrics</button><button class="secondary" id="lyricSyncCancel" hidden>Cancel sync</button><span id="lyricSyncStatus" class="lyricSyncStatus" aria-live="polite"></span></div></div></section><div class="nowPlayingLyricsColumn"><section class="nowPlayingLyricsPanel" aria-live="polite"><b>Lyrics</b><div id="nowPlayingLyrics" class="nowPlayingLyrics">Add a local lyric file to show lines here. Timed lyrics highlight during playback; use Sync lyrics for plain text.</div></section><p class="nowPlayingNote">Local lyric files stay on this device. Musixmatch lookup is available when the app is deployed with its licensed API connection.</p></div></div></div></dialog><dialog class="desktopStageDialog" id="desktopStage" aria-labelledby="desktopBrand"><div class="desktopStageShell"><div class="desktopCoverBackdrop" aria-hidden="true"><img id="desktopCoverBackdropImg" alt="" decoding="async"></div><div class="desktopCustomBackdrop" aria-hidden="true"><img id="desktopCustomBackdropImg" alt="" decoding="async"></div><div class="desktopCustomVideoBackdrop" aria-hidden="true"><video id="desktopCustomBackgroundVideo" muted loop playsinline preload="metadata"></video></div><div class="desktopVideoBackdrop" id="desktopVideoBackdrop" aria-hidden="true"><div id="desktopYouTubePlayer"></div></div><header class="desktopStageHeader"><div id="desktopBrand" class="desktopBrand">WRLD ARCHIVES <span>NIGHT DESK · 999</span></div><div class="desktopStageTools"><span class="desktopFullscreenStatus" id="desktopFullscreenStatus" aria-live="polite"></span><button class="secondary desktopThemeToggle" id="desktopThemeToggle" type="button" aria-label="Change Ambient desktop theme" aria-expanded="false" aria-controls="desktopThemePanel" title="Change theme">✦</button><button class="secondary desktopSearchToggle" id="desktopSearchToggle" type="button" aria-label="Search songs" aria-expanded="false" aria-controls="desktopSearchPanel" title="Search songs">⌕</button><button class="secondary" id="desktopFullscreen" aria-label="Enter full screen" aria-pressed="false" title="Full screen">⛶</button><button class="secondary" id="desktopStageClose" aria-label="Close ambient desktop">×</button></div></header><section class="desktopThemePanel" id="desktopThemePanel" aria-label="Ambient desktop appearance" hidden><div class="desktopThemePanelHead"><div><b>Ambient appearance</b><small>Make the night desk yours</small></div><button class="secondary" id="desktopThemeClose" type="button" aria-label="Close appearance settings">×</button></div><div class="desktopAppearanceTabs" role="tablist" aria-label="Appearance settings"><button class="secondary active" id="desktopThemesTab" type="button" role="tab" aria-selected="true" aria-controls="desktopThemesView">Themes</button><button class="secondary" id="desktopBackgroundTab" type="button" role="tab" aria-selected="false" aria-controls="desktopBackgroundView">Background</button></div><div id="desktopThemesView" class="desktopAppearanceView" role="tabpanel" aria-labelledby="desktopThemesTab"><div class="desktopThemeGrid" id="desktopThemeOptions" role="group" aria-label="Theme presets"></div></div><div id="desktopBackgroundView" class="desktopAppearanceView desktopBackgroundSettings" role="tabpanel" aria-labelledby="desktopBackgroundTab" hidden><label class="desktopSettingLabel" for="desktopBackgroundMode">Background source</label><select id="desktopBackgroundMode"><option value="cover">Current song cover · animated</option><option value="gradient">Selected theme gradient</option><option value="custom">Image from this device</option><option value="video">Video from this device · muted loop</option></select><div class="desktopBackgroundUpload" id="desktopBackgroundImageUpload"><button class="secondary" id="desktopBackgroundChoose" type="button">Choose background image</button><input id="desktopBackgroundFile" type="file" accept="image/*" hidden><span id="desktopBackgroundStatus" class="desktopBackgroundStatus" aria-live="polite">Images stay on this device.</span></div><div class="desktopBackgroundUpload" id="desktopBackgroundVideoUpload" hidden><button class="secondary" id="desktopBackgroundVideoChoose" type="button">Choose background video</button><input id="desktopBackgroundVideoFile" type="file" accept="video/*,.mp4,.mov,.webm" hidden><span id="desktopBackgroundVideoStatus" class="desktopBackgroundStatus" aria-live="polite">Muted videos up to 1 GB stay on this device.</span></div><div class="desktopBackgroundSliders"><label for="desktopBackgroundBlur">Blur <output id="desktopBackgroundBlurValue">3 px</output></label><input id="desktopBackgroundBlur" type="range" min="0" max="30" step="1" value="3"><label for="desktopBackgroundBrightness">Brightness <output id="desktopBackgroundBrightnessValue">72%</output></label><input id="desktopBackgroundBrightness" type="range" min="25" max="125" step="1" value="72"><label for="desktopBackgroundStrength">Image strength <output id="desktopBackgroundStrengthValue">44%</output></label><input id="desktopBackgroundStrength" type="range" min="0" max="100" step="1" value="44"></div><label class="desktopVideoBackgroundOption"><input id="desktopMusicVideoBackground" type="checkbox" checked><span><b>Use music videos for released songs</b><small>Plays a matching video behind the desktop when available.</small></span></label><div class="desktopBackgroundFooter"><button class="secondary" id="desktopBackgroundReset" type="button">Remove custom image</button><span>Images and videos are stored locally in this browser.</span></div></div></section><section class="desktopSearchPanel" id="desktopSearchPanel" aria-label="Search songs" hidden><div class="desktopSearchTop"><label for="desktopSongSearch">Find a song</label><button class="secondary" id="desktopSearchClose" type="button" aria-label="Close song search">×</button></div><input id="desktopSongSearch" type="search" placeholder="Search song titles…" autocomplete="off" autocapitalize="off" spellcheck="false"><p class="desktopSearchStatus" id="desktopSearchStatus" aria-live="polite">Search your catalog and public cloud audio.</p><div class="desktopSearchResults" id="desktopSearchResults" aria-live="polite"></div></section><aside class="desktopQueuePanel" id="desktopQueuePanel" aria-label="Up next"><div class="desktopQueueHeading"><span>UP NEXT</span><b>Queue</b><button class="secondary desktopQueueToggle" id="desktopQueueToggle" type="button" aria-expanded="false" aria-controls="desktopQueueRows" aria-label="Show Ambient queue" title="Show queue" hidden>Queue</button><button class="secondary desktopFreshQueue" id="desktopFreshQueue" aria-pressed="true" title="Remove played songs and reshuffle the remaining queue">Fresh shuffle on</button></div><div class="desktopQueueRows" id="desktopQueueRows"><div class="desktopQueueEmpty">Queue songs from the archive to build your night set.</div></div></aside><main class="desktopStageMain"><div class="desktopClock"><span id="desktopClockDate">--</span><time id="desktopClockTime">--:--</time></div><div class="desktopOrbShell"><canvas id="desktopOrbCanvas" aria-label="Audio-reactive space visualizer"></canvas><span class="desktopOrbWordmark">999</span><div id="desktopLyricLine" class="desktopLyricLine" aria-live="polite" hidden></div></div></main><footer class="desktopGlassPlayer"><div class="desktopTrackMeta"><span class="desktopMiniCover" id="desktopMiniCover"><span>999</span><img id="desktopMiniCoverImg" alt=""></span><div><b id="desktopTrackTitle">Nothing playing</b><small id="desktopTrackSubtitle">Choose a song from your library</small></div></div><div class="desktopPlayerControls"><button class="secondary" id="desktopShuffle" aria-label="Toggle shuffle" title="Shuffle">⤨</button><button class="secondary" id="desktopPrevious" aria-label="Previous track">⏮</button><button id="desktopPlayPause" aria-label="Play">▶</button><button class="secondary" id="desktopNext" aria-label="Next track">⏭</button><label class="desktopVolumeControl"><span aria-hidden="true">♪</span><input id="desktopVolume" type="range" min="0" max="100" value="100" aria-label="Player volume"></label></div><div class="desktopTimeline"><span id="desktopCurrentTime">0:00</span><input id="desktopSeek" type="range" min="0" max="1000" value="0" aria-label="Seek through track"><span id="desktopDuration">0:00</span></div></footer></div></dialog><dialog class="visualizerDialog" id="visualizerDialog" aria-label="Audio visualizer"><div class="visualizerToolbar"><div class="visualizerPresets" role="group" aria-label="Visualizer style"><button class="active" data-visualizer-preset="bars">Spectrum</button><button data-visualizer-preset="wave">Waveform</button><button data-visualizer-preset="circle">Orbit</button><button data-visualizer-preset="particles">Particles</button></div><div class="playerTools"><button class="secondary" id="visualizerFullscreen">Full screen</button><button class="secondary" id="visualizerClose">Close</button></div><select id="visualizerMode" hidden aria-label="Visualizer style"><option value="bars">Spectrum bars</option><option value="wave">Waveform</option><option value="circle">Circular spectrum</option><option value="particles">Particles</option></select></div><div class="visualizerHeader"><div><div class="visualizerEyebrow">Audio in motion · 999</div><b id="visualizerTitle">Nothing playing</b></div><span class="livePill"><i></i>Live audio analysis</span></div><canvas class="visualizerCanvas" id="visualizerCanvas" aria-label="Audio reactive visualizer"></canvas></dialog>
+  <dialog class="accountDialog" id="accountDialog" aria-labelledby="accountTitle">
+    <div class="accountShell">
+      <header class="accountHead">
+        <div><p class="accountEyebrow">WRLD Archives</p><h2 id="accountTitle">Sign in</h2></div>
+        <button class="secondary" id="accountClose" type="button" aria-label="Close account dialog">×</button>
+      </header>
+      <section class="accountSetupNotice" id="accountSetupNotice" hidden><strong>Account setup required</strong><p>Add the Supabase project URL and publishable key to enable sign-in.</p><a href="https://supabase.com/dashboard" target="_blank" rel="noopener noreferrer">Open Supabase dashboard</a></section>
+      <div id="accountSignedOut">
+        <p class="accountIntro">Keep your favorites and playlists together. Connect Spotify to bring your music library into WRLD Archives.</p>
+        <div class="accountProviders"><button id="accountDiscord" type="button"><span class="accountProviderMark" aria-hidden="true">D</span>Continue with Discord</button><button id="accountGoogle" type="button"><span class="accountProviderMark" aria-hidden="true">G</span>Continue with Google</button><button id="accountSpotify" type="button"><span class="accountProviderMark" aria-hidden="true">S</span>Continue with Spotify</button></div><section class="accountMethod"><label for="accountEmail">Email sign-in link</label><div class="accountEntry"><input id="accountEmail" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com"><button id="accountEmailSend" type="button">Email me a link</button></div><small>Use the link sent to your inbox to finish signing in.</small></section><section class="accountMethod"><label for="accountPhone">Phone sign-in code</label><div class="accountEntry"><input id="accountPhone" type="tel" autocomplete="tel" inputmode="tel" placeholder="Include country code"><button id="accountPhoneSend" type="button">Send SMS code</button></div><div class="accountEntry" style="margin-top:8px"><input id="accountPhoneCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="One-time code" aria-label="SMS one-time code" hidden><button id="accountPhoneVerify" type="button" hidden>Verify code</button></div><small>SMS sign-in requires a configured provider. Carrier or provider message fees may apply.</small></section>
+        <p class="accountPrivacy">Open your email or SMS sign-in link in this browser.</p>
+      </div>
+      <section id="accountSignedIn" hidden>
+        <div class="hubProfile">
+          <span class="hubMonogram" id="hubMonogram" aria-hidden="true"></span>
+          <div><strong id="accountIdentity"></strong><p id="accountIdentityDetail"></p></div>
+        </div>
+        <div class="hubTabs" role="tablist" aria-label="Your account">
+          <button type="button" role="tab" id="hubProfileTab" data-hub-tab="profile" aria-controls="hubProfilePanel" aria-selected="true">Overview</button>
+          <button type="button" role="tab" id="hubSpotifyTab" data-hub-tab="spotify" aria-controls="hubSpotifyPanel" aria-selected="false" tabindex="-1">Spotify library</button>
+          <button type="button" role="tab" id="hubConnectionsTab" data-hub-tab="connections" aria-controls="hubConnectionsPanel" aria-selected="false" tabindex="-1">Connections</button>
+        </div>
+        <section role="tabpanel" class="hubPanel" id="hubProfilePanel" aria-labelledby="hubProfileTab" tabindex="0">
+          <h3>Your WRLD library</h3>
+          <div class="hubMetricGrid">
+            <div><strong id="hubFavorites">0</strong><span>Favorites</span></div>
+            <div><strong id="hubPlaylists">0</strong><span>Playlists</span></div>
+            <div><strong id="hubProjects">0</strong><span>Saved fan projects</span></div>
+          </div>
+          <p id="cloudSyncStatus" class="cloudSyncStatus" role="status" aria-live="polite">Checking library sync…</p>
+          <div class="hubShortcuts"><button type="button" class="secondary" id="hubOpenPlaylists">Open playlists</button><button type="button" class="secondary" id="hubOpenHistory">Listening history</button></div>
+        </section>
+        <section role="tabpanel" class="hubPanel" id="hubSpotifyPanel" aria-labelledby="hubSpotifyTab" tabindex="0" hidden>
+          <div class="hubSpotifyHead"><h3>Your Spotify library</h3><a href="https://open.spotify.com/" target="_blank" rel="noopener noreferrer" aria-label="Open Spotify"><img src="https://open.spotifycdn.com/cdn/images/favicon32.b64ecc03.png" width="24" height="24" loading="lazy" alt="">Spotify</a></div>
+          <p>Browse your music and playlists here. Spotify opens the originals for playback.</p>
+          <div class="hubShortcuts">
+            <button type="button" id="hubImportSpotify">Connect Spotify</button>
+            <button type="button" class="secondary" id="hubImportFiles">Import Spotify files</button>
+            <input type="file" id="hubSpotifyFiles" accept=".json,application/json" multiple hidden>
+          </div>
+          <p class="hubHint">For a Spotify data download, unzip it and select the library, playlist or streaming history JSON files. Imports are saved for this WRLD account in this browser.</p>
+          <p id="hubImportStatus" role="status" aria-live="polite"></p>
+          <details id="hubWarnings" hidden><summary>Import details</summary><ul></ul></details>
+          <div id="hubBrowse" hidden>
+            <div class="hubFilters">
+              <label id="hubSourceLabel" hidden>Import source<select id="hubSource"><option value="linked">Linked account</option><option value="files">Spotify files</option></select></label>
+              <label>Collection<select id="hubSection"></select></label>
+              <label>Search your collection<input type="search" id="hubSearch" maxlength="200" placeholder="Title or artist"></label>
+            </div>
+            <div class="hubListHead"><h4 id="hubCollectionHeading"></h4><button type="button" class="secondary" id="hubBack" hidden>Back to playlists</button></div>
+            <p id="hubResultsCount" role="status" aria-live="polite"></p>
+            <ul id="hubResults" aria-labelledby="hubCollectionHeading"></ul>
+            <button type="button" class="secondary" id="hubMore" hidden>Show more</button>
+            <div class="hubShortcuts"><button type="button" class="secondary" id="hubRemoveImport">Remove this import</button></div>
+          </div>
+        </section>
+        <section role="tabpanel" class="hubPanel" id="hubConnectionsPanel" aria-labelledby="hubConnectionsTab" tabindex="0" hidden>
+          <h3 id="linkedMethodsTitle">Connected sign-in methods</h3>
+          <p id="linkedMethods"></p>
+          <div class="accountProviders">
+            <button class="secondary" type="button" data-link-provider="spotify">Link Spotify</button>
+            <button class="secondary" type="button" data-link-provider="discord">Link Discord</button>
+            <button class="secondary" type="button" data-link-provider="google">Link Google</button>
+          </div>
+          <div class="hubShortcuts"><button class="secondary" id="accountSignOut" type="button">Sign out</button></div>
+        </section>
+      </section>
+      <p class="accountStatus" id="accountStatus" role="status" aria-live="polite"></p>
+    </div>
+  </dialog><dialog class="nowPlayingDialog" id="nowPlayingDialog" aria-labelledby="nowPlayingTitle"><div class="nowPlayingShell"><div class="nowPlayingTop"><b>NOW PLAYING</b><button class="secondary" id="nowPlayingClose" aria-label="Close now playing">×</button></div><div class="nowPlayingMain"><section class="nowPlayingArtworkDeck" aria-label="Now playing"><div class="nowPlayingCover" id="nowPlayingCover"><span>999</span><img alt=""></div><div class="nowPlayingInfo"><p class="nowPlayingEyebrow">JUICE WRLD · WRLD ARCHIVES</p><h2 id="nowPlayingTitle">Nothing playing</h2><p id="nowPlayingSubtitle">Choose a song from your library.</p><div class="nowPlayingControls"><button class="secondary nowPlayingMode" id="nowPlayingShuffle" aria-pressed="false" aria-label="Shuffle off" title="Shuffle">⤨</button><button class="secondary" id="nowPlayingPrevious" aria-label="Previous track">⏮</button><button id="nowPlayingToggle" aria-label="Play or pause">▶</button><button class="secondary" id="nowPlayingNext" aria-label="Next track">⏭</button><button class="secondary nowPlayingMode" id="nowPlayingRepeat" aria-pressed="false" aria-label="Repeat off" title="Repeat">↻</button><button class="secondary nowPlayingFavorite" id="nowPlayingFavorite" aria-pressed="false" aria-label="Add to favorites" title="Favorite">☆</button></div><input id="nowPlayingSeek" class="nowPlayingSeek" type="range" min="0" max="1000" value="0" aria-label="Seek through song"><div class="nowPlayingTime"><span id="nowPlayingCurrentTime">0:00</span><span id="nowPlayingDuration">0:00</span></div><a class="sourceLink" id="nowPlayingGenius" href="https://genius.com/search?q=Juice%20WRLD" target="_blank" rel="noopener noreferrer">Find lyrics on Genius</a><label class="nowPlayingAutoLyrics"><input id="autoShowLyrics" type="checkbox" checked> Auto-open lyrics when playback starts</label><label class="nowPlayingAutoLyrics"><input id="autoFindLyrics" type="checkbox" checked> Automatically find synced captions</label><div class="lyricLookupTools"><button class="secondary" id="findTimedLyrics" type="button">Find synced lyrics</button><span class="lyricLookupStatus" id="lyricLookupStatus" aria-live="polite"></span></div><div class="lyricProviderCredit" id="lyricProviderCredit" hidden><span id="lyricProviderCopyright"></span><a href="https://www.musixmatch.com/" target="_blank" rel="noopener noreferrer">Lyrics powered by Musixmatch</a></div><div class="lyricSyncTools"><button class="secondary" id="lyricSyncStart" disabled>Sync lyrics to audio</button><button class="secondary" id="lyricSyncMark" hidden>Mark next line</button><button id="lyricSyncSave" hidden>Save timed lyrics</button><button class="secondary" id="lyricSyncCancel" hidden>Cancel sync</button><span id="lyricSyncStatus" class="lyricSyncStatus" aria-live="polite"></span></div></div></section><div class="nowPlayingLyricsColumn"><section class="nowPlayingLyricsPanel" aria-live="polite"><b>Lyrics</b><div id="nowPlayingLyrics" class="nowPlayingLyrics">Add a local lyric file to show lines here. Timed lyrics highlight during playback; use Sync lyrics for plain text.</div></section><p class="nowPlayingNote">Local lyric files stay on this device. Musixmatch lookup is available when the app is deployed with its licensed API connection.</p></div></div></div></dialog><dialog class="desktopStageDialog" id="desktopStage" aria-labelledby="desktopBrand"><div class="desktopStageShell"><div class="desktopCoverBackdrop" aria-hidden="true"><img id="desktopCoverBackdropImg" alt="" decoding="async"></div><div class="desktopCustomBackdrop" aria-hidden="true"><img id="desktopCustomBackdropImg" alt="" decoding="async"></div><div class="desktopCustomVideoBackdrop" aria-hidden="true"><video id="desktopCustomBackgroundVideo" muted loop playsinline preload="metadata"></video></div><div class="desktopVideoBackdrop" id="desktopVideoBackdrop" aria-hidden="true"><div id="desktopYouTubePlayer"></div></div><header class="desktopStageHeader"><div id="desktopBrand" class="desktopBrand">WRLD ARCHIVES <span>NIGHT DESK · 999</span></div><div class="desktopStageTools"><span class="desktopFullscreenStatus" id="desktopFullscreenStatus" aria-live="polite"></span><button class="secondary desktopThemeToggle" id="desktopThemeToggle" type="button" aria-label="Change Ambient desktop theme" aria-expanded="false" aria-controls="desktopThemePanel" title="Change theme">✦</button><button class="secondary desktopSearchToggle" id="desktopSearchToggle" type="button" aria-label="Search songs" aria-expanded="false" aria-controls="desktopSearchPanel" title="Search songs">⌕</button><button class="secondary" id="desktopFullscreen" aria-label="Enter full screen" aria-pressed="false" title="Full screen">⛶</button><button class="secondary" id="desktopStageClose" aria-label="Close ambient desktop">×</button></div></header><section class="desktopThemePanel" id="desktopThemePanel" aria-label="Ambient desktop appearance" hidden><div class="desktopThemePanelHead"><div><b>Ambient appearance</b><small>Make the night desk yours</small></div><button class="secondary" id="desktopThemeClose" type="button" aria-label="Close appearance settings">×</button></div><div class="desktopAppearanceTabs" role="tablist" aria-label="Appearance settings"><button class="secondary active" id="desktopThemesTab" type="button" role="tab" aria-selected="true" aria-controls="desktopThemesView">Themes</button><button class="secondary" id="desktopBackgroundTab" type="button" role="tab" aria-selected="false" aria-controls="desktopBackgroundView">Background</button></div><div id="desktopThemesView" class="desktopAppearanceView" role="tabpanel" aria-labelledby="desktopThemesTab"><div class="desktopThemeGrid" id="desktopThemeOptions" role="group" aria-label="Theme presets"></div></div><div id="desktopBackgroundView" class="desktopAppearanceView desktopBackgroundSettings" role="tabpanel" aria-labelledby="desktopBackgroundTab" hidden><label class="desktopSettingLabel" for="desktopBackgroundMode">Background source</label><select id="desktopBackgroundMode"><option value="cover">Current song cover · animated</option><option value="gradient">Selected theme gradient</option><option value="custom">Image from this device</option><option value="video">Video from this device · muted loop</option></select><div class="desktopBackgroundUpload" id="desktopBackgroundImageUpload"><button class="secondary" id="desktopBackgroundChoose" type="button">Choose background image</button><input id="desktopBackgroundFile" type="file" accept="image/*" hidden><span id="desktopBackgroundStatus" class="desktopBackgroundStatus" aria-live="polite">Images stay on this device.</span></div><div class="desktopBackgroundUpload" id="desktopBackgroundVideoUpload" hidden><button class="secondary" id="desktopBackgroundVideoChoose" type="button">Choose background video</button><input id="desktopBackgroundVideoFile" type="file" accept="video/*,.mp4,.mov,.webm" hidden><span id="desktopBackgroundVideoStatus" class="desktopBackgroundStatus" aria-live="polite">Muted videos up to 1 GB stay on this device.</span></div><div class="desktopBackgroundSliders"><label for="desktopBackgroundBlur">Blur <output id="desktopBackgroundBlurValue">3 px</output></label><input id="desktopBackgroundBlur" type="range" min="0" max="30" step="1" value="3"><label for="desktopBackgroundBrightness">Brightness <output id="desktopBackgroundBrightnessValue">72%</output></label><input id="desktopBackgroundBrightness" type="range" min="25" max="125" step="1" value="72"><label for="desktopBackgroundStrength">Image strength <output id="desktopBackgroundStrengthValue">44%</output></label><input id="desktopBackgroundStrength" type="range" min="0" max="100" step="1" value="44"></div><label class="desktopVideoBackgroundOption"><input id="desktopMusicVideoBackground" type="checkbox" checked><span><b>Use music videos for released songs</b><small>Plays a matching video behind the desktop when available.</small></span></label><div class="desktopBackgroundFooter"><button class="secondary" id="desktopBackgroundReset" type="button">Remove custom image</button><span>Images and videos are stored locally in this browser.</span></div></div></section><section class="desktopSearchPanel" id="desktopSearchPanel" aria-label="Search songs" hidden><div class="desktopSearchTop"><label for="desktopSongSearch">Find a song</label><button class="secondary" id="desktopSearchClose" type="button" aria-label="Close song search">×</button></div><input id="desktopSongSearch" type="search" placeholder="Search song titles…" autocomplete="off" autocapitalize="off" spellcheck="false"><p class="desktopSearchStatus" id="desktopSearchStatus" aria-live="polite">Search your catalog and public cloud audio.</p><div class="desktopSearchResults" id="desktopSearchResults" aria-live="polite"></div></section><aside class="desktopQueuePanel" id="desktopQueuePanel" aria-label="Up next"><div class="desktopQueueHeading"><span>UP NEXT</span><b>Queue</b><button class="secondary desktopQueueToggle" id="desktopQueueToggle" type="button" aria-expanded="false" aria-controls="desktopQueueRows" aria-label="Show Ambient queue" title="Show queue" hidden>Queue</button><button class="secondary desktopFreshQueue" id="desktopFreshQueue" aria-pressed="true" title="Remove played songs and reshuffle the remaining queue">Fresh shuffle on</button></div><div class="desktopQueueRows" id="desktopQueueRows"><div class="desktopQueueEmpty">Queue songs from the archive to build your night set.</div></div></aside><main class="desktopStageMain"><div class="desktopClock"><span id="desktopClockDate">--</span><time id="desktopClockTime">--:--</time></div><div class="desktopOrbShell"><canvas id="desktopOrbCanvas" aria-label="Audio-reactive space visualizer"></canvas><span class="desktopOrbWordmark">999</span><div id="desktopLyricLine" class="desktopLyricLine" aria-live="polite" hidden></div></div></main><footer class="desktopGlassPlayer"><div class="desktopTrackMeta"><span class="desktopMiniCover" id="desktopMiniCover"><span>999</span><img id="desktopMiniCoverImg" alt=""></span><div><b id="desktopTrackTitle">Nothing playing</b><small id="desktopTrackSubtitle">Choose a song from your library</small></div></div><div class="desktopPlayerControls"><button class="secondary" id="desktopShuffle" aria-label="Toggle shuffle" title="Shuffle">⤨</button><button class="secondary" id="desktopPrevious" aria-label="Previous track">⏮</button><button id="desktopPlayPause" aria-label="Play">▶</button><button class="secondary" id="desktopNext" aria-label="Next track">⏭</button><label class="desktopVolumeControl"><span aria-hidden="true">♪</span><input id="desktopVolume" type="range" min="0" max="100" value="100" aria-label="Player volume"></label></div><div class="desktopTimeline"><span id="desktopCurrentTime">0:00</span><input id="desktopSeek" type="range" min="0" max="1000" value="0" aria-label="Seek through track"><span id="desktopDuration">0:00</span></div></footer></div></dialog><dialog class="visualizerDialog" id="visualizerDialog" aria-label="Audio visualizer"><div class="visualizerToolbar"><div class="visualizerPresets" role="group" aria-label="Visualizer style"><button class="active" data-visualizer-preset="bars">Spectrum</button><button data-visualizer-preset="wave">Waveform</button><button data-visualizer-preset="circle">Orbit</button><button data-visualizer-preset="particles">Particles</button></div><div class="playerTools"><button class="secondary" id="visualizerFullscreen">Full screen</button><button class="secondary" id="visualizerClose">Close</button></div><select id="visualizerMode" hidden aria-label="Visualizer style"><option value="bars">Spectrum bars</option><option value="wave">Waveform</option><option value="circle">Circular spectrum</option><option value="particles">Particles</option></select></div><div class="visualizerHeader"><div><div class="visualizerEyebrow">Audio in motion · 999</div><b id="visualizerTitle">Nothing playing</b></div><span class="livePill"><i></i>Live audio analysis</span></div><canvas class="visualizerCanvas" id="visualizerCanvas" aria-label="Audio reactive visualizer"></canvas></dialog>
   <dialog class="featureDialog" id="libraryCheckupDialog" aria-labelledby="libraryCheckupTitle"><div class="featureDialogShell"><header class="featureDialogHeader"><div><span class="featureEyebrow">LOCAL LIBRARY TOOLS</span><h2 id="libraryCheckupTitle">Library Checkup</h2><p>Checks files linked on this device. It does not upload your audio.</p></div><div class="featureDialogActions"><button class="secondary" id="checkupRescan">Scan again</button><button class="secondary" id="checkupExactScan">Find exact duplicates</button><button class="secondary" id="checkupDeduplicate" hidden disabled>Remove extra copies</button><button class="secondary" id="checkupClose" aria-label="Close Library Checkup">×</button></div></header><p id="checkupStatus" class="featureStatus" role="status" aria-live="polite">Ready to scan your linked audio.</p><div id="checkupSummary" class="featureMetricGrid"></div><div class="checkupGrid"><section class="glassInset"><h3>Audio links and formats</h3><div id="checkupFileIssues" class="featureRows"></div><h3>Exact duplicate audio</h3><p class="featureStatus">Compares audio content on this device. It removes extra copies stored in this browser; it never deletes files from your hard drive.</p><div id="checkupExactDuplicates" class="featureRows"><div class="featureEmpty">Run the content scan to find identical audio copies.</div></div><h3>Possible duplicate files</h3><div id="checkupDuplicates" class="featureRows"></div><h3>Format notes</h3><div id="checkupFormatWarnings" class="featureRows"></div></section><section class="glassInset"><h3>Missing artwork</h3><div id="checkupMissingCovers" class="featureRows"></div><h3>Missing lyric files</h3><div id="checkupMissingLyrics" class="featureRows"></div><h3>Drive files not matched to catalog</h3><div id="checkupUnmatched" class="featureRows"></div></section></div></div></dialog>
   <dialog class="featureDialog" id="cloudStorageDialog" aria-labelledby="cloudStorageTitle">
     <div class="featureDialogShell">
       <header class="featureDialogHeader">
         <div><h2 id="cloudStorageTitle">Cloud audio</h2><p>Choose a song to play. Everyone can listen without signing in.</p></div>
         <div class="featureDialogActions">
+          <button class="secondary" id="openCloudUploader" type="button">Upload audio</button>
           <button class="secondary" id="cloudRefresh" type="button">Refresh</button>
           <button class="secondary" id="cloudStorageClose" type="button" aria-label="Close cloud audio">×</button>
         </div>
@@ -993,11 +1064,7 @@
         <a id="cloudPublisherSite" href="https://wrld-archives.pages.dev/?cloud=publish" hidden>Open Publisher tools on the Cloudflare site</a>
         <div id="cloudPublisherForm">
         <section class="cloudUploadControls" aria-labelledby="cloudPublishTitle">
-          <h3 id="cloudPublishTitle">Publish linked audio</h3>
-          <label class="cloudTokenField" for="cloudAdminTokenInput">Cloud admin token
-            <input id="cloudAdminTokenInput" type="password" autocomplete="off" placeholder="Enter your publisher token" spellcheck="false" autocapitalize="none">
-          </label>
-          <small>The token stays in this page until you reload or close it.</small>
+          <h3 id="cloudPublishTitle">Publish audio to the cloud</h3>
           <div>
             <button id="chooseCloudFiles" type="button" class="secondary">Choose audio files</button>
             <button id="chooseCloudFolder" type="button" class="secondary">Choose audio folder</button>
@@ -1006,17 +1073,21 @@
             <input hidden id="cloudFolderPicker" multiple type="file" webkitdirectory directory>
           </div>
           <button class="secondary" type="button" id="importCloudSelection" hidden>Add selection to Drive songs</button>
-          <small id="cloudSelectionStatus" role="status">Source: linked files on this device</small>
+          <small id="cloudSelectionStatus" role="status"></small>
+          <label class="cloudTokenField" for="cloudAdminTokenInput">Cloud admin token
+            <input id="cloudAdminTokenInput" type="password" autocomplete="off" placeholder="Enter your publisher token" spellcheck="false" autocapitalize="none">
+          </label>
+          <small>Use the publisher token configured in Cloudflare. It stays on this page.</small>
           <label class="cloudRightsConfirm"><input id="cloudRightsConfirmed" type="checkbox"> I own or have explicit permission to distribute each recording in this selection publicly.</label>
-          <button id="cloudUploadDrive" type="button">Publish selected audio</button>
+          <button id="cloudUploadDrive" type="button">Publish audio</button>
+          <p id="cloudUploadStatus" class="featureStatus" role="status" aria-live="polite"></p>
+          <div class="featureRows" id="cloudUploadDetails"></div>
         </section>
         <section class="cloudUploadControls" aria-labelledby="cloudCoverPublishTitle">
           <h3 id="cloudCoverPublishTitle">Discord cover artwork</h3>
           <p class="featureFootnote">Discord can display local covers after you enable cover sharing, enter your admin token, and confirm permission. Published covers remain public if you turn off sharing.</p>
           <label class="cloudRightsConfirm"><input id="cloudCoverRightsConfirmed" type="checkbox"> I have permission to make the local cover images I share publicly available.</label>
         </section>
-        <p id="cloudUploadStatus" class="featureStatus" role="status" aria-live="polite"></p>
-        <div class="featureRows" id="cloudUploadDetails"></div>
         </div>
       </details>
       <p id="cloudStorageStatus" class="featureStatus" role="status" aria-live="polite">Loading songs…</p>
@@ -1334,11 +1405,25 @@ Karate||LQ`;
     if (location.origin === 'https://triple9outer.github.io') return new URL('https://wrld-archives.pages.dev/api/cloud-audio');
     return new URL('api/cloud-audio', new URL('./', location.href));
   }
-  function cloudTrackId(track){const sourceId=String(track?.sourceId||'').trim();if(sourceId)return sourceId;const base=normName(`${track?.title||''} ${track?.version||''}`);return base?`local-${base.replace(/\s+/g,'-').slice(0,96)}`:''}
-  function cloudLookupKeys(track){const keys=[];if(track?.sourceId)keys.push(`source:${String(track.sourceId)}`);if(track?.title)keys.push(`name:${normName(track.title)}|${normName(track.version)}`);return keys}
+  function cloudLookupKeys(track) {
+    const keys = [];
+    if (track?.publishedCloudId) keys.push('catalog:' + track.publishedCloudId);
+    if (track?.sourceId) keys.push('source:' + track.sourceId);
+    if (track?.title) keys.push('name:' + normName(track.title) + '|' + normName(track.version));
+    return keys;
+  }
   function cloudAudioUrl(track){for(const key of cloudLookupKeys(track)){const item=cloudAudioByKey.get(key);if(item?.catalogId)return `${cloudEndpoint().href}?id=${encodeURIComponent(item.catalogId)}`}return''}
   function canPlayTrack(track){return !!(track&&(track.hasAudio||track.url||cloudAudioUrl(track)))}
-  function catalogTrackForCloudItem(item){return tracks.find(entry=>item?.sourceId&&String(entry.sourceId||'')===String(item.sourceId))||tracks.find(entry=>item&&normName(entry.title)===normName(item.title)&&normName(entry.version)===normName(item.version))||null}
+  function catalogTrackForCloudItem(item) {
+    const published = tracks.find(track => track.publishedCloudId === item.catalogId);
+    if (published) return published;
+    if (item.sourceId) {
+      const sources = tracks.filter(track => String(track.sourceId || '') === String(item.sourceId));
+      if (sources.length === 1) return sources[0];
+    }
+    const titles = tracks.filter(track => normName(track.title) === normName(item.title) && normName(track.version) === normName(item.version));
+    return titles.length === 1 ? titles[0] : null;
+  }
   function cloudItemAudioUrl(item){const endpoint=cloudEndpoint();endpoint.searchParams.set('id',String(item?.catalogId||''));return item?.catalogId?endpoint.href:''}
   function playPublicCloudItem(item){const url=cloudItemAudioUrl(item);if(!url)return;const matched=catalogTrackForCloudItem(item);if(matched){play(matched,url);return}const id='public-cloud-'+String(item.catalogId).replace(/[^a-z0-9._-]/gi,'');const cloudTrack={id,title:item.title||'Untitled track',album:item.album||'Cloud audio',version:item.version||'',features:'',status:'released',sourceId:item.sourceId||'',hasAudio:true,hasLyrics:false,hasCover:false,producers:''};play(cloudTrack,url)}
   function renderCloudAudioRows() {
@@ -1373,6 +1458,7 @@ Karate||LQ`;
     const dialog = document.querySelector('#cloudStorageDialog');
     document.querySelector('#cloudPublisherTools').open = publisher;
     if (!dialog.open) dialog.showModal();
+    refreshCloudSource();
     if (publisher) document.querySelector('#cloudAdminTokenInput').focus();
     void loadCloudAudioCatalog(true);
   }
@@ -1397,12 +1483,16 @@ Karate||LQ`;
         const data = await response.json();
         if (!Array.isArray(data.items)) throw Error('Missing cloud library');
         cloudAudioByKey.clear();
+        const aliases = new Map();
         for (const item of data.items) {
           if (!item.catalogId) continue;
           cloudAudioByKey.set('catalog:' + item.catalogId, item);
-          if (item.sourceId) cloudAudioByKey.set('source:' + item.sourceId, item);
-          if (item.title) cloudAudioByKey.set('name:' + normName(item.title) + '|' + normName(item.version), item);
+          for (const key of cloudLookupKeys({ sourceId: item.sourceId, title: item.title, version: item.version })) {
+            aliases.set(key, aliases.has(key) && aliases.get(key)?.catalogId !== item.catalogId ? null : item);
+          }
         }
+        // Keep both same-titled recordings in the public list. Only a unique alias may resolve playback.
+        for (const [key, item] of aliases) if (item) cloudAudioByKey.set(key, item);
         cloudAudioReady = true;
         const count = new Set(data.items.map(item => item.catalogId).filter(Boolean)).size;
         document.querySelector('#cloudAudioCount').textContent = String(count);
@@ -1428,14 +1518,35 @@ Karate||LQ`;
   }
   let selectedCloudFiles = null;
 
+  let ignoredCloudFiles = 0;
+  let publishingCloudFiles = false;
+
+  function refreshCloudSource() {
+    const status = document.querySelector('#cloudSelectionStatus');
+    const button = document.querySelector('#cloudUploadDrive');
+    if (selectedCloudFiles === null) {
+      const count = tracks.filter(track => track.hasAudio).length;
+      status.textContent = count ? count + ' linked ' + (count === 1 ? 'recording' : 'recordings') + ' on this device. Choose files to publish a smaller selection.' : 'Choose audio files or a folder from this device to get started.';
+      button.textContent = count ? 'Publish ' + count + ' linked ' + (count === 1 ? 'recording' : 'recordings') : 'Publish audio';
+      return;
+    }
+    const count = selectedCloudFiles.length;
+    const examples = selectedCloudFiles.slice(0, 2).map(file => file.name).join(', ');
+    const suffix = ignoredCloudFiles ? ' · ' + ignoredCloudFiles + ' unsupported or non-audio ' + (ignoredCloudFiles === 1 ? 'file ignored' : 'files ignored') : '';
+    status.textContent = count ? count + ' audio ' + (count === 1 ? 'file' : 'files') + ' selected · ' + examples + (count > 2 ? '…' : '') + suffix : 'No supported audio files in this selection' + suffix + '. Choose MP3, M4A, MP4, AAC, FLAC, WAV, Ogg, Opus, AIFF or ALAC files.';
+    button.textContent = count ? 'Publish ' + count + ' selected ' + (count === 1 ? 'file' : 'files') : 'Publish audio';
+  }
+
   function setCloudSelection(files) {
-    selectedCloudFiles = files === null ? null : Array.from(files).filter(file => audioExt.test(file.name));
+    const entries = files === null ? null : Array.from(files);
+    selectedCloudFiles = entries && entries.filter(file => audioExt.test(file.name));
+    ignoredCloudFiles = entries ? entries.length - selectedCloudFiles.length : 0;
     document.querySelector('#cloudRightsConfirmed').checked = false;
     document.querySelector('#clearCloudSelection').hidden = selectedCloudFiles === null;
     document.querySelector('#importCloudSelection').hidden = !selectedCloudFiles?.length;
-    document.querySelector('#cloudSelectionStatus').textContent = selectedCloudFiles === null
-      ? 'Source: linked files on this device'
-      : selectedCloudFiles.length + ' audio files selected';
+    document.querySelector('#cloudUploadStatus').textContent = '';
+    document.querySelector('#cloudUploadDetails').replaceChildren();
+    refreshCloudSource();
   }
 
   for (const [button, input] of [['chooseCloudFiles', 'cloudFilePicker'], ['chooseCloudFolder', 'cloudFolderPicker']]) {
@@ -1443,6 +1554,8 @@ Karate||LQ`;
     document.getElementById(button).onclick = () => picker.click();
     picker.onchange = () => { setCloudSelection(picker.files); picker.value = ''; };
   }
+  document.querySelector('#openCloudUploader').onclick = () => openCloudAudio(true);
+  document.querySelector('#cloudPublisherTools').addEventListener('toggle', refreshCloudSource);
   document.querySelector('#clearCloudSelection').onclick = () => setCloudSelection(null);
   document.querySelector('#importCloudSelection').onclick = async event => {
     const button = event.currentTarget;
@@ -1455,36 +1568,148 @@ Karate||LQ`;
   document.querySelector('#cloudPublisherSite').hidden = !onGitHubMirror;
   document.querySelector('#cloudPublisherForm').hidden = onGitHubMirror;
 
+  function uploadFilename(file, track) {
+    for (const name of [file.name, track.localDriveFile]) {
+      if (name && audioExt.test(name)) return name;
+    }
+    const extension = {
+      'audio/mpeg': 'mp3', 'audio/mp3': 'mp3', 'audio/mp4': 'm4a', 'audio/x-m4a': 'm4a',
+      'video/mp4': 'mp4', 'audio/flac': 'flac', 'audio/x-flac': 'flac',
+      'audio/wav': 'wav', 'audio/wave': 'wav', 'audio/x-wav': 'wav',
+      'audio/ogg': 'ogg', 'audio/opus': 'opus', 'audio/aac': 'aac',
+      'audio/aiff': 'aiff', 'audio/x-aiff': 'aiff', 'audio/alac': 'alac'
+    }[String(file.type).split(';')[0].trim().toLowerCase()];
+    return extension ? (track.title || 'Recording') + '.' + extension : '';
+  }
+
+  function cloudUploadError(response, data) {
+    if (response.status === 401) return 'The publisher token was rejected. Re-enter the WRLD_CLOUD_ADMIN_TOKEN value configured in Cloudflare.';
+    if (response.status === 403) return 'Open Publisher tools on wrld-archives.pages.dev and try again.';
+    if (response.status === 404 || response.ok && data.ok !== true) return 'This site did not return the cloud upload API. Open Publisher tools on wrld-archives.pages.dev.';
+    return data.error || 'The cloud service returned HTTP ' + response.status + '.';
+  }
+
   async function publishLinkedAudio(){
-    const status=document.querySelector('#cloudUploadStatus'),details=document.querySelector('#cloudUploadDetails'),button=document.querySelector('#cloudUploadDrive'),token=document.querySelector('#cloudAdminTokenInput').value.trim(),rightsConfirmed=document.querySelector('#cloudRightsConfirmed').checked;
+    if (publishingCloudFiles) return;
+    const status = document.querySelector('#cloudUploadStatus');
+    const details = document.querySelector('#cloudUploadDetails');
+    const tokenInput = document.querySelector('#cloudAdminTokenInput');
+    const rights = document.querySelector('#cloudRightsConfirmed');
     const tracksToPublish = selectedCloudFiles === null ? tracks.filter(track => track.hasAudio)
       : selectedCloudFiles.map(file => ({ file, title: localDriveFileTitle(file.name) }));
     details.replaceChildren();
-    if(!tracksToPublish.length){status.textContent='Choose audio files or select your iCloud Drive folder to publish.';return}
-    if(!token){status.textContent='Enter the Cloud admin token in the field above, then try again.';document.querySelector('#cloudAdminTokenInput').focus();return}
-    if(!rightsConfirmed){status.textContent='Check the rights confirmation before publishing recordings publicly.';document.querySelector('#cloudRightsConfirmed').focus();return}
-    let uploaded=0,unreadable=0,missing=0,tooLarge=0,failed=0,stoppedMessage='',nextIndex=0,completed=0;const concurrency=Math.min(3,tracksToPublish.length),problems=[];const noteProblem=(track,message)=>{failed++;if(problems.length<12)problems.push(`${displayTitle(track)}: ${message}`)};
-    button.disabled=true;status.textContent=`Preparing ${tracksToPublish.length} audio files; uploading up to ${concurrency} at a time…`;
-    async function publishOne(track){
-      try{
-        let file;try{file=track.file || await readAudio(track.id,true)}catch(error){unreadable++;if(problems.length<12)problems.push(`${displayTitle(track)}: ${error.message||'could not read the linked file'}`);return}
-        if(!file||!file.size){missing++;if(problems.length<12)problems.push(`${displayTitle(track)}: no readable file was found`);return}
-        if(file.size>95*1024*1024){tooLarge++;if(problems.length<12)problems.push(`${displayTitle(track)}: file exceeds the 95 MB upload limit`);return}
-        const catalogId = track.file ? 'file-' + await fingerprintAudioBlob(file) : cloudTrackId(track);
-        const form=new FormData();form.append('file',file,file.name||`${track.title}.audio`);form.append('catalogId',catalogId);form.append('sourceId',String(track.sourceId||''));form.append('title',track.title||'');form.append('version',track.version||'');form.append('album',track.album||'');form.append('artist',displayArtists(track));form.append('rightsConfirmed','yes');
-        const response=await fetch(cloudEndpoint(),{method:'POST',headers:{Authorization:`Bearer ${token}`,'X-WRLD-Archives':'1'},body:form}),data=await response.json().catch(()=>({}));
-        if(!response.ok || data.ok !== true){if([401,403,404,503].includes(response.status)){stoppedMessage=`Publishing stopped: ${data.error||`Cloud upload failed (${response.status}).`} Check the admin token and Cloudflare setup.`;return}noteProblem(track,data.error||`server returned ${response.status}`);return}
-        uploaded++
-      }catch(error){noteProblem(track,error.message||'network upload failed')}
-      finally{completed++;if(!stoppedMessage)status.textContent=`Processed ${completed} of ${tracksToPublish.length} files (${uploaded} published)…`}
+    if (!tracksToPublish.length) {
+      status.textContent = 'Choose a supported audio file or folder before publishing.';
+      document.querySelector('#chooseCloudFiles').focus();
+      return;
     }
-    async function uploadWorker(){while(!stoppedMessage){const index=nextIndex++;if(index>=tracksToPublish.length)return;const track=tracksToPublish[index];status.textContent=`Publishing ${index+1} of ${tracksToPublish.length}: ${displayTitle(track)} (${concurrency} at a time)…`;await publishOne(track)}}
-    try{
-      await Promise.all(Array.from({length:concurrency},()=>uploadWorker()));
-      if(problems.length)details.innerHTML=problems.map(problem=>`<div class="featureIssueRow"><span class="featureIssueCopy"><small>${esc(problem)}</small></span></div>`).join('')+(failed+unreadable+missing+tooLarge>problems.length?`<div class="featureEmpty">Showing ${problems.length} of ${failed+unreadable+missing+tooLarge} skipped items.</div>`:'');
-      if(stoppedMessage){status.textContent=`${stoppedMessage} ${uploaded} files finished before the stop; no new uploads were started afterward.`;if(uploaded)await loadCloudAudioCatalog(true)}
-      else{const skipped=unreadable+missing+tooLarge+failed;status.textContent=`Upload finished: ${uploaded} published, ${skipped} skipped (${unreadable} unreadable, ${missing} missing, ${tooLarge} over 95 MB, ${failed} upload or server errors).`;if(uploaded)await loadCloudAudioCatalog(true)}
-    }finally{button.disabled=false}
+    const token = tokenInput.value.trim();
+    if (!token) { status.textContent = 'Enter your Cloud admin token, then choose Publish.'; tokenInput.focus(); return; }
+    if (!rights.checked) { status.textContent = 'Confirm you have permission to distribute the selected recordings before publishing.'; rights.focus(); return; }
+
+    const headers = { Authorization: 'Bearer ' + token, 'X-WRLD-Archives': '1' };
+    const controls = [...document.querySelectorAll('#cloudPublishTitle ~ button, #cloudPublisherForm input, #cloudPublisherForm div button')];
+    const disabled = controls.map(control => control.disabled);
+    const concurrency=Math.min(3,tracksToPublish.length);
+    let uploaded = 0, completed = 0, skipped = 0, nextIndex = 0, stopped = '';
+    const problems = [];
+    let localMappingsChanged = false;
+    function skip(track, reason) {
+      skipped++;
+      if (problems.length < 12) problems.push(displayTitle(track) + ' — ' + reason);
+    }
+    async function matchSelectedRecording(file, fingerprint) {
+      const localKey = localDriveFileKey(file.name);
+      for (const existing of tracks) {
+        if (!existing.hasAudio || existing.localDriveFile !== localKey) continue;
+        try {
+          const stored = await readAudio(existing.id, false);
+          if (stored?.size === file.size && await fingerprintAudioBlob(stored) === fingerprint) return existing;
+        } catch { /* A freshly selected file can be uploaded even if its old drive link expired. */ }
+      }
+      return null;
+    }
+    async function uploadWorker() {
+      while (!stopped && nextIndex < tracksToPublish.length) {
+        let track = tracksToPublish[nextIndex++];
+        try {
+          const file = track.file || await readAudio(track.id, false);
+          if (!file?.size) { skip(track, 'Choose the original file or folder again to restore read access.'); continue; }
+          if (file.size > 95 * 1024 * 1024) { skip(track, 'The file exceeds 95 MB.'); continue; }
+          const name = uploadFilename(file, track);
+          if (!name) { skip(track, 'Choose the original audio file so its format can be identified.'); continue; }
+          let fingerprint;
+          if (track.file) {
+            fingerprint = await fingerprintAudioBlob(file);
+            track = await matchSelectedRecording(file, fingerprint) || track;
+          }
+          const sourceId = String(track.sourceId || '').trim();
+          const uniqueSource = sourceId && /^[a-zA-Z0-9._-]{1,120}$/.test(sourceId) &&
+            tracks.filter(candidate => String(candidate.sourceId || '') === sourceId).length === 1;
+          const catalogId = uniqueSource ? sourceId : 'file-' + (fingerprint || await fingerprintAudioBlob(file));
+          if (stopped) return;
+          const form = new FormData();
+          form.append('file', file, name);
+          form.append('catalogId', catalogId);
+          form.append('sourceId', sourceId);
+          form.append('title', track.title);
+          form.append('version', track.version || '');
+          form.append('album', track.album || '');
+          form.append('artist', displayArtists(track));
+          form.append('rightsConfirmed', 'yes');
+          const response = await fetch(cloudEndpoint(), { method: 'POST', headers, body: form, credentials: 'omit', redirect: 'error' });
+          const data = await response.json().catch(() => ({}));
+          if (response.ok && data.ok === true) {
+            uploaded++;
+            if (track.id && track.publishedCloudId !== catalogId) {
+              track.publishedCloudId = catalogId;
+              localMappingsChanged = true;
+            }
+          }
+          else if ([401,403,404,503].includes(response.status) || response.ok) stopped = cloudUploadError(response, data);
+          else skip(track, cloudUploadError(response, data));
+        } catch (error) {
+          skip(track, error.message || 'The file could not be uploaded.');
+        } finally {
+          completed++;
+          status.textContent = `Processed ${completed} of ${tracksToPublish.length} files · ${uploaded} published`;
+        }
+      }
+    }
+    publishingCloudFiles = true;
+    controls.forEach(control => { control.disabled = true; });
+    try {
+      status.textContent = 'Checking the publisher token and cloud connection…';
+      const endpoint = cloudEndpoint();
+      endpoint.searchParams.set('check', '1');
+      const check = await fetch(endpoint, { method: 'POST', headers, credentials: 'omit', redirect: 'error', cache: 'no-store' });
+      const data = await check.json().catch(() => ({}));
+      if (!check.ok || data.ok !== true) {
+        status.textContent = cloudUploadError(check, data);
+        if (check.status === 401) { tokenInput.disabled = false; tokenInput.focus(); }
+        return;
+      }
+      status.textContent = 'Publishing ' + tracksToPublish.length + (tracksToPublish.length === 1 ? ' file…' : ' files…');
+      await Promise.all(Array.from({length:concurrency}, () => uploadWorker()));
+      for (const problem of problems) {
+        const row = document.createElement('p');
+        row.className = 'featureIssueRow';
+        row.textContent = problem;
+        details.append(row);
+      }
+      const pending = tracksToPublish.length - uploaded - skipped;
+      status.textContent = `${uploaded} published · ${skipped} skipped` + (stopped ? ` · ${pending} remaining. ${stopped}` : '.');
+      if (localMappingsChanged) {
+        try { localStorage.setItem(KEY, JSON.stringify(tracks)); }
+        catch { status.textContent += ' This device could not save its playback matches.'; }
+      }
+      if (uploaded) await loadCloudAudioCatalog(true);
+    } catch {
+      status.textContent = 'Couldn’t reach the cloud publisher. Check your connection and open the Cloudflare site to try again.';
+    } finally {
+      publishingCloudFiles = false;
+      controls.forEach((control, index) => { control.disabled = disabled[index]; });
+    }
   }
   function persistPlayback(){localStorage.setItem('jw-play-queue-v1',JSON.stringify(queueIds));localStorage.setItem('jw-playlists-v1',JSON.stringify(playlists));localStorage.setItem('jw-listening-history-v1',JSON.stringify(historyIds));cloudLibrarySync?.localStateChanged()}
   function addToQueue(id){if(!queueIds.includes(id))queueIds.push(id);persistPlayback();renderPlayerPanels()}function addToQueueNext(id){if(!id||id===currentTrackId)return;queueIds=queueIds.filter(queuedId=>queuedId!==id);const currentIndex=queueIds.indexOf(currentTrackId);queueIds.splice(currentIndex>=0?currentIndex+1:0,0,id);persistPlayback();renderPlayerPanels()}

@@ -39,6 +39,19 @@ device() { adb "${adb_args[@]}" "$@"; }
 prop() { device shell getprop "$1" | tr -d '\r'; }
 [[ $(prop ro.boot.qemu) == 1 || $(prop ro.kernel.qemu) == 1 ]] || die "An Android emulator is required."
 [[ $(prop ro.product.cpu.abi) == x86_64 ]] || die "An x86_64 emulator is required."
+serial=$(device get-serialno | tr -d '\r')
+# Android's built-in hierarchy dumper waits for a full second of idle time.
+# Use a test-only accessibility client so the 500 ms player clock can stay live.
+python3 -m venv "$work/venv"
+"$work/venv/bin/python" -m pip --disable-pip-version-check install -q 'uiautomator2==3.4.2'
+cat > "$work/snapshot.py" <<'PYTHON'
+import pathlib, sys
+import uiautomator2
+
+device = uiautomator2.connect(sys.argv[1])
+device.jsonrpc.setConfigurator({"waitForIdleTimeout": 0, "waitForSelectorTimeout": 0})
+pathlib.Path(sys.argv[2]).write_text(device.dump_hierarchy(), encoding='utf-8')
+PYTHON
 device shell wm size 1080x1920
 device shell wm density 420
 device shell settings put system accelerometer_rotation 0
@@ -103,9 +116,7 @@ PY
 wait_for_ui() {
   local stage=$1 result deadline=$((SECONDS+90))
   while (( SECONDS < deadline )); do
-    device shell rm -f /data/local/tmp/wrld-qa.xml
-    if timeout 12s adb "${adb_args[@]}" shell uiautomator dump /data/local/tmp/wrld-qa.xml >/dev/null \
-      && device exec-out cat /data/local/tmp/wrld-qa.xml > "$work/ui.xml"; then
+    if timeout 30s "$work/venv/bin/python" "$work/snapshot.py" "$serial" "$work/ui.xml"; then
       if python3 "$work/check.py" "$work/ui.xml" "$stage" "$package" "$work/selected" > "$work/tap"; then
         return 0
       else
@@ -115,6 +126,16 @@ wait_for_ui() {
     fi
     sleep 1
   done
+  if [[ -s "$work/ui.xml" ]]; then
+    python3 - "$work/ui.xml" "$package" <<'PYTHON'
+import sys, xml.etree.ElementTree as ET
+for n in ET.parse(sys.argv[1]).iter('node'):
+    if n.get('package') == sys.argv[2]:
+        label = n.get('text') or n.get('content-desc')
+        if label:
+            print(label[:120], file=sys.stderr)
+PYTHON
+  fi
   die "Timed out waiting for the native $stage view on $activity."
 }
 

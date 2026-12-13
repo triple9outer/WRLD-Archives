@@ -1,0 +1,183 @@
+name: Mobile builds
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'mobile/**'
+      - '.github/workflows/mobile-build.yml'
+  workflow_dispatch:
+    inputs:
+      build_ios_archive:
+        description: Also build an unsigned iOS device archive
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-build-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+    working-directory: mobile
+
+env:
+  CI: '1'
+  EXPO_NO_TELEMETRY: '1'
+
+jobs:
+  android:
+    name: Android APK and app bundle
+    runs-on: ubuntu-24.04
+    timeout-minutes: 65
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: npm ci
+      - run: npm test
+      - name: Generate native Android project
+        run: npx --no-install expo prebuild --platform android --no-install
+
+      - name: Compile release binaries with the embedded app
+        working-directory: mobile/android
+        run: |
+          # Expo's generated release block uses a public debug key. Build both
+          # outputs unsigned, then sign the QA APK and optional upload AAB separately.
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          gradle = Path('app/build.gradle')
+          content, changed = re.subn(
+              r'(\n\s*release\s*\{\s*(?://[^\n]*\n\s*)*)signingConfig signingConfigs\.debug\b',
+              r'\1signingConfig null', gradle.read_text()
+          )
+          if changed != 1:
+              raise SystemExit("Unexpected release signing configuration in the generated Android project")
+          gradle.write_text(content)
+          PY
+          ./gradlew --no-daemon --max-workers=2 :app:assembleRelease :app:bundleRelease
+
+      - name: Sign the installable test APK
+        run: |
+          mkdir -p artifacts
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          unsigned=android/app/build/outputs/apk/release/app-release-unsigned.apk
+          "$tools/zipalign" -P 16 -f 4 "$unsigned" "$RUNNER_TEMP/qa-aligned.apk"
+          "$tools/apksigner" sign --ks android/app/debug.keystore --ks-key-alias androiddebugkey \
+            --ks-pass pass:android --key-pass pass:android --out artifacts/WRLD-Archives-qa.apk "$RUNNER_TEMP/qa-aligned.apk"
+          "$tools/apksigner" verify --verbose artifacts/WRLD-Archives-qa.apk
+          test "$(unzip -Z1 artifacts/WRLD-Archives-qa.apk | grep -c '^assets/index.android.bundle$')" -eq 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-qa-apk
+          path: mobile/artifacts/WRLD-Archives-qa.apk
+          if-no-files-found: error
+
+      - name: Prepare the Android release bundle
+        id: bundle
+        env:
+          UPLOAD_KEYSTORE: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+        run: |
+          bundle=android/app/build/outputs/bundle/release/app-release.aab
+          test -s "$bundle"
+          if unzip -Z1 "$bundle" | grep -Ei '^META-INF/[^/]+\.(SF|RSA|DSA|EC)$' >/dev/null; then
+            echo 'The generated bundle already contains an unexpected signature.' >&2
+            exit 1
+          fi
+          if [[ -z "$UPLOAD_KEYSTORE$STORE_PASSWORD$KEY_ALIAS$KEY_PASSWORD" ]]; then
+            cp "$bundle" artifacts/WRLD-Archives-unsigned.aab
+            echo 'variant=unsigned' >> "$GITHUB_OUTPUT"
+            echo 'The release AAB is unsigned. Configure an upload key to produce a signed bundle.' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          if [[ -z "$UPLOAD_KEYSTORE" || -z "$STORE_PASSWORD" || -z "$KEY_ALIAS" || -z "$KEY_PASSWORD" ]]; then
+            echo 'Configure all four Android upload-key secrets or remove the partial set.' >&2
+            exit 1
+          fi
+          store="$RUNNER_TEMP/wrld-upload-key"
+          umask 077
+          trap 'rm -f "$store"' EXIT
+          printf '%s' "$UPLOAD_KEYSTORE" | base64 --decode > "$store"
+          jarsigner -keystore "$store" -storepass:env STORE_PASSWORD -keypass:env KEY_PASSWORD \
+            -signedjar artifacts/WRLD-Archives-signed.aab "$bundle" "$KEY_ALIAS"
+          jarsigner -verify artifacts/WRLD-Archives-signed.aab
+          keytool -printcert -jarfile artifacts/WRLD-Archives-signed.aab >/dev/null
+          echo 'variant=signed' >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-release-bundle-${{ steps.bundle.outputs.variant }}
+          path: mobile/artifacts/WRLD-Archives-${{ steps.bundle.outputs.variant }}.aab
+          if-no-files-found: error
+
+  ios:
+    name: iOS simulator and optional device archive
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci
+      - name: Generate native iOS project and install pods
+        run: |
+          npx --no-install expo prebuild --platform ios --no-install
+          (cd ios && pod install)
+          workspaces=(ios/*.xcworkspace)
+          test "${#workspaces[@]}" -eq 1 && test -d "${workspaces[0]}"
+          scheme=$(basename "${workspaces[0]}" .xcworkspace)
+          echo "WRLD_WORKSPACE=${workspaces[0]}" >> "$GITHUB_ENV"
+          echo "WRLD_SCHEME=$scheme" >> "$GITHUB_ENV"
+      - name: Build and package the simulator app
+        run: |
+          xcodebuild -workspace "$WRLD_WORKSPACE" -scheme "$WRLD_SCHEME" -configuration Release \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/wrld-simulator" \
+            ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO build
+          apps=("$RUNNER_TEMP"/wrld-simulator/Build/Products/Release-iphonesimulator/*.app)
+          test "${#apps[@]}" -eq 1 && test -d "${apps[0]}"
+          test -s "${apps[0]}/main.jsbundle"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "${apps[0]}/Info.plist")" = 'com.wrldarchives.mobile'
+          mkdir -p artifacts
+          ditto -c -k --sequesterRsrc --keepParent "${apps[0]}" artifacts/WRLD-Archives-simulator.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-simulator-app
+          path: mobile/artifacts/WRLD-Archives-simulator.zip
+          if-no-files-found: error
+      - name: Archive for iOS devices without distribution credentials
+        if: inputs.build_ios_archive
+        run: |
+          archive="$RUNNER_TEMP/WRLD-Archives.xcarchive"
+          xcodebuild -workspace "$WRLD_WORKSPACE" -scheme "$WRLD_SCHEME" -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$archive" CODE_SIGNING_ALLOWED=NO archive
+          apps=("$archive"/Products/Applications/*.app)
+          test "${#apps[@]}" -eq 1 && test -s "${apps[0]}/main.jsbundle"
+          ditto -c -k --sequesterRsrc --keepParent "$archive" artifacts/WRLD-Archives-unsigned.xcarchive.zip
+      - uses: actions/upload-artifact@v4
+        if: inputs.build_ios_archive
+        with:
+          name: ios-device-archive-unsigned
+          path: mobile/artifacts/WRLD-Archives-unsigned.xcarchive.zip
+          if-no-files-found: error

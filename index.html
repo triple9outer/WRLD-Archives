@@ -1120,11 +1120,12 @@
   <dialog class="featureDialog" id="listeningDialog" aria-labelledby="listeningTitle">
     <div class="featureDialogShell">
       <header class="featureDialogHeader"><div><h2 id="listeningTitle">Listening catalog</h2>
-        <p>Explore releases, leaks and session edits from <a href="https://juicewrld.io" target="_blank" rel="noopener noreferrer">JuiceWRLD.io</a>. Each source link opens the recording on their site.</p>
+        <p>Explore releases, leaks, studio sessions and unsurfaced songs from <a href="https://juicewrld.io" target="_blank" rel="noopener noreferrer">JuiceWRLD.io</a>. Each source link opens the recording on their site.</p>
       </div><button type="button" class="secondary" data-listening-close aria-label="Close listening catalog">×</button></header>
       <div class="listeningFilters">
         <label>Search recordings<input type="search" id="listeningSearch" placeholder="Song name or version" autocomplete="off"></label>
-        <label>Show<select id="listeningStatus"><option value="all">All recordings</option><option value="released">Released</option><option value="leaked">Leaked</option><option value="session">Session edits</option></select></label>
+        <label>Show<select id="listeningStatus"><option value="all">All entries</option><option value="released">Released</option><option value="leaked">Leaked</option><option value="session">Session edits</option><option value="studio">Studio sessions</option><option value="unsurfaced">Unsurfaced</option><option value="misc">Miscellaneous</option></select></label>
+        <label>Availability<select id="listeningAvailability"><option value="all">All sources</option><option value="cloud">Cloud audio</option></select></label>
       </div>
       <p class="featureFootnote" role="status" id="listeningCount"></p>
       <div data-release-player hidden></div>
@@ -1187,7 +1188,7 @@
           </label>
           <label>Lyrics
             <select id="cloudLyricsFilter" aria-controls="cloudAudioRows">
-              <option value="all">All recordings</option>
+              <option value="all">All entries</option>
               <option value="timed">Synced lyrics</option>
               <option value="plain">Plain lyrics</option>
               <option value="missing">No known in-app lyrics</option>
@@ -1739,14 +1740,15 @@ Karate||LQ`;
   function cloudItemForTrack(track) {
     for (const key of cloudLookupKeys(track)) {
       const item = cloudAudioByKey.get(key);
-      if (item) return item;
+      if (item && (!track.sourceId || item.previousSourceId !== String(track.sourceId))) return item;
     }
     return null;
   }
   function cloudAudioUrl(track){return cloudItemAudioUrl(cloudItemForTrack(track))}
   function canPlayTrack(track){return !!(track&&(track.hasAudio||track.url||cloudAudioUrl(track)))}
   function catalogTrackForCloudItem(item) {
-    const published = tracks.find(track => track.publishedCloudId === item.catalogId);
+    const published = tracks.find(track => track.publishedCloudId === item.catalogId &&
+      (!track.sourceId || item.previousSourceId !== String(track.sourceId)));
     if (published) return published;
     if (item.sourceId) {
       const sources = tracks.filter(track => String(track.sourceId || '') === String(item.sourceId));
@@ -1890,6 +1892,14 @@ Karate||LQ`;
     // Keep both same-titled recordings in the public list. Only a unique alias may resolve playback.
     for (const [key, item] of aliases) if (item) cloudAudioByKey.set(key, item);
     listeningBrowser.setCloudItems(items);
+  }
+  function cloudRecordingForShare(id, revision) {
+    const exact = cloudAudioByKey.get('catalog:' + id);
+    if (exact?.etag === revision) return exact;
+    for (const item of cloudAudioByKey.values()) {
+      if (item.etag === revision && item.legacyRecordingIds?.includes(id)) return item;
+    }
+    return null;
   }
   async function loadCloudAudioCatalog(forceFresh=false) {
     if (cloudAudioLoading) {
@@ -3389,7 +3399,7 @@ Karate||LQ`;
   async function openSharedSong(params,catalogSync){
     const dialog=document.querySelector('#sharedTrackDialog'),message=document.querySelector('#sharedTrackDetails'),playButton=document.querySelector('#sharedTrackPlay'),info=document.querySelector('#sharedTrackInfo');
     dialog.showModal();message.textContent='Finding this version…';const id=params.get('recording'),revision=params.get('revision');let track,recording;
-    if(id){await loadCloudAudioCatalog();recording=cloudAudioByKey.get('catalog:'+id);if(!recording||!revision||recording.etag!==revision){message.textContent='This recording is unavailable or its audio has changed.';return;}track=catalogTrackForCloudItem(recording);}
+    if(id){await loadCloudAudioCatalog();recording=cloudRecordingForShare(id,revision);if(!recording||!revision){message.textContent='This recording is unavailable or its audio has changed.';return;}track=catalogTrackForCloudItem(recording);}
     else{const ref={sourceId:params.get('song'),version:params.get('version')||'',exactVersion:true};track=playlistMatcher(tracks)(ref);if(!track){await catalogSync;track=playlistMatcher(tracks)(ref);}if(!track){message.textContent='This catalog version could not be found.';return;}}
     if(!dialog.open)return;
     document.querySelector('#sharedTrackTitle').textContent=recording?.title || track.title;

@@ -1,5 +1,5 @@
-import { listeningRecordings, listeningSourceForTrack, searchListeningSources } from './listening-sources.mjs';
-import { cloudOriginalLrcMatch } from './cloud-original-lrc.mjs';
+import { listingStatusNames, listeningRecordings, listeningSourceForTrack, searchListeningSources } from './listening-sources.mjs';
+import { cloudListeningEdition } from './cloud-listening.mjs';
 import { mountReleasePlayer } from './release-embed.mjs';
 import { nativeListeningUrl } from './catalog.mjs';
 
@@ -11,13 +11,14 @@ function sourceLink(record) {
   const link=document.createElement('a');
   link.href=record.url;
   link.target='_blank';link.rel='noopener noreferrer';link.className='listeningSourceLink sourceLink';
-  link.textContent='Listen on JuiceWRLD.io ↗';
-  link.setAttribute('aria-label','Listen to '+[record.title,record.version].filter(Boolean).join(' · ')+' on JuiceWRLD.io (opens in a new tab)');
+  link.textContent='View on JuiceWRLD.io ↗';
+  link.setAttribute('aria-label','View '+[record.title,record.version].filter(Boolean).join(' · ')+' on JuiceWRLD.io (opens in a new tab)');
   return link;
 }
 
 export function mountListeningBrowser({dialog,detailActions,artwork,playCloud,pauseCurrent}) {
   const search=dialog.querySelector('#listeningSearch'),filter=dialog.querySelector('#listeningStatus');
+  const availability=dialog.querySelector('#listeningAvailability');
   const count=dialog.querySelector('#listeningCount'),rows=dialog.querySelector('#listeningRows'),more=dialog.querySelector('#listeningMore');
   const releaseContainer=dialog.querySelector('[data-release-player]');
   const preview=mountReleasePlayer(releaseContainer,{onOpen:pauseCurrent});
@@ -70,7 +71,7 @@ export function mountListeningBrowser({dialog,detailActions,artwork,playCloud,pa
       }
       const info=document.createElement('div'),title=document.createElement('strong'),meta=document.createElement('small');
       info.className='listeningInfo';title.textContent=record.title;
-      meta.textContent=[record.status==='released'?'Released':'Leaked',record.version,record.era,duration(record.duration),repeated.has(rowLabel(record)) ? record.id : ''].filter(Boolean).join(' · ');
+      meta.textContent=[listingStatusNames[record.status],record.version,record.era,duration(record.duration),repeated.has(rowLabel(record)) ? record.id : ''].filter(Boolean).join(' · ');
       info.append(title,meta);
       const actions=document.createElement('div');actions.className='listeningActions';
       addCloudAction(actions,record);
@@ -81,20 +82,21 @@ export function mountListeningBrowser({dialog,detailActions,artwork,playCloud,pa
       actions.append(sourceLink(record));row.append(tile,info,actions);fragment.append(row);
     }
     rows.append(fragment);drawn+=page.length;more.hidden=drawn>=matches.length;
-    count.textContent=matches.length ? number(matches.length)+' matching '+(matches.length===1?'recording':'recordings')+(drawn<matches.length?' · showing '+number(drawn):'') : 'No matching recordings. Try another title, version or filter.';
+    count.textContent=matches.length ? number(matches.length)+' matching '+(matches.length===1?'entry':'entries')+(drawn<matches.length?' · showing '+number(drawn):'') : 'No matching entries. Try another title, version or filter.';
   }
   function render(limit=pageSize) {
     matches=searchListeningSources(search.value,filter.value);
+    if (availability.value==='cloud') matches=matches.filter(record=>cloudBySource.get(record.id));
     drawn=0;rows.replaceChildren();appendRows(limit);
   }
   function filterChanged() {preview.close();render()}
-  search.addEventListener('input',filterChanged);filter.addEventListener('change',filterChanged);
+  search.addEventListener('input',filterChanged);filter.addEventListener('change',filterChanged);availability.addEventListener('change',filterChanged);
   dialog.addEventListener('close',()=>preview.close());
   dialog.querySelector('[data-listening-close]').onclick=()=>dialog.close();
   more.onclick=()=>{const next=drawn;appendRows(pageSize);rows.children[next]?.querySelector('button,a')?.focus()};
   return {
     open() {
-      search.value='';filter.value='all';preview.close();render();dialog.showModal();search.focus();
+      search.value='';filter.value='all';availability.value='all';preview.close();render();dialog.showModal();search.focus();
     },
     setDetail(track,reviewedPage,nativeTrack=track) {
       detail=listeningSourceForTrack(track,reviewedPage);nativePage=nativeListeningUrl(nativeTrack);drawDetail();
@@ -102,11 +104,11 @@ export function mountListeningBrowser({dialog,detailActions,artwork,playCloud,pa
     setCloudItems(items) {
       cloudBySource.clear();
       for (const item of items) {
-        const match=cloudOriginalLrcMatch(item);
-        if (!match) continue;
-        const prior=cloudBySource.get(match.id);
-        if (prior===undefined) cloudBySource.set(match.id,item);
-        else if (prior && (prior.size!==item.size || !(prior.etag && item.etag===prior.etag || prior.fingerprint && item.fingerprint===prior.fingerprint))) cloudBySource.set(match.id,null);
+        const id=cloudListeningEdition(item);
+        if (!id) continue;
+        const prior=cloudBySource.get(id);
+        if (prior===undefined) cloudBySource.set(id,item);
+        else if (prior && (prior.size!==item.size || !(prior.etag && item.etag===prior.etag || prior.fingerprint && item.fingerprint===prior.fingerprint))) cloudBySource.set(id,null);
       }
       drawDetail();if (dialog.open) render(Math.max(pageSize,drawn));
     }

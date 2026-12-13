@@ -7,8 +7,8 @@ test('the listening index is unique by exact provider edition and links only to 
   assert.ok(listeningRecordings.length>2000);
   assert.equal(new Set(listeningRecordings.map(row=>row.id)).size,listeningRecordings.length);
   for (const row of listeningRecordings) {
-    assert.equal(row.hasAudio,true);
-    assert.ok(row.title && ['leaked','released','session'].includes(row.status));
+    assert.equal(typeof row.hasAudio,'boolean');
+    assert.ok(row.title && ['leaked','released','session','unsurfaced','misc'].includes(row.status));
     assert.match(row.id,/^[a-z0-9_-]+$/);
     assert.equal(row.url,'https://juicewrld.io/song/'+row.id);
     assert.equal(listeningSourceById(row.id),row);
@@ -17,7 +17,7 @@ test('the listening index is unique by exact provider edition and links only to 
   assert.equal(listeningSourceById('https://different.test'),null);
 });
 
-test('the refresh validates full playable metadata before replacing the snapshot',async()=>{
+test('the refresh validates the complete catalog before replacing the snapshot',async()=>{
   const song=(id,status)=>({id,status,hasAudio:true,title:'Same title',url:'https://juicewrld.io/song/'+id});
   const urls=[];
   const released=song('recording-release','released'), leaked=song('recording-v2','leaked'), misc=song('recording-misc','misc');
@@ -27,8 +27,8 @@ test('the refresh validates full playable metadata before replacing the snapshot
     if (urls.length===1) return {data:[released],meta:{...meta,next:url+'&offset=1'}};
     return {data:[misc,leaked],meta:{...meta,offset:1}};
   });
-  assert.deepEqual(collected.map(row=>row[0]),['recording-release','recording-v2']);
-  for (const data of [[released,leaked],[released,released,leaked],[released,leaked,{...misc,hasAudio:false}],
+  assert.deepEqual(collected.map(row=>row[0]),['recording-misc','recording-release','recording-v2']);
+  for (const data of [[released,leaked],[released,released,leaked],[released,leaked,{...misc,hasAudio:undefined}],
     [released,leaked,{...misc,url:'https://another.test/song/edition'}]]) {
     await assert.rejects(collectListeningRows(async()=>({data,meta})));
   }
@@ -43,6 +43,11 @@ test('search retains separate song versions, releases and playable session edits
   assert.deepEqual(ids('10 FEET V3','leaked'),['10-feet-drfl-unreleased-2']);
   assert.ok(ids('10 feet','session').includes('10-feet-drfl-sessions--edit-jw81b5ae'));
   assert.ok(!ids('10 feet','session').includes('10-feet-drfl-sessions'));
+  assert.ok(ids('10 feet','studio').includes('10-feet-drfl-sessions'));
+  assert.ok(!ids('10 feet','studio').includes('10-feet-drfl-sessions--edit-jw81b5ae'));
+  assert.equal(listeningSourceById('10-feet-drfl-sessions').hasAudio,false);
+  assert.ok(ids('10 feet','misc').includes('10-feet-drfl-misc'));
+  assert.ok(searchListeningSources('', 'unsurfaced').length > 0);
   assert.ok(!ids('10 feet','released').includes('10-feet-drfl-unreleased-2'));
   assert.deepEqual(ids('high tide','leaked'),['high-tide-aff','high-tide-out']);
 });

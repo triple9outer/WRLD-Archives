@@ -85,7 +85,7 @@ function publicItem(object) {
   if (metadata.visibility !== 'public' || metadata.rightsCleared !== 'true') return null;
   const catalogId = metadata.catalogId || object.key.slice(AUDIO_KEY_PREFIX.length);
   const identity = { catalogId, fingerprint: metadata.fingerprint, etag: object.httpEtag, size: object.size };
-  return {
+  const item = {
     catalogId,
     coverUrl: publishedRecordingCover(identity),
     embeddedLyricsKind: publicRecordingLyricsKind(identity),
@@ -100,7 +100,29 @@ function publicItem(object) {
     fingerprint: metadata.fingerprint || '',
     etag: object.httpEtag || ''
   };
+  // These legacy uploads were cataloged under a different recording. Scope each
+  // correction to its original object so future uploads keep their own metadata.
+  const correction = recordingCorrections.get(catalogId);
+  if (correction && correction.etag === item.etag && correction.size === item.size) {
+    item.previousSourceId = correction.previousSourceId;
+    item.sourceId = correction.sourceId;
+    item.title = correction.title;
+    item.version = correction.version;
+    item.album = '';
+  }
+  return item;
 }
+
+const recordingCorrections = new Map([
+  ['94930', { etag: '"bc43f49b5655c3bd21920c00cce030af"', size: 5333323,
+    previousSourceId: '94930', sourceId: '94205', title: 'My Fault </3', version: '' }],
+  ['file-5457347ac4c6eedb91656b873923b9991b9923808bd51eab51c41e38ac148338',
+    { etag: '"d25cddfe63370bf882a18e7697648615"', size: 6468554,
+      previousSourceId: '94159', sourceId: '95090', title: 'Condone It', version: 'v1' }],
+  ['file-6b084824f6a5cf58f50c64e31c3cf22ef8c6bb44cb38a704225c03db5f22fefb',
+    { etag: '"3825aedc9e79d2174ba10f81fc4622cb"', size: 7573946,
+      previousSourceId: '94133', sourceId: '95224', title: 'Rockstar In His Prime', version: 'v1' }]
+]);
 
 async function listPublicAudio(bucket) {
   const items = [];
@@ -118,6 +140,15 @@ async function listPublicAudio(bucket) {
     }
     if (!result.truncated || !result.cursor) break;
     cursor = result.cursor;
+  }
+  const duplicate = items.find(item => item.catalogId === '94930' && item.previousSourceId === '94930');
+  if (duplicate) {
+    const canonical = items.find(item => item.catalogId === '94205' &&
+      item.etag === duplicate.etag && item.size === duplicate.size);
+    if (canonical) {
+      canonical.legacyRecordingIds = [duplicate.catalogId];
+      items.splice(items.indexOf(duplicate), 1);
+    }
   }
   if (items.length) {
     const recordings = new Map(items.map(item => [lyricsKey(item.catalogId, item.etag), item]));

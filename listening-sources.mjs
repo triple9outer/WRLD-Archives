@@ -1,14 +1,18 @@
 import rows from './listening-sources-data.mjs';
 
 const titleOrder=new Intl.Collator('en',{numeric:true,sensitivity:'base'});
+export const listingStatusNames={
+  released:'Released', leaked:'Leaked', unsurfaced:'Unsurfaced', session:'Studio session', misc:'Miscellaneous'
+};
+const numberedTitle=title=>/^\d/.test(title.replace(/^[^\p{L}\p{N}]+/u,''));
 const recordingVersions=value=>Array.from(value.matchAll(/(?:^|[^a-z0-9])v(?:er(?:sion)?)?\.?\s*(\d+(?:\.\d+)*)\b/gi),match=>match[1]);
 const searchText=value=>String(value || '').normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase()
   .replace(/['’]/g,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 
-export const listeningRecordings=rows.map(([id,title,version,status,duration,family,era,project])=>({
-  id,title,version,status,duration,family,era,project,hasAudio:true,
+export const listeningRecordings=rows.map(([id,title,version,status,duration,family,era,project,hasAudio])=>({
+  id,title,version,status,duration,family,era,project,hasAudio,
   isSessionEdit:/\bsession edit\b/i.test(version),url:'https://juicewrld.io/song/'+id
-})).sort((a,b)=>titleOrder.compare(a.title,b.title) || titleOrder.compare(a.version,b.version) || a.id.localeCompare(b.id));
+})).sort((a,b)=>Number(numberedTitle(b.title))-Number(numberedTitle(a.title)) || titleOrder.compare(a.title,b.title) || titleOrder.compare(a.version,b.version) || a.id.localeCompare(b.id));
 
 const byId=new Map(listeningRecordings.map(row=>[row.id,row]));
 const searchable=listeningRecordings.map(row=>({
@@ -25,7 +29,7 @@ export function listeningSourceById(id) {
 export function listeningSourceForTrack(track,reviewedPage) {
   const id=/^https:\/\/juicewrld\.io\/song\/([a-z0-9_-]+)$/.exec(reviewedPage || '')?.[1];
   const source=byId.get(id);
-  if (!track?.title || !source || track.sourceCategory==='unsurfaced' || track.leakStatus==='unleaked') return null;
+  if (!track?.title || !source?.hasAudio || !['released','leaked'].includes(source.status) || track.sourceCategory==='unsurfaced' || track.leakStatus==='unleaked') return null;
   if (track.status==='released' && source.status!=='released' || track.status==='unreleased' && source.status==='released') return null;
   const wanted=track.title+' '+(track.version || ''), provided=source.title+' '+source.version;
   const requested=new Set(recordingVersions(wanted)), available=new Set(recordingVersions(provided));
@@ -43,7 +47,9 @@ export function searchListeningSources(query='',status='all') {
   const terms=searchText(query).split(' ').filter(Boolean);
   const versions=recordingVersions(String(query));
   return searchable.filter(({row,text,versions:rowVersions})=>{
-    if (status==='session' ? !row.isSessionEdit : status!=='all' && row.status!==status) return false;
+    if (status==='session' && !row.isSessionEdit) return false;
+    if (status==='studio' && row.status!=='session') return false;
+    if (!['all','session','studio'].includes(status) && row.status!==status) return false;
     return terms.every(term=>text.includes(term)) && versions.every(version=>rowVersions.includes(version));
   }).map(entry=>entry.row);
 }

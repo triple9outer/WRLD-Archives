@@ -42,6 +42,58 @@ function ctx(request, bucket = new MemoryBucket()) {
   return { request, env: { AUDIO_BUCKET: bucket, WRLD_CLOUD_ADMIN_TOKEN: 'test-token-that-is-long-enough-123' } };
 }
 
+test('discovery repairs only the verified recording revisions and preserves legacy audio links', async () => {
+  const bucket = new MemoryBucket();
+  const origin = 'https://wrld.test/api/cloud-audio';
+  const add = (id, sourceId, title, album, size, etag) => {
+    const key = 'audio/' + id;
+    bucket.objects.set(key, { key, bytes: new Uint8Array(size), httpEtag: etag,
+      httpMetadata: { contentType: 'audio/mpeg' },
+      customMetadata: { catalogId: id, sourceId, title, album, visibility: 'public', rightsCleared: 'true' } });
+  };
+  const byId = async () => {
+    const res = await onRequest(ctx(new Request(origin + '?list=1'), bucket));
+    assert.equal(res.status, 200);
+    return new Map((await res.json()).items.map(item => [item.catalogId, item]));
+  };
+  const myFault = '"bc43f49b5655c3bd21920c00cce030af"';
+  const condone = 'file-5457347ac4c6eedb91656b873923b9991b9923808bd51eab51c41e38ac148338';
+  const rockstar = 'file-6b084824f6a5cf58f50c64e31c3cf22ef8c6bb44cb38a704225c03db5f22fefb';
+  add('94205', '94205', 'My Fault </3', '', 5333323, myFault);
+  add('94930', '94930', 'My Bad', '', 5333323, myFault);
+  add(condone, '94159', 'Condone It', 'The Party Never Ends', 6468554, '"d25cddfe63370bf882a18e7697648615"');
+  add(rockstar, '94133', 'Rockstar In His Prime', 'Fighting Demons', 7573946, '"3825aedc9e79d2174ba10f81fc4622cb"');
+  const listed = await byId();
+  assert.equal(listed.size, 3);
+  assert.deepEqual(listed.get('94205').legacyRecordingIds, ['94930']);
+  assert.equal(listed.has('94930'), false);
+  for (const [file, id] of [[condone, '95090'], [rockstar, '95224']]) {
+    assert.equal(listed.get(file).sourceId, id);
+    assert.equal(listed.get(file).version, 'v1');
+    assert.equal(listed.get(file).album, '');
+  }
+  const legacy = new URL(origin);
+  legacy.searchParams.set('id', '94930');
+  legacy.searchParams.set('audioEtag', myFault);
+  const oldLink = await onRequest(ctx(new Request(legacy, { method: 'HEAD' }), bucket));
+  assert.equal(oldLink.status, 200);
+  assert.equal(oldLink.headers.get('etag'), myFault);
+  bucket.objects.get('audio/94205').customMetadata.visibility = 'private';
+  const fallback = (await byId()).get('94930');
+  assert.equal(fallback.sourceId, '94205');
+  assert.equal(fallback.title, 'My Fault </3');
+  bucket.objects.get('audio/94205').customMetadata.visibility = 'public';
+  bucket.objects.get('audio/94930').httpEtag = '"an-independent-my-bad"';
+  bucket.objects.get('audio/' + condone).httpEtag = '"released-version"';
+  const replaced = await byId();
+  assert.equal(replaced.size, 4);
+  assert.equal(replaced.get('94930').title, 'My Bad');
+  assert.equal(replaced.get('94930').sourceId, '94930');
+  assert.equal(replaced.get('94205').legacyRecordingIds, undefined);
+  assert.equal(replaced.get(condone).sourceId, '94159');
+  assert.equal(replaced.get(condone).album, 'The Party Never Ends');
+});
+
 test('public cloud upload requires the admin token and rights confirmation', async () => {
   const bucket = new MemoryBucket();
   const form = new FormData();

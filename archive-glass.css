@@ -179,7 +179,7 @@ body .project .projectCover {border-radius:8px!important}
 #trackConnectionsPanel details button small {display:block;opacity:.8}
 
 #listeningDialog {width:min(54rem,calc(100% - 20px))}
-.listeningFilters {display:grid;grid-template-columns:minmax(0,1fr) minmax(8rem,auto);gap:10px}
+.listeningFilters {display:grid;grid-template-columns:minmax(0,1fr) repeat(2,minmax(8rem,auto));gap:10px}
 .listeningFilters label,.listeningInfo {display:grid;align-content:center;gap:4px;min-width:0}
 .listeningFilters :is(input,select) {width:100%;min-width:0;min-height:44px}
 #listeningRows {list-style:none;margin:0;padding:0}
@@ -201,4 +201,5 @@ body .project .projectCover {border-radius:8px!important}
   .listeningActions :is(a,button) {min-height:44px}
   #listeningDialog .featureDialogShell {min-width:0}
 }
+@media(max-width:640px) {.listeningFilters {grid-template-columns:repeat(2,minmax(0,1fr))}.listeningFilters label:first-child {grid-column:1/-1}}
 @media(max-width:360px) {.listeningFilters {grid-template-columns:minmax(0,1fr)}}

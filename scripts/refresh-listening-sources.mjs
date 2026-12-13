@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { setTimeout as wait } from 'node:timers/promises';
 
-const firstPage='https://juicewrld.io/api/v1/songs?hasAudio=true&limit=200';
+const firstPage='https://juicewrld.io/api/v1/songs?limit=200';
 const output=fileURLToPath(new URL('../listening-sources-data.mjs',import.meta.url));
 const cacheFile=join(tmpdir(),'wrld-archives-listening-pages.json');
 
@@ -53,7 +53,7 @@ export async function collectListeningRows(getPage) {
   while (address) {
     const url=new URL(address);
     if (url.origin!=='https://juicewrld.io' || url.pathname!=='/api/v1/songs' ||
-        url.searchParams.get('hasAudio')!=='true' || url.searchParams.get('limit')!=='200' ||
+        Array.from(url.searchParams.keys()).some(key=>!['limit','offset'].includes(key)) || url.searchParams.get('limit')!=='200' ||
         Number(url.searchParams.get('offset') || 0)!==seen.size) throw Error('Unexpected catalog page URL.');
     const {data,meta}=await getPage(address);
     if (total===undefined) total=meta?.total;
@@ -61,12 +61,11 @@ export async function collectListeningRows(getPage) {
         !Array.isArray(data) || !data.length) throw Error('Incomplete or changing catalog page.');
     for (const song of data) {
       if (!/^[a-z0-9_-]+$/.test(song.id || '') || seen.has(song.id) || !song.title?.trim() ||
-          song.hasAudio!==true || song.url!=='https://juicewrld.io/song/'+song.id)
-        throw Error('Invalid public listening record, duplicate ID or unavailable audio.');
+          typeof song.hasAudio!=='boolean' || !['released','leaked','unsurfaced','session','misc'].includes(song.status) || song.url!=='https://juicewrld.io/song/'+song.id)
+        throw Error('Invalid catalog entry, edition ID or page URL.');
       seen.add(song.id);
-      if (!['released','leaked','session'].includes(song.status)) continue;
       rows.push([song.id,song.title,song.versionLabel || '',song.status,song.duration?.seconds ?? null,
-        song.family || '',song.era || '',song.project || '']);
+        song.family || '',song.era || '',song.project || '',song.hasAudio]);
     }
     address=meta.next;
   }
@@ -78,10 +77,10 @@ export async function collectListeningRows(getPage) {
 async function refresh() {
   const rows=await collectListeningRows(await cachedPages());
   const body='// JuiceWRLD.io public catalog metadata. Source: '+firstPage+'\n'+
-    '// ID, title, version, status, duration (seconds), family, era and project; all have a verified public song page and hasAudio=true.\n'+
+    '// ID, title, version, status, duration (seconds), family, era, project and source audio availability.\n'+
     'export default [\n'+rows.map(row=>'  '+JSON.stringify(row)).join(',\n')+'\n];\n';
   await replaceFile(output,body);
-  console.log('Refreshed '+rows.length+' playable recording pages.');
+  console.log('Refreshed '+rows.length+' public catalog entries.');
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href===import.meta.url) {

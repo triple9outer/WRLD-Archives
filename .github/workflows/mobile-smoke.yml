@@ -1,0 +1,99 @@
+name: Native device checks
+on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/mobile-smoke.yml", "mobile-qa/**"]
+  workflow_run:
+    workflows: ["Mobile builds"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      build_run:
+        description: Successful Mobile builds run on main
+        type: string
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  source:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.build.outputs.run }}
+      sha: ${{ steps.build.outputs.sha }}
+    steps:
+      - id: build
+        name: Identify the successful production-branch build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN: ${{ inputs.build_run || github.event.workflow_run.id }}
+        run: |
+          if [[ -z "$RUN" ]]; then
+            RUN=$(gh api "repos/$REPO/actions/workflows/mobile-build.yml/runs?branch=main&status=success&per_page=1" --jq '.workflow_runs[0].id')
+          fi
+          [[ "$RUN" =~ ^[0-9]+$ ]]
+          data=$(gh api "repos/$REPO/actions/runs/$RUN")
+          jq -e --arg repo "$REPO" '.name=="Mobile builds" and .head_branch=="main" and .head_repository.full_name==$repo and .conclusion=="success"' <<<"$data" >/dev/null
+          echo "sha=$(jq -r .head_sha <<<"$data")" >> "$GITHUB_OUTPUT"
+          echo "run=$RUN" >> "$GITHUB_OUTPUT"
+  android:
+    needs: source
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ needs.source.outputs.run }}
+          name: android-qa-apk
+          path: artifacts
+      - name: Enable the hosted Android emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules >/dev/null
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: ReactiveCircus/android-emulator-runner@c9c93e6ba9c4194322e114c40970d5983d9a07cc # v2.38.0
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: bash mobile-qa/android-smoke.sh "$PWD/artifacts/WRLD-Archives-qa.apk" "$PWD/screenshots"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-store-screenshots
+          path: screenshots/*.png
+          if-no-files-found: error
+  ios:
+    needs: source
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ needs.source.outputs.run }}
+          name: ios-simulator-app
+          path: artifacts
+      - name: Launch the native app on iPhone and iPad
+        run: |
+          ditto -x -k artifacts/WRLD-Archives-simulator.zip "$RUNNER_TEMP/wrld-simulator-app"
+          app=$(find "$RUNNER_TEMP/wrld-simulator-app" -name WRLDArchives.app -type d | head -1)
+          test -n "$app"
+          bash mobile-qa/ios-smoke.sh "$app" "$PWD/screenshots"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-store-screenshots
+          path: screenshots/*.png
+          if-no-files-found: error

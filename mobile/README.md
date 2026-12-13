@@ -4,6 +4,8 @@ This is the native client for iPhone, iPad and Android. The Recordings screen re
 
 The native client streams public recordings over HTTPS. It requires a connection to list and play them. The client does not record audio, request microphone access, or require a publisher token.
 
+The native player’s public [privacy notice](https://wrld-archives.pages.dev/mobile-privacy.html) and [support guide](https://wrld-archives.pages.dev/#guide) can be used in the store listings.
+
 ## Local development
 
 Use a current Node.js 22 LTS release or a newer Expo-compatible version. Run commands from the `mobile` directory.
@@ -20,7 +22,7 @@ Use `npm run ios` on a Mac with Xcode, its iOS simulator and CocoaPods installed
 
 The **Mobile builds** workflow runs on relevant changes to `main` and can be started from the Actions tab. Its Android QA APK includes the JS bundle and is test-signed. Download the `android-qa-apk` artifact and extract the APK to install it on an Android device. Android may require uninstalling an existing build with the same package ID but a different signature; uninstalling removes that app's local data.
 
-The `ios-simulator-app` artifact contains an ARM64 simulator build. On an Apple silicon Mac, unzip it and drag the .app onto a running iOS Simulator. To generate an unsigned device archive, select **Run workflow → Also build an unsigned iOS device archive**. The resulting `ios-device-archive-unsigned` requires the developer’s signing and provisioning for device distribution.
+The `ios-simulator-app` artifact contains an ARM64 simulator build. On an Apple silicon Mac, unzip it and drag the .app onto a running iOS Simulator. Mobile pushes also generate an unsigned device archive. For a simulator-only manual run, clear **Include the unsigned iOS device archive**. The resulting `ios-device-archive-unsigned` requires the developer’s signing and provisioning for device distribution.
 
 The default Android distribution artifact is `android-release-bundle-unsigned`. To produce `android-release-bundle-signed`, configure all four repository secrets below with the store upload key. The workflow does not submit either platform to a store.
 

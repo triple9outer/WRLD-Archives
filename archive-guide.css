@@ -1,0 +1,63 @@
+.archiveGuide[hidden] { display: none; }
+.archiveGuide {
+  --guide-accent: var(--app-accent, #bd7cff);
+  max-width: 1120px;
+  margin-inline: auto;
+  padding: 16px 0 48px;
+  color: #f9f6ff;
+  font-family: 'DM Sans', system-ui, sans-serif;
+}
+.guideHero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: clamp(26px, 5vw, 64px);
+  border: 1px solid #ffffff26;
+  border-radius: 25px;
+  background: radial-gradient(ellipse at 84% 122%, color-mix(in srgb, var(--guide-accent) 32%, transparent), transparent 60%), linear-gradient(115deg, #1e152b, #0f0b18 72%);
+}
+.guideHero::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  width: clamp(160px, 33vw, 380px);
+  aspect-ratio: 1;
+  right: -6%;
+  bottom: -67%;
+  border-radius: 50%;
+  background: radial-gradient(circle, #1b1025 0 4%, var(--guide-accent) 4.5% 5%, transparent 5.5% 17%, #ffffff45 17.5% 18%, transparent 18.5%), repeating-radial-gradient(circle, #3b29424a 0 3px, #cba2ee35 3.5px 4px, #1d1725 5px 8px);
+  box-shadow: -2px -2px 18px #efdcff27;
+  pointer-events: none;
+}
+.guideHero h1 {
+  color: #fff;
+  background: none;
+  font: 700 clamp(35px, 6vw, 68px)/1.04 'Space Grotesk', system-ui, sans-serif;
+  letter-spacing: -.055em;
+  margin: 14px 0 12px;
+}
+.guideHero p { max-width: 48ch; margin: 0; line-height: 1.55; color: #ddd3e7; }
+.guideBack, .guideCard a { color: #efe2ff; text-underline-offset: .24em; }
+.guideGrid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; margin-top: 18px; }
+.guideCard {
+  min-width: 0;
+  padding: clamp(18px, 3vw, 30px);
+  border-radius: 18px;
+  border: 1px solid #ffffff21;
+  background: color-mix(in srgb, var(--app-canvas, #130e1a) 88%, white);
+}
+.guideCard h2 { font-size: clamp(20px, 2.5vw, 25px); margin: 0 0 10px; letter-spacing: -.035em; }
+.guideCard p, .guideCard li { color: #ddd6e5; line-height: 1.55; overflow-wrap: anywhere; }
+.guideCard p { margin: 0 0 12px; }
+.guideCard ul { padding-left: 1.2em; margin: 12px 0 0; }
+.guideCard p:last-child { margin: 0; }
+.guideActions { display: flex; flex-wrap: wrap; gap: 8px; }
+.guideCard button, .guideCard summary { min-height: 44px; }
+.guideCard summary { cursor: pointer; align-content: center; color: #efe2ff; }
+.guideCard [role=status]:empty { display: none; }
+.archiveGuide :focus-visible { outline: 2px solid var(--guide-accent); outline-offset: 3px; }
+@media(max-width:700px) {
+  .guideGrid { grid-template-columns: 1fr; }
+  .guideHero::after { right: -15%; bottom: -56%; opacity: .65; }
+}
+.guideDocument { color-scheme: dark; background: #100c17; margin: 0; padding: clamp(12px, 3vw, 36px); }

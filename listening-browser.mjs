@@ -1,7 +1,7 @@
 import { listingStatusNames, listeningRecordings, listeningSourceForTrack, searchListeningSources } from './listening-sources.mjs';
 import { cloudListeningEdition } from './cloud-listening.mjs';
 import { mountReleasePlayer } from './release-embed.mjs';
-import { nativeListeningUrl } from './catalog.mjs';
+import { displayEdition, nativeListeningUrl } from './catalog.mjs';
 
 const pageSize=36;
 const number=value=>value.toLocaleString();
@@ -11,8 +11,8 @@ function sourceLink(record) {
   const link=document.createElement('a');
   link.href=record.url;
   link.target='_blank';link.rel='noopener noreferrer';link.className='listeningSourceLink sourceLink';
-  link.textContent='View on JuiceWRLD.io ↗';
-  link.setAttribute('aria-label','View '+[record.title,record.version].filter(Boolean).join(' · ')+' on JuiceWRLD.io (opens in a new tab)');
+  link.textContent='View recording details ↗';
+  link.setAttribute('aria-label','View recording details for '+[record.title,displayEdition(record.version)].filter(Boolean).join(' · ')+' (opens in a new tab)');
   return link;
 }
 
@@ -55,7 +55,7 @@ export function mountListeningBrowser({dialog,detailActions,artwork,playCloud,pa
     if (nativePage) {
       const link=document.createElement('a');
       link.className='sourceLink';link.href=nativePage;link.target='_blank';link.rel='noopener noreferrer';
-      link.textContent='Listen on JuiceWRLDAPI ↗';
+      link.textContent='Open external player ↗';
       detailActions.append(link);
     }
   }
@@ -71,13 +71,13 @@ export function mountListeningBrowser({dialog,detailActions,artwork,playCloud,pa
       }
       const info=document.createElement('div'),title=document.createElement('strong'),meta=document.createElement('small');
       info.className='listeningInfo';title.textContent=record.title;
-      meta.textContent=[listingStatusNames[record.status],record.version,record.era,duration(record.duration),repeated.has(rowLabel(record)) ? record.id : ''].filter(Boolean).join(' · ');
+      meta.textContent=[listingStatusNames[record.status],displayEdition(record.version),record.era,duration(record.duration),repeated.has(rowLabel(record)) ? record.id : ''].filter(Boolean).join(' · ');
       info.append(title,meta);
       const actions=document.createElement('div');actions.className='listeningActions';
       addCloudAction(actions,record);
       if (preview.canPlay(record)) {
         const button=document.createElement('button');button.type='button';button.className='secondary';button.dataset.releasePreview=record.id;
-        button.textContent='Apple Music preview';button.onclick=()=>preview.open(record);actions.append(button);
+        button.textContent='Official preview';button.onclick=()=>preview.open(record);actions.append(button);
       }
       actions.append(sourceLink(record));row.append(tile,info,actions);fragment.append(row);
     }

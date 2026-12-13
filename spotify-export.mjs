@@ -117,7 +117,7 @@ function checkSignal(signal) {
 
 export async function importSpotifyExport(files, { previous, signal, onProgress } = {}) {
   const selected = Array.from(files || []).filter(file => fileKind(file.name));
-  if (!selected.length) throw new Error('Choose YourLibrary, Playlist, or streaming history JSON files from your unzipped Spotify download.');
+  if (!selected.length) throw new Error('Choose YourLibrary, Playlist, or streaming history JSON files from your unzipped music library export.');
   const prior = previous?.source === 'export' ? previous.sections || {} : {};
   const sections = Object.fromEntries(sectionKeys.map(key => [key, prior[key] || []]));
   const collections = new Map();
@@ -199,7 +199,7 @@ export async function importSpotifyExport(files, { previous, signal, onProgress 
     processed++;
   }
   checkSignal(signal);
-  if (!processed) throw new Error('No readable Spotify music data was found in the selected files.');
+  if (!processed) throw new Error('No readable music library data was found in the selected files.');
   for (const [key, collection] of collections) sections[key] = Array.from(collection.values());
   if (readHistory) {
     const entries = [];

@@ -44,7 +44,7 @@ async function refreshStatus() {
     const response = await fetch('/api/status');
     const status = await response.json();
     workspacePath.textContent = `Workspace: ${status.workspace}`;
-    if (!status.ollama) showStatus('Ollama is not running', 'error');
+    if (!status.ollama) showStatus('Local model service is offline', 'error');
     else if (!status.installed) showStatus(`Install model ${status.model}`, 'error');
     else showStatus(`Local model ready · ${status.model}`, 'ready');
   } catch {
@@ -80,7 +80,7 @@ async function sendMessage(text) {
     messages.push({ role: 'assistant', content: data.reply || '' });
   } catch (error) {
     typing.remove();
-    addMessage('assistant', error.message.includes('fetch') ? 'I cannot reach the local model. Check that Ollama is running and the selected model is installed.' : error.message);
+    addMessage('assistant', error.message.includes('fetch') ? 'I cannot reach the local model. Start the local model service and check that the selected model is installed.' : error.message);
   } finally {
     setBusy(false);
     promptInput.focus();

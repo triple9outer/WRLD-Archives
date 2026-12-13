@@ -2,6 +2,10 @@
 
 WRLD Archives is an installable music catalog for Juice WRLD. Catalog edits and user-selected audio stay in the browser. Audio linked through **Link audio & covers from drive** stays on the selected drive; the browser stores file handles locally and reads each file only for playback. Per-song **Add audio** copies that one file into browser storage. User-provided lyric files and personal cover overrides are stored locally too. These local files are not shared; licensed Musixmatch lyrics are fetched only when requested and are not saved. The optional Cloudflare audio archive serves publicly only recordings you own or have explicit distribution rights to; do not publish copyrighted recordings without authorization.
 
+## Archive Guide and mobile apps
+
+Open the [Archive Guide](https://wrld-archives.pages.dev/#guide) for catalog, playback, lyric, privacy, installation, and support information. The same guide is accessible offline after the web app has cached its shell. To build the native cloud player for iPhone, iPad, or Android, see the [mobile build instructions](mobile/README.md).
+
 ## Run locally
 
 The app uses JavaScript modules and a service worker, so open it over HTTP rather than opening `index.html` directly:
@@ -44,7 +48,7 @@ Public audio is served by `GET /api/cloud-audio?list=1` and streamed by `GET /ap
 
 ## Ambient music-video backgrounds
 
-Ambient desktop can look up an embeddable official music video for a currently playing released song, then uses the video as a muted visual background while the app's selected audio remains the player audio. The cover art remains the fallback. Automatic lookup requires Cloudflare Pages and a server-side YouTube Data API key: add an encrypted secret named `YOUTUBE_DATA_API_KEY` to the Pages project, then redeploy. The browser never receives the key. The function requests embeddable video search results and only accepts matching results from its configured official-channel allowlist. See Google's [YouTube Data API search.list reference](https://developers.google.com/youtube/v3/docs/search/list). GitHub Pages continues to show the cover background.
+Ambient desktop initially uses cover art. Enable **Use external music videos** in its background settings to show a matching muted video for the current released song. The choice is saved on this device. A custom uploaded video takes priority when selected. Automatic lookup requires Cloudflare Pages and a server-side YouTube Data API key: add an encrypted secret named `YOUTUBE_DATA_API_KEY` to the Pages project, then redeploy. The browser never receives the key. The function requests embeddable video search results and only accepts matching results from its configured official-channel allowlist. See Google's [YouTube Data API search.list reference](https://developers.google.com/youtube/v3/docs/search/list). GitHub Pages continues to show the cover background.
 
 ## Automatic synced lyrics
 
@@ -87,7 +91,7 @@ The app uses Supabase JS v2.119.2 from jsDelivr and PKCE browser sessions. If th
 
 ## Data and audio
 
-**Listening catalog** opens from the sidebar or `?view=listen`. Search every listed edition by title, version or era, including studio sessions, session edits and unsurfaced entries. Select **Cloud audio** for verified recordings from the shared library. **View on JuiceWRLD.io** opens the edition’s catalog page. Editions matched to a published Cloud audio file also offer **Play in WRLD Archives**. Matched US releases offer an **Apple Music preview** in the app. Song details can also link to the recording on JuiceWRLDAPI’s player when its catalog reports available audio.
+**Listening catalog** opens from the sidebar or `?view=listen`. Search every listed edition by title, version or era, including studio sessions, session edits and unsurfaced entries. Select **Cloud audio** for verified recordings from the shared library. **View recording details** opens the edition’s external catalog page. Choose **Play in WRLD Archives** for an edition matched to a published cloud recording. For matched US releases, **Official preview** lets you open the exact preview or full release in a new tab. Song details can also offer **Open external player** for an available recording.
 
 Run `node scripts/refresh-listening-sources.mjs` to refresh all edition metadata, then `node scripts/refresh-release-embeds.mjs` to update Apple Music matches. Both catalogs contain metadata. The source player and Apple Music handle playback on their respective services. [JuiceWRLD.io developer documentation](https://juicewrld.io/developers#terms) · [Apple Music embeddable players](https://artists.apple.com/support/1117-apple-music-marketing-tools)
 

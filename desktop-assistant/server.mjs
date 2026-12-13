@@ -530,7 +530,7 @@ async function askArchiveQuestion(req, body) {
       options: { temperature: 0.15, num_ctx: 8192, num_predict: 700 },
     }),
   });
-  if (!response.ok) throw new Error(response.status === 404 ? 'The local WRLD AI model is not installed. Install it in Ollama and try again.' : 'The local WRLD AI model is unavailable. Start Ollama and try again.');
+  if (!response.ok) throw new Error(response.status === 404 ? 'Install the selected WRLD AI model in your local model service, then try again.' : 'Start your local model service and try again.');
   const data = await response.json();
   const reply = String(data?.message?.content || '').trim().slice(0, 6000);
   if (!reply) throw new Error('The local model returned no answer.');
@@ -549,7 +549,7 @@ async function chat(body) {
       signal: AbortSignal.timeout(120_000),
       body: JSON.stringify({ model: MODEL, messages: transcript, tools, stream: false, options: { temperature: 0.35, num_ctx: 8192 } }),
     });
-    if (!response.ok) throw new Error(`Ollama returned ${response.status}. Check that Ollama is running and the selected model is installed.`);
+    if (!response.ok) throw new Error(`The local model service returned ${response.status}. Check that the service is running and your selected model is installed.`);
     const data = await response.json();
     const assistantMessage = data.message || {};
     const calls = assistantMessage.tool_calls || [];
@@ -690,9 +690,9 @@ async function controlMusic(args) {
   await new Promise((resolve, reject) => {
     const child = spawn('/usr/bin/osascript', ['-e', script], { stdio: 'ignore' });
     child.once('error', reject);
-    child.once('exit', code => code === 0 ? resolve() : reject(new Error('Apple Music could not perform that playback action.')));
+    child.once('exit', code => code === 0 ? resolve() : reject(new Error('The system music player could not perform that playback action.')));
   });
-  return { message: `Apple Music: ${action}.` };
+  return { message: `System music player: ${action}.` };
 }
 
 async function chooseWorkspace() {
@@ -711,7 +711,7 @@ async function chooseWorkspace() {
 async function status() {
   try {
     const response = await fetch(`${OLLAMA_URL}/api/tags`, { signal: AbortSignal.timeout(2_000) });
-    if (!response.ok) throw new Error('Ollama unavailable');
+    if (!response.ok) throw new Error('Local model service unavailable');
     const data = await response.json();
     const models = (data.models || []).map(model => model.name);
     return { ollama: true, model: MODEL, installed: models.includes(MODEL), models, workspace: workspaceRoot };

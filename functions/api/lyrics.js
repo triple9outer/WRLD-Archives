@@ -68,7 +68,7 @@ export async function onRequestGet({ request, env }) {
   const album = clean(url.searchParams.get('album'));
   const duration = Number(url.searchParams.get('duration'));
   if (!title || !artist) return jsonResponse({ error: 'A song title and artist are required.' }, 400);
-  if (!env?.MUSIXMATCH_API_KEY) return jsonResponse({ error: 'Musixmatch lookup is not configured on this host yet.' }, 503);
+  if (!env?.MUSIXMATCH_API_KEY) return jsonResponse({ error: 'Synced lyric search hasn’t been set up yet.' }, 503);
 
   const clientIp = request.headers.get('CF-Connecting-IP') || 'unknown';
   if (!takeRateLimit(clientIp)) return jsonResponse({ error: 'Too many lyric lookups. Wait a minute and try again.' }, 429);
@@ -89,23 +89,23 @@ export async function onRequestGet({ request, env }) {
   try {
     upstream = await fetch(`${MUSIXMATCH_URL}?${params}`, { headers: { accept: 'application/json' } });
   } catch {
-    return jsonResponse({ error: 'Musixmatch could not be reached. Try again shortly.' }, 502);
+    return jsonResponse({ error: 'The synced lyric service is unavailable. Try again shortly.' }, 502);
   }
-  if (!upstream.ok) return jsonResponse({ error: upstream.status === 429 ? 'Musixmatch is rate limiting requests. Try again shortly.' : 'Musixmatch lookup failed.' }, upstream.status === 429 ? 429 : 502);
+  if (!upstream.ok) return jsonResponse({ error: upstream.status === 429 ? 'Too many synced lyric requests. Try again shortly.' : 'Synced lyric search failed.' }, upstream.status === 429 ? 429 : 502);
 
   let payload;
   try {
     payload = await upstream.json();
   } catch {
-    return jsonResponse({ error: 'Musixmatch returned an unreadable response.' }, 502);
+    return jsonResponse({ error: 'The synced lyric service returned an unreadable response.' }, 502);
   }
 
   const message = payload?.message;
   const providerStatus = Number(message?.header?.status_code);
   if (providerStatus && providerStatus !== 200) {
     if (providerStatus === 404) return jsonResponse({ error: 'No timed lyrics are available for this track.' }, 404);
-    if (providerStatus === 401 || providerStatus === 402 || providerStatus === 403) return jsonResponse({ error: 'The Musixmatch API key or plan does not allow this lookup.' }, 503);
-    return jsonResponse({ error: 'Musixmatch lookup failed.' }, 502);
+    if (providerStatus === 401 || providerStatus === 402 || providerStatus === 403) return jsonResponse({ error: 'The synced lyric service hasn’t granted access to this lookup.' }, 503);
+    return jsonResponse({ error: 'Synced lyric search failed.' }, 502);
   }
 
   const body = message?.body || {};
@@ -118,7 +118,7 @@ export async function onRequestGet({ request, env }) {
 
   if (!lyrics || restricted === 1) return jsonResponse({ error: 'No timed lyrics are available for this track.' }, 404);
   if (!copyright || (!trackingPixelUrl && !trackingScriptUrl)) {
-    return jsonResponse({ error: 'Musixmatch omitted required attribution data, so these lyrics cannot be displayed.' }, 502);
+    return jsonResponse({ error: 'These lyrics are missing the credits required for display.' }, 502);
   }
 
   return jsonResponse({

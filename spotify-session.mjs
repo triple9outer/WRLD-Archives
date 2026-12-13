@@ -45,11 +45,11 @@ export function privateAuthFetch(project, intent, receive, fetchImpl = fetch, on
       const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier || ''));
       const challenge = btoa(String.fromCharCode(...new Uint8Array(hash))).replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
       if (challenge !== consent.challenge) {
-        return Response.json({ error: 'access_denied', error_description: 'The Spotify connection expired. Connect Spotify again in this tab.' }, { status: 403 });
+        return Response.json({ error: 'access_denied', error_description: 'The music account connection expired. Reconnect in this tab.' }, { status: 403 });
       }
     }
     if (consent && body.user?.id !== consent.userId) {
-      return Response.json({ error: 'access_denied', error_description: 'Choose the Spotify account linked to your current WRLD profile.' }, { status: 403 });
+      return Response.json({ error: 'access_denied', error_description: 'Choose the music account linked to your current WRLD profile.' }, { status: 403 });
     }
     if (consent && body.provider_token && spotifyIdentity(body.user)) {
       receive({ token: body.provider_token, userId: body.user.id, spotifyId: spotifyIdentity(body.user) });

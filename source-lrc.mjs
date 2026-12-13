@@ -27,7 +27,7 @@ export async function readSourceLrcAttachment(source,signal,fetchImpl=fetch) {
     if (signal?.aborted || !cues.length) return null;
     const plain=cues.map(cue=>cue.text).filter(Boolean).join('\n');
     return {text:source.textOnly ? plain : raw,plain,page:source.page,timed:!source.textOnly,
-      readOnly:true,source:'JuiceWRLD.io · attached .lrc'};
+      readOnly:true,source:'Original timed lyric file'};
   } catch { return null; }
 }
 
@@ -43,7 +43,7 @@ export function setSourceLrcLink(link,source,title) {
   const href = sourceLrcUrl(source);
   link.hidden = !href;
   delete link.dataset.direct;
-  link.textContent = 'Download original .lrc from JuiceWRLD.io';
+  link.textContent = 'Download original .lrc';
   if (href) {
     link.href = href;
     link.target = '_blank';
@@ -83,7 +83,7 @@ export async function downloadSourceLrc(link) {
   } catch {
     if (link.href===href) {
       link.dataset.direct='true';
-      link.textContent='Open original .lrc on JuiceWRLD.io';
+      link.textContent='Open original .lrc file ↗';
     }
   }
 }

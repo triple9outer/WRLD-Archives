@@ -67,7 +67,7 @@ function discordSocketPaths() {
 async function connectSocket(socketPath) {
   return new Promise((resolve, reject) => {
     const socket = net.createConnection(socketPath);
-    const timer = setTimeout(() => socket.destroy(new Error('Timed out connecting to Discord.')), 650);
+    const timer = setTimeout(() => socket.destroy(new Error('The desktop chat connection timed out.')), 650);
     socket.once('connect', () => { clearTimeout(timer); resolve(socket); });
     socket.once('error', error => { clearTimeout(timer); reject(error); });
   });
@@ -79,7 +79,7 @@ async function openDiscordSocket() {
     try { return await connectSocket(socketPath); }
     catch (error) { errors.push(error); }
   }
-  throw new Error('Could not find the Discord desktop app. Open Discord on this computer and try again.');
+  throw new Error('Open your desktop chat client on this computer, then try sharing your listening status again.');
 }
 
 class DiscordRpcConnection {
@@ -93,7 +93,7 @@ class DiscordRpcConnection {
     socket.on('data', chunk => this.#receive(chunk));
     socket.on('close', () => {
       this.closed = true;
-      this.#rejectPending(new Error('Discord closed the Rich Presence connection.'));
+      this.#rejectPending(new Error('The chat client closed the listening status connection.'));
       for (const listener of this.closeListeners) listener();
     });
     socket.on('error', error => this.#rejectPending(error));
@@ -104,7 +104,7 @@ class DiscordRpcConnection {
     while (this.buffer.length >= 8) {
       const opcode = this.buffer.readUInt32LE(0);
       const length = this.buffer.readUInt32LE(4);
-      if (length > 1_000_000) { this.socket.destroy(new Error('Discord sent an oversized RPC frame.')); return; }
+      if (length > 1_000_000) { this.socket.destroy(new Error('The chat client sent an oversized reply.')); return; }
       if (this.buffer.length < length + 8) return;
       const body = this.buffer.subarray(8, 8 + length);
       this.buffer = this.buffer.subarray(8 + length);
@@ -121,7 +121,7 @@ class DiscordRpcConnection {
         const { resolve, reject, timer } = this.pending.get(message.nonce);
         this.pending.delete(message.nonce);
         clearTimeout(timer);
-        if (message.evt === 'ERROR') reject(new Error(message.data?.message || 'Discord rejected the Rich Presence request.'));
+        if (message.evt === 'ERROR') reject(new Error(message.data?.message || 'The chat client rejected the listening status update.'));
         else resolve(message.data || {});
       }
       for (const listener of this.listeners) listener(message, opcode);
@@ -137,16 +137,16 @@ class DiscordRpcConnection {
   onClose(listener) { this.closeListeners.add(listener); return () => this.closeListeners.delete(listener); }
 
   send(opcode, payload) {
-    if (this.closed || this.socket.destroyed) throw new Error('Discord Rich Presence is disconnected.');
+    if (this.closed || this.socket.destroyed) throw new Error('Listening status is disconnected.');
     this.socket.write(encodeRpcFrame(opcode, payload));
   }
 
   async handshake(clientId) {
     const ready = new Promise((resolve, reject) => {
-      const timeout = setTimeout(() => { off(); reject(new Error('Discord did not finish the Rich Presence handshake.')); }, 8_000);
+      const timeout = setTimeout(() => { off(); reject(new Error('The chat client did not finish connecting.')); }, 8_000);
       const off = this.onMessage(message => {
         if (message.evt === 'READY') { clearTimeout(timeout); off(); resolve(message.data); }
-        else if (message.evt === 'ERROR' && message.data?.code) { clearTimeout(timeout); off(); reject(new Error(message.data.message || 'Discord handshake failed.')); }
+        else if (message.evt === 'ERROR' && message.data?.code) { clearTimeout(timeout); off(); reject(new Error(message.data.message || 'The desktop chat connection failed.')); }
       });
     });
     this.send(0, { v: 1, client_id: clientId });
@@ -156,7 +156,7 @@ class DiscordRpcConnection {
   request(cmd, args, timeoutMs = 10_000) {
     const nonce = randomUUID();
     return new Promise((resolve, reject) => {
-      const timer = setTimeout(() => { this.pending.delete(nonce); reject(new Error(`${cmd} timed out. Approve the WRLD Archives connection in Discord and try again.`)); }, timeoutMs);
+      const timer = setTimeout(() => { this.pending.delete(nonce); reject(new Error(`${cmd} timed out. Approve the WRLD Archives connection in your chat client and try again.`)); }, timeoutMs);
       this.pending.set(nonce, { resolve, reject, timer });
       try { this.send(1, { cmd, args, nonce }); }
       catch (error) { clearTimeout(timer); this.pending.delete(nonce); reject(error); }
@@ -201,7 +201,7 @@ export class DiscordPresenceService {
     this.enabled = true;
     this.latest = sanitizePresenceTrack(track, { showUnreleased });
     this.lastUpdate = Date.now();
-    if (!this.applicationId) { this.state = 'needs-setup'; this.error = 'Add the Discord application ID to desktop-assistant/.env first.'; return this.getStatus(); }
+    if (!this.applicationId) { this.state = 'needs-setup'; this.error = 'Add the chat application ID to desktop-assistant/.env first.'; return this.getStatus(); }
     if (this.connected) { await this.#applyLatest(); return this.getStatus(); }
     if (!this.connectPromise) {
       this.state = 'connecting';

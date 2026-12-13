@@ -1,9 +1,10 @@
+import { displayEdition } from './catalog.mjs';
 import { originalLrcRecordings } from './original-lrc-match.mjs';
 import { readSourceLrcAttachment, setSourceLrcLink } from './source-lrc.mjs';
 import { lyricLinesForTiming, parseTimedLyrics } from './lyrics-timing.mjs';
 
 const searchText=value=>String(value).normalize('NFKD').toLowerCase().replace(/\p{M}+/gu,'').replace(/['’]/g,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
-const labels=new Map(originalLrcRecordings.map(row=>[row.id,[row.title,row.version,row.status].filter(Boolean).join(' · ')]));
+const labels=new Map(originalLrcRecordings.map(row=>[row.id,[row.title,displayEdition(row.version),row.status].filter(Boolean).join(' · ')]));
 const labelCounts=new Map();
 for (const label of labels.values()) labelCounts.set(label,(labelCounts.get(label) || 0)+1);
 for (const row of originalLrcRecordings) {
@@ -52,7 +53,7 @@ export function mountOriginalLrcBrowser(readFile) {
       const file=await readFile(id).catch(()=>null);
       const raw=file ? await file.text() : '';
       const local=raw && parseTimedLyrics(raw).length;
-      const result=local ? {plain:lyricLinesForTiming(raw).join('\n'),source:'JuiceWRLD.io · saved on this device'} :
+      const result=local ? {plain:lyricLinesForTiming(raw).join('\n'),source:'Original lyric file · saved on this device'} :
         await readSourceLrcAttachment(source,controller.signal);
       if (controller.signal.aborted) return;
       text.textContent=result?.plain || '';

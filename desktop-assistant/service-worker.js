@@ -1,4 +1,4 @@
-const CACHE = 'wrld-ai-local-shell-v3';
+const CACHE = 'wrld-ai-local-shell-v4';
 const SHELL = ['/', '/client.js', '/manifest.webmanifest', '/icon.svg', '/pixel-avatar.svg'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL)));

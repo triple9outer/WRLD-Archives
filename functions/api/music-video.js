@@ -69,7 +69,7 @@ export async function onRequestGet({ request, env, caches: runtimeCaches }) {
 
   const title = clean(url.searchParams.get('title'));
   if (!title) return json({ error: 'A song title is required.' }, 400);
-  if (!env?.YOUTUBE_DATA_API_KEY) return json({ error: 'Automatic YouTube lookup is not configured on this host yet.' }, 503);
+  if (!env?.YOUTUBE_DATA_API_KEY) return json({ error: 'Music video search is not configured yet.' }, 503);
 
   const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
   if (!takeRateLimit(ip)) return json({ error: 'Too many video lookups. Try again in a minute.' }, 429);
@@ -98,12 +98,12 @@ export async function onRequestGet({ request, env, caches: runtimeCaches }) {
   try {
     upstream = await fetch(`${YOUTUBE_SEARCH_URL}?${params}`, { headers: { accept: 'application/json' } });
   } catch {
-    return json({ error: 'YouTube search could not be reached. Try again shortly.' }, 502);
+    return json({ error: 'The video search service is unavailable. Try again shortly.' }, 502);
   }
-  if (!upstream.ok) return json({ error: upstream.status === 403 ? 'The YouTube API key or quota does not allow this lookup.' : 'YouTube search failed.' }, upstream.status === 403 ? 503 : 502);
+  if (!upstream.ok) return json({ error: upstream.status === 403 ? 'This video lookup exceeds the service quota or needs renewed access.' : 'Music video search failed.' }, upstream.status === 403 ? 503 : 502);
 
   let payload;
-  try { payload = await upstream.json(); } catch { return json({ error: 'YouTube returned an unreadable response.' }, 502); }
+  try { payload = await upstream.json(); } catch { return json({ error: 'The video search service returned an unreadable response.' }, 502); }
   const video = chooseOfficialVideo(payload?.items, title);
   const response = json({ video, provider: 'YouTube' }, 200, 'public, max-age=3600, s-maxage=86400');
   if (cache) await cache.put(cacheKey, response.clone());

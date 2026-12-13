@@ -37,7 +37,7 @@ const itemTypes = new Set(Object.values(collections).map(([, type]) => type));
 function apiUrl(path) {
   const url = new URL(path, api);
   if (url.origin !== 'https://api.spotify.com' || !url.pathname.startsWith('/v1/') || url.username || url.password) {
-    throw new Error('Spotify returned an invalid page address.');
+    throw new Error('The music service returned an invalid page address.');
   }
   return url;
 }
@@ -101,11 +101,11 @@ async function request(path, options) {
       await delay(seconds * 1000, options.signal);
       continue;
     }
-    let message = 'Spotify returned HTTP ' + response.status + '.';
-    if (response.status === 403) message = 'Spotify did not grant access.';
-    if (response.status === 404) message = 'Spotify did not make these items available.';
-    if (response.status === 401) message = 'Your Spotify session expired. Connect Spotify again.';
-    if (response.status === 429) message = 'Spotify reached its request limit. Try again ' + (seconds > 0 ? 'in ' + Math.ceil(seconds) + ' seconds.' : 'later.');
+    let message = 'The music service returned HTTP ' + response.status + '.';
+    if (response.status === 403) message = 'The music service did not grant access.';
+    if (response.status === 404) message = 'These items are unavailable from the music service.';
+    if (response.status === 401) message = 'Your music account session expired. Reconnect it to continue.';
+    if (response.status === 429) message = 'The music service reached its request limit. Try again ' + (seconds > 0 ? 'in ' + Math.ceil(seconds) + ' seconds.' : 'later.');
     throw Object.assign(new Error(message), { status: response.status });
   }
 }
@@ -117,11 +117,11 @@ async function readPages(path, type, options, target, progress) {
   let unavailable = 0;
   while (url) {
     options.signal?.throwIfAborted();
-    if (seen.has(url.href)) throw new Error('Spotify repeated a page.');
+    if (seen.has(url.href)) throw new Error('The music service repeated a page.');
     seen.add(url.href);
     const payload = await request(url, options);
     const page = payload?.artists && !Array.isArray(payload.items) ? payload.artists : payload;
-    if (!Array.isArray(page?.items)) throw new Error('Spotify returned an unreadable page.');
+    if (!Array.isArray(page?.items)) throw new Error('The music service returned an unreadable page.');
     for (const entry of page.items) {
       const item = metadata(entry, type);
       if (item) target.push(item);
@@ -139,11 +139,11 @@ async function readPages(path, type, options, target, progress) {
 export async function importSpotifyLibrary({
   accessToken, expectedSpotifyId, previous, signal, onProgress, fetchImpl = fetch
 } = {}) {
-  if (!accessToken) throw new Error('Connect Spotify before importing your library.');
+  if (!accessToken) throw new Error('Connect your music account before importing your library.');
   const options = { accessToken, signal, fetchImpl };
   const profile = await request('me', options);
   if (!profile?.id || (expectedSpotifyId && ![profile.id, profile.account_id].includes(expectedSpotifyId))) {
-    throw Object.assign(new Error('The Spotify account does not match your linked account. Connect the matching account and try again.'), { code: 'spotify_identity_mismatch' });
+    throw Object.assign(new Error('This music account does not match your linked account. Connect the matching account and try again.'), { code: 'spotify_identity_mismatch' });
   }
   const prior = previous?.spotifyId === profile.id ? previous.sections : {};
   const sections = Object.fromEntries(Object.keys(collections).map(key => [key, Array.isArray(prior?.[key]) ? prior[key] : []]));
@@ -156,7 +156,7 @@ export async function importSpotifyLibrary({
     const items = [];
     try {
       const missing = await readPages(path, type, options, items, count => onProgress?.({ section: key, count }));
-      if (missing) snapshot.warnings.push(SPOTIFY_SECTIONS[key] + ' — Spotify omitted details for ' + missing + (missing === 1 ? ' item.' : ' items.'));
+      if (missing) snapshot.warnings.push(SPOTIFY_SECTIONS[key] + ' — the music service omitted details for ' + missing + (missing === 1 ? ' item.' : ' items.'));
       sections[key] = items;
       if (key === 'playlists') playlistsRead = true;
     } catch (error) {
@@ -196,7 +196,7 @@ export async function importSpotifyLibrary({
         else inaccessible++;
       }
     }
-    if (inaccessible) snapshot.warnings.push('Spotify could not return all tracks for ' + inaccessible + (inaccessible === 1 ? ' playlist.' : ' playlists.'));
+    if (inaccessible) snapshot.warnings.push('The music service could not return all tracks for ' + inaccessible + (inaccessible === 1 ? ' playlist.' : ' playlists.'));
   }
   signal?.throwIfAborted();
   return snapshot;

@@ -86,7 +86,7 @@ export function mountListenParty({dialog,getClient,getCloudItems,itemUrl,mainAud
       Object.assign(session,identity);session.key=await roomVerificationKey(identity.publicKey);
       const [client,items,topic]=await Promise.all([getClient(),getCloudItems(),roomTopic(identity.publicKey)]);
       if(generation!==generationAtStart)return;session.client=client;roomItems=new Map(items.filter(i=>i.etag&&i.catalogId).map(i=>[i.catalogId,i]));
-      if(!roomItems.size)throw Error('No public cloud recordings are available.');
+      if(!roomItems.size){stopChannel(reset());safeMessage('No public cloud recordings are available.');return;}
       if(role==='host'){
         picked.replaceChildren(new Option('Choose a public recording',''));
         for(const item of [...roomItems.values()].sort((a,b)=>a.title.localeCompare(b.title)))picked.add(new Option([item.title,item.version].filter(Boolean).join(' · '),item.catalogId));
@@ -101,7 +101,7 @@ export function mountListenParty({dialog,getClient,getCloudItems,itemUrl,mainAud
         else if(['CHANNEL_ERROR','TIMED_OUT','CLOSED'].includes(state)){audio.pause();safeMessage('Disconnected. Waiting to reconnect, or leave and try again.');}
       });
       session.timer=setInterval(()=>{if(!joined||current!==session)return;if(role==='host')publishSoon();else if(Date.now()-session.lastHeard>23000){audio.pause();safeMessage('Waiting for the host to reconnect.');void send(session,'hello',{}).catch(()=>{});}},7000);
-    }catch(error){if(current===session){stopChannel(reset());safeMessage('Room unavailable. '+(error.message||'Please try again.'));}}
+    }catch{if(current===session){stopChannel(reset());safeMessage('The room could not connect. Check your connection and open the invite again.');}}
   }
   picked.onchange=()=>{const s=current;if(s?.role!=='host'||!joined)return;audio.pause();s.item=roomItems.get(picked.value)||null;if(s.item){audio.src=itemUrl(s.item);audio.load();now.textContent=[s.item.title,s.item.version].filter(Boolean).join(' · ');}else{clearAudio();now.textContent='';}publishSoon();};
   for(const event of ['play','pause','seeked','ended','ratechange'])audio.addEventListener(event,()=>{if(event==='play')mainAudio?.pause();publishSoon();});

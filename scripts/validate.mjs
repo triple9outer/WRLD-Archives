@@ -39,7 +39,7 @@ assert.match(discordWorkflow, /DISCORD_WEBHOOK_URL: \$\{\{ secrets\.DISCORD_WEBH
 assert.match(discordWorkflow, /branches:\s*\n\s*- main/, 'Discord notices must run after updates to the main branch');
 assert.match(discordWorkflow, /allowed_mentions: \{parse: \[\]\}/, 'Discord notices must not ping server members');
 assert.doesNotMatch(discordWorkflow, /https:\/\/discord\.com\/api\/webhooks\/\d+\//, 'Discord webhook credentials must never be hard-coded');
-for (const asset of ['embedded-lyrics.mjs', 'lyrics-timing.mjs', 'published-artwork.mjs', 'published-artwork-data.mjs']) {
+for (const asset of ['embedded-lyrics.mjs', 'lyrics-timing.mjs', 'published-artwork.mjs', 'published-artwork-data.mjs', 'archive-guide.css', 'archive-guide.mjs', 'mobile-privacy.html']) {
   assert.ok(worker.includes("'./" + asset + "'"), 'The offline player needs ' + asset);
 }
 assert.match(worker, /'\.\/catalog\.mjs'/, 'service worker must cache the catalog module');
@@ -97,7 +97,8 @@ assert.match(html, /id="eraFilter"/, 'the catalog must expose the recording-era 
 assert.ok(worker.includes('/api\\/(lyrics|cloud-audio|music-video|catalog)'), 'service worker must never cache API responses');
 assert.match(html, /import coverIndex from '\.\/cover-index\.mjs'/, 'app must import the bundled cover map');
 assert.match(html, /import juicewrldArtwork from '\.\/juicewrldio-artwork-index\.mjs'/, 'app must import community artwork for unreleased songs');
-assert.match(html, /Artwork and cover credits:[\s\S]*JuiceWRLD\.io/, 'the app must credit its artwork source');
+assert.match(html, /href="https:\/\/juicewrld\.io\/covers"[^>]*>Community cover credits/, 'community artwork credits must remain accessible');
+assert.match(html, />Official artwork credits/, 'official artwork credits must remain accessible');
 assert.match(html, /staticCoverPathForTrack\(track\)\|\|staticCoverPathForAlbum/, 'covers must have a public bundled fallback');
 assert.equal(manifest.name, 'WRLD Archives');
 assert.equal(manifest.start_url, './');
@@ -114,7 +115,7 @@ assert.ok(['path','audio_url','preview_url'].every(key=>!(key in listeningMetada
 const moduleScript = html.match(/<script type="module">([\s\S]*?)<\/script>/)?.[1];
 assert.ok(moduleScript, 'main application module must exist');
 assert.match(moduleScript, /discordMobilePresenceUnsupported/, 'phone browsers must not try to use the desktop Discord bridge');
-assert.match(moduleScript, /Phone playback cannot update Discord activity in this web app/, 'phone users must see why Rich Presence is unavailable here');
+assert.match(moduleScript, /Listening status sharing requires the WRLD desktop companion and your desktop chat account/, 'phone users must see why Rich Presence is unavailable here');
 assert.match(moduleScript, /import \{ initAccountAuth \} from '\.\/account-auth\.mjs'/, 'the app must initialize optional account sign-in');
 assert.match(moduleScript, /initAccountAuth\(\)/, 'account sign-in handlers must be initialized');
 assert.match(moduleScript, /from '\.\/reimagined-discography\.mjs'/, 'the app must load its separate fan-made discography data');
@@ -223,7 +224,8 @@ assert.match(html, /id="desktopMusicVideoBackground" type="checkbox"/, 'Ambient 
 assert.match(moduleScript, /function setDesktopBackgroundMode\(/, 'Ambient desktop background source changes must be applied');
 assert.match(moduleScript, /storeAudio\('ambient-background-v1'/, 'custom Ambient images must be saved locally in IndexedDB');
 assert.match(moduleScript, /localStorage\.setItem\('wrld-ambient-background-v1'/, 'Ambient background adjustments must persist');
-assert.match(moduleScript, /wrld-ambient-video-background-v1/, 'music-video background preference must persist');
+assert.match(html, /id="desktopMusicVideoBackground" type="checkbox">/, 'external video must be off in the initial markup');
+assert.match(moduleScript, /localStorage\.getItem\('wrld-ambient-video-background-v1'\)==='true'/, 'external video requires a previously saved opt-in');
 assert.match(html, /id="desktopCustomBackgroundVideo" muted loop playsinline/, 'Ambient desktop must play a muted looping local background video');
 assert.match(html, /id="desktopBackgroundVideoFile" type="file" accept="video\/\*/, 'Ambient desktop must accept local video files');
 assert.match(moduleScript, /storeAudio\('ambient-video-background-v1'/, 'custom Ambient videos must be saved locally in IndexedDB');

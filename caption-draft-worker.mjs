@@ -14,7 +14,7 @@ self.onmessage = async ({ data: { samples, wordTimestamps } }) => {
     self.postMessage({ state: 'transcribing' });
     const result = await transcribe(samples, { return_timestamps: wordTimestamps ? 'word' : true, chunk_length_s: 30, stride_length_s: 5, do_sample: false });
     self.postMessage({ state: 'complete', chunks: result.chunks || [] });
-  } catch (error) {
-    self.postMessage({ state: 'error', message: error.message || 'Caption generation failed.' });
+  } catch {
+    self.postMessage({ state: 'error', message: 'The speech model could not finish these captions. Check your connection and available memory, then try again.' });
   }
 };

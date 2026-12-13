@@ -22,6 +22,6 @@ export async function readCommunityLyrics(page, signal) {
         String(Math.floor(ms / 1000) % 60).padStart(2,'0') + '.' + String(ms % 1000).padStart(3,'0') + ']' + line.text;
     }).join('\n') : plain;
     return {text, plain, page:creditedPage, readOnly:true,
-      source:data.from ? 'JuiceWRLD.io lyrics · words from another release' : 'JuiceWRLD.io lyrics'};
+      source:data.from ? 'Community lyrics · words from another release' : 'Community lyrics'};
   } catch { return null; }
 }

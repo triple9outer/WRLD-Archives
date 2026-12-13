@@ -5,6 +5,21 @@ const PROJECT_ALBUMS = new Map([
   ['off the rip|v1', 'The Outsiders'],
 ]);
 
+// Presentation only. Preserve original metadata, including titles and artist credits.
+export function displayEdition(value) {
+  return String(value ?? '')
+    .replace(/\bSoundCloud (?=single\b|singles & features\b)/gi, 'audio ')
+    .replace(/\bYouTube (?=single\b|singles & features\b)/gi, 'video ')
+    .replace(/^(audio|video)\b/, label => label[0].toUpperCase() + label.slice(1));
+}
+
+export function displayArchiveNote(note) {
+  return String(note ?? '')
+    .replace(/\b(?:on|to|via) (?:SoundCloud|YouTube|Spotify|Apple Music)\b/gi, 'online')
+    .replace(/\b(?:on|to|via) (?:Instagram|Twitter|TikTok) Live\b/gi, 'during a livestream')
+    .replace(/\b(?:on|to|via) (?:Instagram|Twitter|TikTok)\b/gi, 'on social media');
+}
+
 export function normalizeCatalogKey(value) {
   return String(value ?? '')
     .normalize('NFKD')

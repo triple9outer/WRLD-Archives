@@ -92,11 +92,11 @@ function mergeLocalChanges(baseline, local, remote) {
 }
 
 function formatSyncError(error) {
-  const message = String(error?.message || error || 'Unknown Supabase error');
+  const message = String(error?.message || error || '');
   if (/relation .* does not exist|could not find the table|schema cache|permission denied/i.test(message)) {
-    return 'Cloud sync needs its Supabase tables. Run supabase/cloud-library.sql in the project SQL Editor, then refresh.';
+    return 'The archive’s library database needs to be set up. Your changes are saved on this device.';
   }
-  return `Cloud sync could not reach Supabase. Your changes remain on this device. (${message.slice(0, 180)})`;
+  return 'Cloud sync is unavailable. Your changes are saved on this device.';
 }
 
 export function initCloudLibrarySync({ getLocalState, applyRemoteState, onStatus = () => {} }) {

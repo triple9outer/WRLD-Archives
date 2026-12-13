@@ -333,7 +333,7 @@ async function handleOriginalLrc(request, env, url) {
 }
 
 async function handleGet(request, env, url, headOnly = false) {
-  if (!env?.AUDIO_BUCKET) return json({ error: 'R2 storage is not connected to this Cloudflare Pages project yet.' }, 503);
+  if (!env?.AUDIO_BUCKET) return json({ error: 'Cloud audio storage hasn’t been connected yet.' }, 503);
   if (url.searchParams.has('originalLrc')) return handleOriginalLrc(request, env, url);
   if (url.searchParams.has('lyrics')) return handleLyrics(request, env, url);
   if (url.searchParams.has('cover')) {
@@ -467,7 +467,7 @@ async function handleUpload(request, env, url) {
     return json({ error: 'Publisher access is not configured. Set WRLD_CLOUD_ADMIN_TOKEN to at least 24 characters in the production environment.' }, 503);
   }
   if (!adminAuthorized(request, env)) return json({ error: 'The Cloud audio admin token is missing or incorrect.' }, 401);
-  if (!env?.AUDIO_BUCKET) return json({ error: 'R2 storage is not connected to this Cloudflare Pages project yet.' }, 503);
+  if (!env?.AUDIO_BUCKET) return json({ error: 'Cloud audio storage hasn’t been connected yet.' }, 503);
 
   if (request.method === 'PUT' && url.searchParams.has('originalLrc')) return handleOriginalLrc(request,env,url);
   if (request.method === 'PUT') return handleLyrics(request, env, url, true);

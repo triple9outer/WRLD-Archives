@@ -288,7 +288,7 @@ export function mountDailyListening(api) {
     const today = todayKey();
     if (localStorage.getItem(LAST_CHECK_KEY) === today || !navigator.onLine) return 0;
     if (Number(localStorage.getItem(RETRY_KEY) || 0) > Date.now()) return 0;
-    host.querySelector('#dailySyncStatus').textContent = 'Checking Apple’s official Juice WRLD release catalog…';
+    host.querySelector('#dailySyncStatus').textContent = 'Checking for new Juice WRLD releases…';
     let completed = false;
     try {
       const endpoint = new URL('https://itunes.apple.com/lookup');

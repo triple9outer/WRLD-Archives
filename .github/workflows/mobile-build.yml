@@ -9,10 +9,10 @@ on:
   workflow_dispatch:
     inputs:
       build_ios_archive:
-        description: Also build an unsigned iOS device archive
+        description: Include the unsigned iOS device archive
         type: boolean
         required: false
-        default: false
+        default: true
 
 permissions:
   contents: read
@@ -167,7 +167,7 @@ jobs:
           path: mobile/artifacts/WRLD-Archives-simulator.zip
           if-no-files-found: error
       - name: Archive for iOS devices without distribution credentials
-        if: inputs.build_ios_archive
+        if: github.event_name == 'push' || inputs.build_ios_archive
         run: |
           archive="$RUNNER_TEMP/WRLD-Archives.xcarchive"
           xcodebuild -workspace "$WRLD_WORKSPACE" -scheme "$WRLD_SCHEME" -configuration Release \
@@ -176,7 +176,7 @@ jobs:
           test "${#apps[@]}" -eq 1 && test -s "${apps[0]}/main.jsbundle"
           ditto -c -k --sequesterRsrc --keepParent "$archive" artifacts/WRLD-Archives-unsigned.xcarchive.zip
       - uses: actions/upload-artifact@v4
-        if: inputs.build_ios_archive
+        if: github.event_name == 'push' || inputs.build_ios_archive
         with:
           name: ios-device-archive-unsigned
           path: mobile/artifacts/WRLD-Archives-unsigned.xcarchive.zip

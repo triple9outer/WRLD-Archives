@@ -16,7 +16,7 @@ function makeRequest(query = 'title=Robbery&artist=Juice+WRLD&duration=240', hea
 test('reports missing secret without contacting Musixmatch', async () => {
   const response = await onRequestGet({ request: makeRequest(), env: {} });
   assert.equal(response.status, 503);
-  assert.equal((await response.json()).error, 'Musixmatch lookup is not configured on this host yet.');
+  assert.equal((await response.json()).error, 'Synced lyric search hasn’t been set up yet.');
   assert.match(response.headers.get('cache-control'), /no-store/);
 });
 

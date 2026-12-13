@@ -1,6 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { filterCatalogTracks, mergeApiAlbums, mergeApiCatalog, normalizeApiSong, nativeListeningUrl } from './catalog.mjs';
+import { displayArchiveNote, displayEdition, filterCatalogTracks, mergeApiAlbums, mergeApiCatalog, normalizeApiSong, nativeListeningUrl } from './catalog.mjs';
+
+test('edition labels distinguish audio and video singles and preserve other version details', () => {
+  assert.equal(displayEdition('SoundCloud single · Jul 2017'),'Audio single · Jul 2017');
+  assert.equal(displayEdition('Session for the YouTube single and v1'),'Session for the video single and v1');
+  assert.equal(displayEdition('v2 · 2017 studio mix'),'v2 · 2017 studio mix');
+  assert.equal(displayEdition(undefined),'');
+  assert.equal(displayEdition('SoundCloud Singles & Features'),'Audio Singles & Features');
+  assert.equal(displayArchiveNote('Released on SoundCloud as a single track.'),'Released online as a single track.');
+  assert.equal(displayArchiveNote("Song was originally called 'Twitter Beef'."),"Song was originally called 'Twitter Beef'.");
+});
 
 test('external player links follow the exact available recording through refreshes',()=>{
   const first={id:95062,name:'10 Feet (v3)',category:'unreleased',has_audio:true};

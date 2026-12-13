@@ -1,8 +1,11 @@
-const CACHE = 'wrld-archives-shell-v81';
+const CACHE = 'wrld-archives-shell-v82';
 const SHELL = [
   './',
   './index.html',
   './archive-glass.css',
+  './archive-guide.css',
+  './archive-guide.mjs',
+  './mobile-privacy.html',
   './fan-room.mjs',
   './track-connections.mjs',
   './cloud-lyrics-view.mjs',

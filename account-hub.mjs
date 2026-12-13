@@ -92,7 +92,7 @@ export function initAccountHub(dialog, { authorizeSpotify, importSpotify }) {
         renderBrowse();
       }
     } catch {
-      if (generation === version) status('Could not read the updated Spotify library from this device.', true);
+      if (generation === version) status('Could not read the updated library from this device.', true);
     } finally {
       if (readingVersion === version) readingVersion = null;
     }
@@ -109,7 +109,7 @@ export function initAccountHub(dialog, { authorizeSpotify, importSpotify }) {
 
   function status(text = '', error = false) {
     const node = $('hubImportStatus');
-    node.textContent = text;
+    node.textContent = error ? text.replace(/https?:\/\/[^\s<>()]+/gi, 'the music service').replace(/\bSpotify\b/gi, 'the music service') : text;
     node.toggleAttribute('data-error', error);
   }
 
@@ -117,7 +117,7 @@ export function initAccountHub(dialog, { authorizeSpotify, importSpotify }) {
     if (items === warningEntries) return;
     warningEntries = items;
     const details = $('hubWarnings');
-    details.querySelector('ul').replaceChildren(...items.map(entry => make('li', entry)));
+    details.querySelector('ul').replaceChildren(...items.map(entry => make('li', String(entry).replace(/\bSpotify\b/gi, 'the music service'))));
     details.hidden = !items.length;
     details.open = false;
   }
@@ -128,8 +128,8 @@ export function initAccountHub(dialog, { authorizeSpotify, importSpotify }) {
     $('hubImportFiles').disabled = restoring || !!operation;
     $('hubRemoveImport').disabled = restoring || !!operation;
     $('hubImportSpotify').textContent = canImport
-      ? (saved.linked ? 'Refresh from Spotify' : 'Import from Spotify')
-      : (saved.linked ? 'Authorize Spotify refresh' : 'Connect and import Spotify');
+      ? (saved.linked ? 'Refresh from music account' : 'Import from music account')
+      : (saved.linked ? 'Reconnect to refresh library' : 'Connect and import music library');
   }
 
   function selectTab(name) {
@@ -216,11 +216,11 @@ export function initAccountHub(dialog, { authorizeSpotify, importSpotify }) {
       }
       const href = spotifyLink(item.url);
       if (href) {
-        const link = make('a', 'Open Spotify');
+        const link = make('a', 'Open original ↗');
         link.href = href;
         link.target = '_blank';
         link.rel = 'noopener noreferrer';
-        link.setAttribute('aria-label', 'Open ' + (item.title || 'item') + ' on Spotify');
+        link.setAttribute('aria-label', 'Open ' + (item.title || 'item') + ' in your music service (opens in a new tab)');
         row.append(link);
       }
       fragment.append(row);
@@ -259,7 +259,7 @@ export function initAccountHub(dialog, { authorizeSpotify, importSpotify }) {
       source = linked ? 'linked' : 'files';
       renderBrowse(true);
     } catch {
-      if (version === generation) status('This browser could not open the saved Spotify library.', true);
+      if (version === generation) status('This browser could not open your saved music library.', true);
     } finally {
       if (version === generation) { restoring = false; updateControls(); void refreshChanged(); }
     }
@@ -298,7 +298,7 @@ export function initAccountHub(dialog, { authorizeSpotify, importSpotify }) {
     updateControls();
     try {
       if (kind === 'linked' && !canImport) {
-        status('Opening Spotify to authorize library access…');
+        status('Opening your music account to authorize library access…');
         await authorizeSpotify();
         return;
       }
@@ -312,12 +312,12 @@ export function initAccountHub(dialog, { authorizeSpotify, importSpotify }) {
             status('Playlist ' + detail.index + ' of ' + detail.total + ' · ' + detail.playlist + ' · ' + detail.count.toLocaleString() + ' items');
             return;
           }
-          const label = detail.label || collections[detail.section] || 'Spotify library';
+          const label = detail.label || collections[detail.section] || 'Music library';
           const count = detail.count ?? detail.completed;
           status(label + (count == null ? '…' : ' · ' + count.toLocaleString() + (detail.total == null ? '' : ' / ' + detail.total.toLocaleString())));
         }
       };
-      status('Reading your Spotify library…');
+      status('Reading your music library…');
       const snapshot = kind === 'files' ? await importSpotifyExport(files, options) : await importSpotify(options);
       if (generation !== version || controller.signal.aborted) return;
       saved[kind] = snapshot;
@@ -331,7 +331,7 @@ export function initAccountHub(dialog, { authorizeSpotify, importSpotify }) {
         if (generation === version) status('Import is open for this session. Browser storage could not save it.', true);
       }
     } catch (error) {
-      if (generation === version && !controller.signal.aborted) status(error?.message || 'Could not import from Spotify.', true);
+      if (generation === version && !controller.signal.aborted) status(error?.message || 'Could not import your music library.', true);
     } finally {
       if (generation === version && operation === controller) { operation = undefined; updateControls(); void refreshChanged(); }
     }
@@ -340,7 +340,7 @@ export function initAccountHub(dialog, { authorizeSpotify, importSpotify }) {
   $('hubRemoveImport').addEventListener('click', async event => {
     const owner = userId, kind = source, version = generation;
     if (!owner || operation || !saved[kind]) return;
-    if (!window.confirm('Remove this Spotify import from WRLD Archives on this device?')) return;
+    if (!window.confirm('Remove this music library import from WRLD Archives on this device?')) return;
     const button = event.currentTarget;
     const lock = new AbortController();
     operation = lock;

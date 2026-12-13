@@ -34,7 +34,7 @@ export async function readNativeLyrics(page, signal) {
     const song = await response.json();
     if (String(song.id) !== id) return null;
     const result = usableSourceLyrics(song.synced_lyrics, song.lyrics);
-    return result && {...result, source:'JuiceWRLDAPI lyrics', page, readOnly:true};
+    return result && {...result, source:'Catalog lyrics', page, readOnly:true};
   } catch { return null; }
 }
 
@@ -49,6 +49,6 @@ export async function readLrclibLyrics(page, signal) {
     const song = await response.json();
     if (String(song.id) !== id || song.instrumental) return null;
     const result = usableSourceLyrics(song.syncedLyrics,song.plainLyrics);
-    return result && {...result, source:'LRCLIB lyrics', page, readOnly:true};
+    return result && {...result, source:'Lyric directory', page, readOnly:true};
   } catch { return null; }
 }

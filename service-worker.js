@@ -1,4 +1,4 @@
-const CACHE = 'wrld-archives-shell-v85';
+const CACHE = 'wrld-archives-shell-v86';
 const SHELL = [
   './',
   './index.html',
@@ -99,5 +99,12 @@ self.addEventListener('fetch', event => {
       caches.open(CACHE).then(cache => cache.put(request, copy));
     }
     return response;
-  }).catch(async () => (await caches.match(request)) || (request.mode === 'navigate' ? caches.match('./index.html') : Response.error())));
+  }).catch(async () => {
+    const cache = await caches.open(CACHE);
+    const cached = await cache.match(request);
+    if (request.mode !== 'navigate') return cached || Response.error();
+    if (cached && !cached.redirected) return cached;
+    // Pages redirects index.html to the root. Offline navigations need the final shell.
+    return (await cache.match('./')) || Response.error();
+  }));
 });

@@ -203,3 +203,20 @@ body .project .projectCover {border-radius:8px!important}
 }
 @media(max-width:640px) {.listeningFilters {grid-template-columns:repeat(2,minmax(0,1fr))}.listeningFilters label:first-child {grid-column:1/-1}}
 @media(max-width:360px) {.listeningFilters {grid-template-columns:minmax(0,1fr)}}
+
+#lyricLineSearch {min-width:0;text-align:start}
+#lyricLineSearch summary {width:fit-content;cursor:pointer;color:#e3d7ee}
+#lyricLineSearch input {width:100%;margin-top:.5rem}
+#lyricLineSearch small {display:block;margin:.25rem 0;color:#decee8}
+#lyricLineSearch ul {padding:0;margin:0;max-height:min(24dvh,12rem);list-style:none;overflow-y:auto;overscroll-behavior:contain}
+#lyricLineSearch button {display:flex;align-items:baseline;gap:.75rem;width:100%;min-height:44px;text-align:start;white-space:normal}
+#lyricLineSearch button span:first-child {font-variant-numeric:tabular-nums;color:#e3cbff}
+#lyricLineSearch button span:last-child {overflow-wrap:anywhere}
+#nowPlayingDialog .nowPlayingLyricsPanel:has(#lyricLineSearch[open]) {overflow-y:auto}
+@media(max-width:760px) {
+  #nowPlayingDialog .nowPlayingLyricsPanel:has(#lyricLineSearch[open]) {height:auto}
+  #nowPlayingDialog .nowPlayingLyricsPanel:has(#lyricLineSearch[open]) #nowPlayingLyrics {flex:auto;height:28dvh}
+}
+
+html {scroll-padding-bottom:var(--player-clearance, 150px)}
+body > main {padding-bottom:var(--player-clearance, 150px)!important}

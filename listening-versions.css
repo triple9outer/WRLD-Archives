@@ -1,0 +1,24 @@
+#listeningDialog [hidden] {display:none}
+#listeningDialog .listeningBack {min-height:44px}
+#listeningDialog.listeningVersions #listeningRows li {
+  grid-template-columns:48px minmax(0,1fr) auto;
+  gap:4px 12px;
+  padding:14px 0;
+}
+.listeningVersions .listeningCover {grid-row:1}
+.listeningVersions .listeningDuration {
+  color:var(--muted);
+  font-size:.85rem;
+  font-variant-numeric:tabular-nums;
+}
+.listeningVersions #listeningRows .listeningActions {
+  grid-column:2/-1;
+  justify-content:flex-start;
+  max-width:none;
+}
+.listeningInfo .listeningOrigin {color:var(--app-accent);font-weight:700}
+@media(max-width:480px) {
+  #listeningDialog.listeningVersions #listeningRows li {grid-template-columns:44px minmax(0,1fr) auto;gap:6px 8px}
+  .listeningVersions #listeningRows .listeningActions {grid-column:1/-1}
+  .listeningVersions .listeningDuration {max-width:4.5rem;text-align:end}
+}

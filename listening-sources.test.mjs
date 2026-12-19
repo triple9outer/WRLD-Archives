@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {listeningRecordings,listeningSourceById,listeningSourceForTrack,searchListeningSources} from './listening-sources.mjs';
+import {listeningRecordings,listeningSourceById,listeningSourceForTrack,listeningVersionsFor,searchListeningSources} from './listening-sources.mjs';
 import {collectListeningRows} from './scripts/refresh-listening-sources.mjs';
 
 test('the listening index is unique by exact provider edition and links only to attributed song pages',()=>{
@@ -63,4 +63,29 @@ test('reviewed catalog links require playable, compatible editions even for song
   assert.equal(listeningSourceForTrack(item,page+'?copy=1'),null);
   assert.equal(listeningSourceForTrack(item,'https://juicewrld.io/song/10-feet-drfl-sessions'),null);
   assert.equal(listeningSourceForTrack(item,''),null);
+});
+
+test('Versions follows exact catalog families across releases, remixes, sessions and alternate titles',()=>{
+  const versions=listeningVersionsFor('lucid-dreams-gbgr');
+  assert.equal(versions.length,listeningRecordings.filter(record=>record.family==='lucid-dreams').length);
+  for (const member of versions) {
+    assert.equal(member.family,'lucid-dreams');
+    assert.equal(listeningVersionsFor(member.id),versions);
+    assert.equal(member,listeningSourceById(member.id));
+  }
+  assert.equal(versions.find(row=>row.id==='lucid-dreams-gbgr-released').duration,240);
+  assert.equal(versions.find(row=>row.id==='lucid-dreams-jw999-sessions').hasAudio,false);
+  assert.ok(versions.some(row=>row.status==='unsurfaced'));
+  assert.ok(versions.some(row=>row.title==='lucid dreams (forget me)'));
+});
+
+test('Versions keeps identical titles in different source families apart and rejects title lookups',()=>{
+  const session=listeningSourceById('all-talk-gbgr-sessions');
+  const unrelated=listeningSourceById('all-talk-drfl');
+  assert.equal(unrelated.title,session.title);
+  const versions=listeningVersionsFor('all-talk-gbgr');
+  assert.ok(versions.includes(session));
+  assert.ok(!versions.includes(unrelated));
+  assert.deepEqual(listeningVersionsFor('High Tide'),[]);
+  assert.deepEqual(listeningVersionsFor('high-tide-aff').map(row=>row.id),['high-tide-aff']);
 });

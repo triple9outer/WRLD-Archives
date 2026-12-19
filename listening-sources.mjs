@@ -15,6 +15,23 @@ export const listeningRecordings=rows.map(([id,title,version,status,duration,fam
 })).sort((a,b)=>Number(numberedTitle(b.title))-Number(numberedTitle(a.title)) || titleOrder.compare(a.title,b.title) || titleOrder.compare(a.version,b.version) || a.id.localeCompare(b.id));
 
 const byId=new Map(listeningRecordings.map(row=>[row.id,row]));
+const families=new Map();
+for (const recording of listeningRecordings) {
+  if (!recording.family) continue;
+  if (!families.has(recording.family)) families.set(recording.family,[]);
+  families.get(recording.family).push(recording);
+}
+const statusOrder=['released','leaked','session','misc','unsurfaced'];
+for (const members of families.values()) {
+  members.sort((a,b)=>statusOrder.indexOf(a.status)-statusOrder.indexOf(b.status));
+  Object.freeze(members);
+}
+
+// Resolve an edition ID first. Similar names can refer to unrelated catalog families.
+export function listeningVersionsFor(id) {
+  return families.get(byId.get(id)?.family) || [];
+}
+
 const searchable=listeningRecordings.map(row=>({
   row, text:searchText([row.title,row.version,row.family,row.status,row.era,row.project].join(' ')),
   versions:recordingVersions(row.title+' '+row.version)

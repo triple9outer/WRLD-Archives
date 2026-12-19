@@ -82,17 +82,42 @@ export function normalizeApiSong(song) {
 
 export function mergeApiCatalog(existingTracks, apiSongs, createId = () => crypto.randomUUID()) {
   const tracks = existingTracks.map(track => ({ ...track }));
-  const existing = new Map(tracks.map((track, index) => [catalogTrackKey(track), index]));
+  const songs = apiSongs.map(normalizeApiSong).filter(Boolean);
+  const byEdition = new Map();
+  const existingByName = new Map();
+  const incomingByName = new Map();
+  const editionKey = (track, name) => track.sourceId ? 'id:' + track.sourceId : 'name:' + name;
+
+  for (const track of tracks) {
+    const name = catalogTrackKey(track);
+    if (track.source === 'juicewrldapi') byEdition.set(editionKey(track, name), track);
+    existingByName.set(name, existingByName.has(name) ? null : track);
+  }
+  // A local row can inherit an ID only when the whole batch agrees on its edition.
+  // Repeated appearances of one ID on different albums still count as one edition.
+  for (const song of songs) {
+    const name = catalogTrackKey(song);
+    if (!incomingByName.has(name)) incomingByName.set(name, song.sourceId);
+    else if (incomingByName.get(name) !== song.sourceId) incomingByName.set(name, null);
+  }
+
+  const primaryAlbums = new Set();
   let added = 0;
   let updated = 0;
 
-  for (const apiSong of apiSongs) {
-    const normalized = normalizeApiSong(apiSong);
-    if (!normalized) continue;
-    const key = catalogTrackKey(normalized);
+  for (const normalized of songs) {
+    const name = catalogTrackKey(normalized);
+    const key = editionKey(normalized, name);
+    let track = byEdition.get(key);
+    if (!track && incomingByName.get(name) === normalized.sourceId) {
+      const candidate = existingByName.get(name);
+      if (candidate && !candidate.sourceId && (!candidate.source || candidate.source === normalized.source)) {
+        track = candidate;
+      }
+    }
 
-    if (existing.has(key)) {
-      const track = tracks[existing.get(key)];
+    if (track) {
+      byEdition.set(key, track);
       if (track.status !== normalized.status) {
         track.status = normalized.status;
         updated++;
@@ -123,9 +148,15 @@ export function mergeApiCatalog(existingTracks, apiSongs, createId = () => crypt
       for (const [field, value] of Object.entries(normalized)) {
         if (['title', 'version', 'status', 'leakStatus', 'source', 'sourceId', 'sourceCategory'].includes(field)) continue;
         const empty = !track[field] || (Array.isArray(track[field]) && track[field].length === 0);
-        const authoritativeAlbum = field === 'album' && normalized.status === 'unreleased' && value;
-        if (field === 'albumMemberships' && value.length) {
-          track.albumMemberships = [...new Set([...(track.albumMemberships || (track.album ? [track.album] : [])), ...value])];
+        const authoritativeAlbum = field === 'album' && normalized.status === 'unreleased' && !primaryAlbums.has(track);
+        if (Array.isArray(value) && !value.length) continue;
+        if (field === 'albumMemberships') {
+          const current = track.albumMemberships || (track.album ? [track.album] : []);
+          const memberships = [...new Set([...current, ...value])];
+          if (!track.albumMemberships || memberships.length !== current.length) {
+            track.albumMemberships = memberships;
+            updated++;
+          }
           continue;
         }
         if (value && (authoritativeAlbum ? track[field] !== value : empty)) {
@@ -133,10 +164,11 @@ export function mergeApiCatalog(existingTracks, apiSongs, createId = () => crypt
           updated++;
         }
       }
+      if (normalized.album) primaryAlbums.add(track);
       continue;
     }
 
-    const track = {
+    track = {
       id: createId(),
       ...normalized,
       single: false,
@@ -146,7 +178,8 @@ export function mergeApiCatalog(existingTracks, apiSongs, createId = () => crypt
       notes: '',
     };
     tracks.push(track);
-    existing.set(key, tracks.length - 1);
+    byEdition.set(key, track);
+    if (normalized.album) primaryAlbums.add(track);
     added++;
   }
 

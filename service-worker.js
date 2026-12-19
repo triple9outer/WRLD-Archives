@@ -1,4 +1,4 @@
-const CACHE = 'wrld-archives-shell-v84';
+const CACHE = 'wrld-archives-shell-v85';
 const SHELL = [
   './',
   './index.html',
@@ -56,6 +56,9 @@ const SHELL = [
   './original-lrc-match.mjs',
   './original-lrc-recordings.mjs',
   './listening-browser.mjs',
+  './listening-versions.css',
+  './listening-resume.mjs',
+  './lyric-line-search.mjs',
   './cloud-listening.mjs',
   './cloud-listening-data.mjs',
   './listening-sources.mjs',

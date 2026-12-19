@@ -11,8 +11,9 @@ function sourceLink(record) {
   const link=document.createElement('a');
   link.href=record.url;
   link.target='_blank';link.rel='noopener noreferrer';link.className='listeningSourceLink sourceLink';
-  link.textContent='View recording details ↗';
-  link.setAttribute('aria-label','View recording details for '+[record.title,displayEdition(record.version)].filter(Boolean).join(' · ')+' (opens in a new tab)');
+  const action=record.hasAudio?'Listen on source page':'View recording details';
+  link.textContent=action+' ↗';
+  link.setAttribute('aria-label',action+' · '+[record.title,displayEdition(record.version)].filter(Boolean).join(' · ')+' (opens in a new tab)');
   return link;
 }
 
@@ -87,6 +88,7 @@ export function mountListeningBrowser({dialog,detailActions,artwork,playCloud,pa
   function render(limit=pageSize) {
     matches=searchListeningSources(search.value,filter.value);
     if (availability.value==='cloud') matches=matches.filter(record=>cloudBySource.get(record.id));
+    if (availability.value==='source') matches=matches.filter(record=>record.hasAudio && !cloudBySource.get(record.id));
     drawn=0;rows.replaceChildren();appendRows(limit);
   }
   function filterChanged() {preview.close();render()}

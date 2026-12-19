@@ -5,7 +5,7 @@ import ids from './juicewrldio-lrc-index.mjs';
 
 test('every original is attached once under its own source identity and searchable song label',()=>{
   assert.deepEqual(new Set(originalLrcRecordings.map(row=>row.id)),new Set(ids));
-  assert.equal(originalLrcRecordings.length,1752);
+  assert.equal(originalLrcRecordings.length, ids.length);
   assert.ok(originalLrcRecordings.every(row=>row.title.trim() && row.status.trim()));
 });
 test('title and version can come from a file, a version field, or corroborated edition metadata',()=>{

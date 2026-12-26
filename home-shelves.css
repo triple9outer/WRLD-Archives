@@ -1,0 +1,149 @@
+/* Home shares the user's accent and the covers already saved in the catalog. */
+#homeHub {
+  --home-ink: #f9f6ff;
+  --home-accent: var(--app-accent, #bd7cff);
+  container-type: inline-size;
+  gap: clamp(12px, 1.6vw, 22px);
+}
+#homeHub .homeBrowseLinks {
+  display: flex; align-items: center; gap: 7px; overflow-x: auto; scrollbar-width: none;
+  max-width: 100%; padding: 3px 1px; overscroll-behavior-x: contain;
+}
+.homeBrowseLinks::-webkit-scrollbar { display: none; }
+#homeHub .homeBrowseLinks button {
+  flex: none; min-height: 38px; padding: 6px 15px; border-radius: 999px!important;
+  border: 1px solid #ffffff19!important; background: #ffffff0e!important; color: #e8e5ee!important;
+  font: 650 13px/1.15 'DM Sans', sans-serif; box-shadow: none;
+}
+#homeHub .homeBrowseLinks button:hover, #homeHub .homeBrowseLinks button:focus-visible {
+  background: color-mix(in srgb, var(--home-accent) 23%, #17141c)!important;
+  border-color: var(--home-accent)!important; color: #fff!important;
+}
+#homeHub .homeWelcome {
+  position: relative; isolation: isolate; overflow: hidden; display: grid;
+  grid-template-columns: minmax(0,1.27fr) minmax(0,.86fr); gap: clamp(4px, 2vw, 30px);
+  align-items: center; border-radius: 19px;
+  padding: clamp(27px,4.8cqw,68px); min-height: clamp(250px,31cqw,402px);
+  color: var(--home-ink); border: 1px solid #ffffff22;
+  background: color-mix(in srgb, var(--home-accent) 28%, #120c1c);
+  box-shadow: 0 14px 35px #09050e38;
+}
+#homeHub .homeWelcome::before {
+  content: ''; position: absolute; inset: -8px; z-index: -2; pointer-events: none;
+  background: var(--archive-hero-cover) 50% 41% / cover;
+  opacity: .55; filter: saturate(.7) blur(3px);
+}
+#homeHub .homeWelcome::after {
+  content: ''; display:block; position:absolute; inset:0; z-index:-1; pointer-events:none;
+  background: linear-gradient(100deg, #120d20f5 0%, #221433ce 32%, transparent 88%),
+    linear-gradient(0deg, #100b1b99, transparent 55%),
+    linear-gradient(140deg, transparent 22%, color-mix(in srgb, var(--home-accent) 40%, transparent) 72%, #361a4544);
+}
+#homeHub .homeWelcomeCopy {position:relative; z-index:1; min-width:0}
+#homeHub .homeWelcomeCopy>.homeEyebrow {
+  display:flex; align-items:center; gap:8px; font:750 10px/1.2 'Space Grotesk',sans-serif;
+  color:#f4ebff; letter-spacing:.17em; text-transform:uppercase;
+}
+#homeHub .homeWelcomeCopy>.homeEyebrow::before {
+  content:''; height:2px; width:22px; flex:none; background:var(--home-accent);
+}
+#homeHub .homeWelcomeCopy h2 {
+  max-width:16ch; color:#fff; margin:.14em 0; font:700 clamp(38px,6.7cqw,86px)/.97 'Space Grotesk','DM Sans',sans-serif;
+  letter-spacing:-.073em; text-wrap:balance; overflow-wrap:break-word;
+}
+#homeHub #homeSpotlightArtist {
+  margin:11px 0 0; color:#f9f3ff; font:650 clamp(12px,1.38cqw,17px)/1.35 'DM Sans',sans-serif;
+}
+#homeSpotlightCount {font-weight:450;color:#e3d5ee}
+#homeHub .homeWelcomeActions {margin-top:clamp(18px,2.15cqw,29px); display:flex; gap:8px; flex-wrap:wrap}
+#homeHub .homeWelcomeActions button {
+  display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:42px;
+  padding:9px 18px; border:1px solid transparent!important; border-radius:999px!important;
+  color:#1a1023!important; background:#f9f7fb!important; font:750 13px/1.1 'DM Sans',sans-serif; box-shadow:none;
+}
+#homeHub .homeWelcomeActions button[hidden], #homeSpotlightPicker[hidden] {display:none}
+#homeHub .hasPlayableAlbum #homeOpenSpotlight {
+  color:#fff!important; background:#1a1226a1!important; border-color:#ffffff62!important;
+}
+#homePlaySpotlight::before {content:''; border-block:5px solid transparent; border-left:8px solid currentColor}
+#homeHub .homeAlbumObject {
+  position:relative; justify-self:center; width:min(70%,240px); aspect-ratio:1;
+  transform:translateX(-9%) rotate(-6deg); isolation:isolate;
+}
+#homeHub #homeSpotlightArt {
+  display:block; width:100%; height:100%; max-height:none; max-width:none; border-radius:4px;
+  object-fit:cover; border:1px solid #ffffff44; box-shadow:0 15px 28px #08030f80;
+}
+#homeHub .homeVinyl {
+  position:absolute; left:35%; top:2%; height:96%; aspect-ratio:1; z-index:-1; border-radius:50%;
+  border:1px solid #aa97bd9c; box-shadow:5px 8px 18px #09050da3;
+  background:radial-gradient(circle, #0b0810 0 2%, #c79eda 2.8% 5%, #774c8b 6% 25%, transparent 26%),
+    repeating-radial-gradient(circle, transparent 0 1.4px, #d3bfde27 1.6px, transparent 2.3px),
+    conic-gradient(from 25deg, #17131c, #27202e 21%, #a399aa 30%, #302138 42%, #110f16 63%, #6a6073 82%, #201926 96%);
+}
+#homeSpotlightPicker {
+  position:absolute; right:14px; bottom:5px; display:flex; gap:1px; align-items:center;
+}
+#homeHub #homeSpotlightPicker button {
+  position:relative; width:24px; height:28px; min-width:0; min-height:0; padding:0; border:0!important; box-shadow:none;
+  color:#fff!important; background:transparent!important;
+}
+#homeSpotlightPicker button::before {
+  display:block; content:''; margin:auto; height:4px; width:9px; border-radius:20px;
+  background:#fff9; box-shadow:0 1px 3px #0006; transition:width .16s ease;
+}
+#homeSpotlightPicker button[aria-pressed=true]::before {width:20px;background:#fff}
+#homeHub .homeShortcutsHead,#homeHub .homeDiscographyHead {display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0 -6px}
+#homeHub .quickHeading,#homeHub .homeDiscographyHead h2 {margin:0;font:700 clamp(21px,2.5cqw,32px)/1.1 'DM Sans',sans-serif;letter-spacing:-.045em}
+#homeHub #homeShuffleArchive {padding:4px 0;min-height:36px;color:#dfd8e8!important;background:transparent!important;border:0!important;box-shadow:none;font:650 12px/1.2 'DM Sans',sans-serif}
+#homeHub #homeShuffleArchive:hover {color:var(--home-accent)!important}
+#homeHub .archiveQuickPicks {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#homeHub .archiveQuickPicks>button {
+  gap:10px; min-height:48px; border:1px solid #ffffff0d!important; border-radius:7px!important; box-shadow:none;
+  background:color-mix(in srgb, var(--app-canvas,#161219) 87%, #d5c9e0)!important;
+  font:700 clamp(12px,1.28cqw,16px)/1.2 'DM Sans',sans-serif;
+}
+#homeHub .archiveQuickPicks>button:hover {background:color-mix(in srgb, var(--home-accent) 18%, #19151d)!important}
+#homeHub .archiveQuickPicks img {min-height:0;width:clamp(42px,5.1cqw,64px);aspect-ratio:1;object-fit:cover}
+#homeHub .homeShelfArrows {display:flex;align-items:center;gap:5px}
+#homeHub .homeShelfArrows button {
+  width:32px; height:32px; min-height:0; padding:0 0 3px;
+  font:400 25px/1 'DM Sans',sans-serif; border-radius:50%!important;
+  color:var(--home-ink)!important;background:#ffffff0f!important;border:1px solid #ffffff24!important;box-shadow:none;
+}
+#homeHub .homeShelfArrows button:disabled {opacity:.3}
+#homeHub #releasedProjects {gap:clamp(12px,1.5cqw,20px);scroll-snap-type:x proximity;scrollbar-width:thin;scrollbar-color:#ffffff2b transparent}
+#homeHub #releasedProjects>.project {
+  position:relative;display:flex;flex-flow:column nowrap;align-items:stretch;justify-content:start;
+  flex:0 0 clamp(132px,17.6cqw,216px);min-width:0;padding:0;gap:8px;scroll-snap-align:start;
+  border:0!important;border-radius:5px!important;box-shadow:none!important;background:transparent!important;text-align:left;
+}
+#homeHub #releasedProjects>.project:hover {background:transparent!important}
+#homeHub #releasedProjects .projectCover {
+  position:relative;width:100%!important;height:auto!important;aspect-ratio:1;
+  margin:0;border-radius:7px!important;overflow:hidden;box-shadow:none!important;
+}
+#homeHub #releasedProjects .project:focus-visible, #homeHub :is(.homeBrowseLinks,.homeShelfArrows,.homeWelcomeActions,.homeSpotlightPicker) button:focus-visible {
+  outline:2px solid #f6ebff; outline-offset:-2px;
+}
+#homeHub #releasedProjects .project:hover .projectCover {box-shadow:inset 0 0 0 1px #fff6!important}
+#homeHub #releasedProjects .projectCopy {display:grid;align-content:start;gap:4px;width:100%;padding:0 2px}
+#homeHub #releasedProjects .projectCopy b {display:block;overflow:visible;color:#f7f4f9;font:700 clamp(13px,1.4cqw,16px)/1.18 'DM Sans',sans-serif;text-wrap:pretty}
+#homeHub #releasedProjects .projectCopy>span {color:#c0b6c7!important;font:500 12px/1.24 'DM Sans',sans-serif}
+@container (max-width:710px) {
+  #homeHub .homeWelcome {padding:24px;min-height:230px}
+  #homeHub .archiveQuickPicks {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #homeHub .homeWelcomeCopy h2 {font-size:clamp(32px,7.5cqw,53px)}
+}
+@container (max-width:455px) {
+  #homeHub .homeWelcome {grid-template-columns:minmax(0,1.45fr) minmax(0,.7fr);padding:19px 16px 34px;min-height:205px;gap:4px;border-radius:14px}
+  #homeHub .homeAlbumObject {width:84%}
+  #homeHub .homeWelcomeCopy h2 {font-size:clamp(27px,8cqw,39px)}
+  #homeHub .homeWelcomeCopy>.homeEyebrow {font-size:9px}
+  #homeHub .homeWelcomeActions {gap:6px;margin-top:13px}
+  #homeHub .homeWelcomeActions button {min-height:38px;padding:7px 11px;font-size:11px;gap:5px}
+  #homeHub .homeBrowseLinks button {min-height:36px;padding:5px 12px;font-size:12px}
+  #homeHub .homeVinyl {left:25%}
+  #homeHub .homeShortcutsHead,#homeHub .homeDiscographyHead {margin-top:6px}
+}
+@media(prefers-reduced-motion:reduce){#homeSpotlightPicker button::before{transition:none}}

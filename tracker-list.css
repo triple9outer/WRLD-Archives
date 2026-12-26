@@ -1,0 +1,170 @@
+/* Keep the tracker readable at its available width, including beside the desktop library rail. */
+#list {
+  container-type:inline-size;
+  border-radius:14px;
+  border:1px solid var(--glass-edge,#ffffff19);
+  background:color-mix(in srgb,var(--app-canvas,#15101c) 87%,transparent);
+  overflow:hidden;
+}
+#list .trackerRow, #list .trackerHeading {
+  --tracker-columns:34px minmax(100px,1.75fr) minmax(70px,.92fr) minmax(70px,.64fr) 48px minmax(145px,auto);
+  display:grid;
+  grid-template-columns:var(--tracker-columns)!important;
+  align-items:center;
+  gap:8px 14px;
+  width:auto;
+  max-width:none;
+  padding:8px 14px;
+  text-align:left;
+  box-sizing:border-box;
+}
+#list .trackerHeading {
+  min-height:38px;
+  font-size:.74rem;
+  font-weight:650;
+  letter-spacing:.02em;
+  color:#baafc4;
+  background:#ffffff06;
+  border-bottom:1px solid var(--glass-edge,#ffffff19);
+}
+#list .trackerHeading button, #list .trackerTitle {
+  justify-self:start;
+  min-width:0;
+  min-height:0;
+  padding:0;
+  text-align:left;
+  font:inherit;
+  line-height:1.3;
+  color:inherit;
+  background:transparent!important;
+  border:0!important;
+  border-radius:3px;
+  box-shadow:none;
+}
+#list .trackerMarker, #list .trackerToolsHeading {text-align:center}
+#list .trackerHeading button:hover, #list .trackerTitle:hover {text-decoration:underline}
+#list .trackerRow, #list .trackerRow:nth-child(even) {
+  min-height:65px;
+  border-radius:0;
+  border:0;
+  border-bottom:1px solid #ffffff0c;
+  color:#f8f4fc;
+  box-shadow:none;
+  backdrop-filter:none;
+}
+#list .trackerRow:last-child {border-bottom:none}
+#list .trackerRow[data-current=true] {background:color-mix(in srgb,var(--app-accent,#bd7cff) 12%,transparent)!important}
+#list .trackerRow[data-current=true] .trackerTitle {color:var(--app-accent,#d3a5ff)}
+#list .trackerRow .trackerIdentity {
+  justify-self:stretch;justify-content:flex-start;text-align:left;white-space:normal;
+  grid-column:auto!important;
+  grid-row:auto!important;
+  display:flex;
+  gap:10px;
+  min-width:0;
+  align-items:center;
+}
+#list .trackerIdentity .coverTile {width:44px;height:44px;flex:0 0 44px;border-radius:6px;overflow:hidden}
+#list .trackerCopy {display:grid;justify-items:start;gap:2px;min-width:0}
+#list .trackerTitle {font-weight:670;font-size:.91rem;overflow-wrap:anywhere;white-space:normal}
+#list .trackerSubtitle, #list .trackerProject, #list .trackerDuration {color:#c4bccb;font-size:.78rem;line-height:1.35;overflow-wrap:anywhere}
+#list .trackerDuration {font-variant-numeric:tabular-nums;text-align:right}
+#list .trackerType,#list .trackerMobileStatus {
+  justify-self:start;
+  font-size:.73rem;
+  color:#ccc3d2;
+}
+#list .trackerMobileStatus {display:none}
+#list .trackerType::before, #list .trackerMobileStatus::before {
+  display:inline-block;
+  content:'';
+  width:6px;height:6px;
+  border-radius:50%;
+  margin-right:6px;
+  vertical-align:middle;
+  background:#bba0cc;
+}
+#list [data-state=released]::before {background:#80d0af}
+#list [data-state=local]::before {background:#80b6d3}
+#list .trackerHeading .trackerType::before {content:none}
+#list .trackerPlay, #list .trackerQuick > button,#list .trackerQuick > label {
+  display:inline-flex;align-items:center;justify-content:center;gap:4px;
+  min-width:32px;min-height:34px;height:auto;width:auto;
+  padding:4px 6px;
+  margin:0;
+  color:#ece7f2!important;
+  background:transparent!important;
+  border:1px solid transparent!important;
+  box-shadow:none;
+  border-radius:999px;
+}
+#list .trackerPlay {width:34px;height:34px;color:#f3ebfc!important;background:#ffffff0c!important}
+#list .trackerPlay:disabled {opacity:.35;cursor:default}
+#list .trackerPlay:not(:disabled):hover, #list .trackerQuick > :hover, #list .trackerQuick [aria-expanded=true],#list .trackerQuick label:focus-within {background:#ffffff17!important}
+#list .trackerTransportIcon {
+  width:0;height:0;
+  border-style:solid;
+  border-width:6px 0 6px 9px;
+  border-color:transparent transparent transparent currentColor;
+  margin-left:2px;
+}
+#list [data-playing=true] .trackerPlay {color:var(--app-accent,#d3a5ff)!important}
+#list [data-playing=true] .trackerTransportIcon {width:10px;height:12px;margin:0;border-width:0 3px;border-color:currentColor;box-sizing:border-box}
+#list .trackerQuick {display:flex;align-items:center;justify-content:flex-end;gap:2px;min-width:0}
+#list .trackerQuick .trackerHeart {font:500 1.22rem/1 system-ui,sans-serif}
+#list .trackerHeart[aria-pressed=true] {color:var(--app-accent,#d3a5ff)!important}
+#list .trackerMore {letter-spacing:.04em;font:800 .83rem/1 system-ui,sans-serif}
+#list .trackerQuick .trackerAddAudio {font-size:.73rem;font-weight:600;cursor:pointer;position:relative;white-space:nowrap;border-color:#ffffff24!important}
+#list .trackerRow .audioBtn {position:relative}
+#list .trackerRow .audioBtn input[type=file] {display:block;position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;margin:0;padding:0}
+#list .trackerRow :focus-visible, #list .trackerRow .audioBtn:focus-within,#list .trackerHeading button:focus-visible {outline:2px solid var(--app-accent,#bd7cff);outline-offset:2px}
+#list .trackerExtras:not([hidden]) {display:block;grid-column:1/-1;grid-row:auto;min-width:0;padding:12px;border:1px solid #ffffff1a;background:#ffffff06;border-radius:10px}
+#list .trackerExtras[hidden] {display:none}
+#list .trackerExtras .trackerCredits {margin:0 0 10px;color:#cec6d5;line-height:1.5;font-size:.79rem;overflow-wrap:anywhere}
+#list .trackerActionGroup {display:flex;align-items:center;flex-wrap:wrap;gap:7px}
+#list .trackerActionGroup :is(button,select,.tierRankControl,.audioBtn,.sourceLink) {min-height:34px;font-size:.77rem;white-space:normal;line-height:1.25}
+#list .trackerActionGroup :is(button,.audioBtn,.sourceLink) {padding:7px 12px}
+#list .trackerDelete {color:#ffd3da!important}
+#list [data-load-more] {margin:14px}
+@container (max-width:860px) {
+  #list .trackerRow, #list .trackerHeading {--tracker-columns:34px minmax(100px,1fr) minmax(70px,.49fr) minmax(68px,.35fr) auto;gap:6px 10px}
+  #list .trackerDuration {display:none}
+}
+@container (max-width:665px) {
+  #list .trackerRow, #list .trackerHeading {--tracker-columns:34px minmax(0,1fr) auto;gap:6px 8px;padding-inline:8px}
+  #list .trackerProject,#list .trackerType {display:none}
+  #list .trackerMobileStatus {display:block}
+  #list .trackerQuick > :is(button,label),#list .trackerPlay {min-height:44px;min-width:36px}
+  #list .trackerCopy {gap:3px}
+  #list .trackerIdentity .coverTile {width:38px;height:38px;flex-basis:38px}
+}
+@container (max-width:445px) {
+  #list .trackerQuick {gap:0}
+  #list .trackerQuick > .trackerHeart {display:none}
+  #list .trackerQuick > label {min-width:34px}
+  #list .trackerQuick .trackerAddAudio {font-size:.71rem;padding:3px 7px}
+  #list .trackerQuick .trackerAddAudio > span[aria-hidden] {display:none}
+  #list .trackerFavoriteExtra {display:inline-flex}
+  #list .trackerTitle {font-size:.85rem}
+  #list .trackerSubtitle, #list .trackerMobileStatus {font-size:.7rem}
+}
+@container (min-width:445.01px) {
+  #list .trackerFavoriteExtra {display:none}
+}
+
+/* On phones the cover is also the play target, leaving room for full song titles. */
+@container (max-width:445px) {
+  #list .trackerRow {--tracker-columns:44px minmax(0,1fr) auto;column-gap:8px}
+  #list .trackerHeading {--tracker-columns:44px minmax(0,1fr) auto}
+  #list .trackerRow .trackerIdentity {
+  justify-self:stretch;justify-content:flex-start;text-align:left;white-space:normal;display:contents}
+  #list .trackerIdentity .coverTile {grid-area:1/1;width:44px;height:44px}
+  #list .trackerCopy {grid-area:1/2}
+  #list .trackerRow > .trackerQuick {grid-area:1/3}
+  #list .trackerRow > .trackerPlay {position:relative;z-index:1;grid-area:1/1;width:44px;height:44px;border-radius:6px;background:transparent!important}
+  #list .trackerPlay::before {position:absolute;content:'';right:1px;bottom:1px;width:22px;height:22px;background:#15101e;border:1px solid #ffffff80;border-radius:50%}
+  #list .trackerPlay .trackerTransportIcon {position:absolute;right:8px;bottom:7px;border-width:5px 0 5px 8px}
+  #list [data-playing=true] .trackerPlay .trackerTransportIcon {border-width:0 3px;height:10px;right:8px;bottom:7px}
+  #list .trackerPlay:disabled {opacity:1}
+  #list .trackerPlay:disabled .trackerTransportIcon {opacity:.55}
+}

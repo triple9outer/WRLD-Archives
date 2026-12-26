@@ -1,0 +1,228 @@
+/* The persistent transport keeps the recording, timeline, and playback tools in reach. */
+#player#player.streamDock {
+  --dock-ink: #f6f4f9;
+  --dock-muted: #b6b2bf;
+  --dock-fill: var(--app-accent, #bd7cff);
+  --dock-line: #ffffff22;
+  z-index: 51 !important;
+  position: fixed;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  width: auto !important;
+  max-width: none;
+  min-height: 0;
+  max-height: min(79dvh, 680px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  align-items: stretch;
+  flex-direction: column;
+  gap: 0;
+  margin: 0;
+  padding: 10px max(22px,env(safe-area-inset-right)) max(11px,env(safe-area-inset-bottom)) max(22px,env(safe-area-inset-left)) !important;
+  color: var(--dock-ink);
+  background: #111014 !important;
+  border: 0 !important;
+  border-top: 1px solid #ffffff21 !important;
+  border-radius: 0 !important;
+  box-shadow: 0 -6px 28px #0003 !important;
+  backdrop-filter: none;
+}
+#player.streamDock .playerDockHeader {
+  width: 100%;
+  min-height: 60px;
+  display: grid;
+  grid-template-columns: minmax(0,1fr) minmax(244px, min(42%,600px)) minmax(0,1fr);
+  align-items: center;
+  column-gap: clamp(10px,2vw,28px);
+}
+#player.streamDock .nowExpand {
+  justify-self: start;
+  max-width: 100%;
+  min-width: 0;
+  width: auto;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  padding: 0;
+  color: var(--dock-ink);
+  border: 0;
+  background: none !important;
+  box-shadow: none;
+  text-align: left;
+}
+#player.streamDock .nowExpand:hover #nowTitle {text-decoration: underline}
+#player.streamDock .playerDockCover {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 52px;
+  height: 52px;
+  border: 1px solid #ffffff21;
+  border-radius: 7px !important;
+  background: linear-gradient(140deg,color-mix(in srgb,var(--dock-fill) 34%,#292431),#202027);
+  box-shadow: none !important;
+  color: #f3ebffcf;
+  overflow: hidden;
+}
+#player.streamDock .playerDockCover img:not([src]) {display:none}
+#player.streamDock .playerDockCover img[src] {display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#player.streamDock .playerDockCopy {display:grid;gap:3px;min-width:0;max-width:100%}
+#player.streamDock .playerDockCopy > :is(b,span) {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  letter-spacing: normal;
+  line-height: 1.26;
+}
+#player.streamDock #nowTitle {font-size:14px !important;font-weight:700}
+#player.streamDock #nowArtist {font-size:12px !important;color:var(--dock-muted) !important}
+#player.streamDock .dockCenter {display:grid;min-width:0;gap:1px}
+#player.streamDock .playerDockTransport, #player.streamDock .dockActions,
+#player.streamDock .dockVolume {display:flex;align-items:center}
+#player.streamDock .playerDockTransport {grid-column:auto;justify-self:center;gap:5px}
+#player.streamDock .dockActions {justify-content:flex-end;gap:4px;min-width:0}
+#player.streamDock .dockVolume {gap:0}
+#player.streamDock .dockIcon {display:block;width:19px;height:19px;pointer-events:none;flex:none}
+#player.streamDock .playerDockCover .dockIcon {width:27px;height:27px}
+#player.streamDock .dockButton {
+  position:relative;
+  display:inline-grid;
+  place-items:center;
+  width:36px;
+  min-width:36px;
+  height:36px;
+  min-height:36px;
+  margin:0;
+  padding:0 !important;
+  border:0 !important;
+  border-radius:50% !important;
+  background:transparent !important;
+  color:var(--dock-muted) !important;
+  box-shadow:none !important;
+}
+#player.streamDock .dockButton:hover {background:#ffffff15 !important;color:#fff !important}
+#player.streamDock .dockButton:focus-visible, #player.streamDock .nowExpand:focus-visible,
+#player.streamDock input[type=range]:focus-visible {outline:2px solid var(--dock-fill);outline-offset:1px}
+#player.streamDock .dockButton[aria-pressed=true], #player.streamDock #queueToggle[aria-expanded=true] {color:var(--dock-fill) !important}
+#player.streamDock .dockButton[aria-pressed=true]::after {
+  content:""; position:absolute; bottom:1px; width:3px; height:3px; border-radius:50%; background:currentColor;
+}
+#player.streamDock #playerCompactToggle {width:34px;min-width:34px;height:34px;min-height:34px;background:#f5f3f8 !important;color:#16151a !important}
+#player.streamDock #playerCompactToggle:hover {background:#fff !important}
+#player.streamDock #playerCompactToggle .dockIcon {width:16px;height:16px}
+#player.streamDock #playerCompactToggle:not([data-playing=true]) .dockIcon-pause,
+#player.streamDock #playerCompactToggle[data-playing=true] .dockIcon-play,
+#player.streamDock #dockMute:not([data-muted=true]) .dockIcon-muted,
+#player.streamDock #dockMute[data-muted=true] .dockIcon-volume {display:none}
+#player.streamDock #playerCollapseToggle[aria-expanded=true] .dockIcon {transform:rotate(180deg)}
+#player.streamDock .playerProgress {
+  position:static;
+  display:grid;
+  align-items:center;
+  grid-template-columns: 34px minmax(0,1fr) 34px;
+  min-height:20px;
+  gap:8px;
+  padding:0;
+  font-size:10px;
+  font-variant-numeric:tabular-nums;
+  color:var(--dock-muted);
+}
+#player.streamDock #playerCurrentTime {text-align:right}
+#player.streamDock #playerDuration {text-align:left}
+#player.streamDock :is(#playerSeek,#playerVolume) {
+  display:block;
+  min-width:0;
+  width:100%;
+  appearance:none;
+  -webkit-appearance:none;
+  height:18px;
+  min-height:18px;
+  margin:0;
+  padding:0;
+  border:0;
+  box-shadow:none;
+  cursor:pointer;
+  background:transparent;
+  accent-color:var(--dock-fill);
+  --rail-fill:var(--seek-progress,0%);
+}
+#player.streamDock #playerVolume {
+  width:clamp(54px,7.5vw,102px);
+  --rail-fill:var(--volume-fill,100%);
+}
+#player.streamDock #playerVolumeValue {display:none}
+#player.streamDock input[type=range]::-webkit-slider-runnable-track {
+  height:4px;border-radius:99px;
+  background:linear-gradient(90deg,var(--dock-fill) 0 var(--rail-fill),#ffffff32 var(--rail-fill) 100%);
+}
+#player.streamDock input[type=range]::-moz-range-track {
+  height:4px;border-radius:99px;
+  background:linear-gradient(90deg,var(--dock-fill) 0 var(--rail-fill),#ffffff32 var(--rail-fill) 100%);
+}
+#player.streamDock input[type=range]::-webkit-slider-thumb {
+  appearance:none;width:10px;height:10px;margin-top:-3px;border:0;border-radius:50%;background:white;
+  opacity:0;box-shadow:none;
+}
+#player.streamDock input[type=range]::-moz-range-thumb {width:10px;height:10px;border:0;border-radius:50%;background:white;opacity:0}
+#player.streamDock input[type=range]:is(:hover,:focus-visible)::-webkit-slider-thumb {opacity:1}
+#player.streamDock input[type=range]:is(:hover,:focus-visible)::-moz-range-thumb {opacity:1}
+#player.streamDock input:disabled {opacity:.5;cursor:default}
+#player.streamDock #dockOptions {
+  display:grid;gap:6px;
+  border-top:1px solid var(--dock-line);
+  padding-top:7px;margin-top:7px;
+}
+#player.streamDock.player-collapsed #dockOptions {display:none}
+#player.streamDock .playerControls,#player.streamDock .playerTools {
+  overflow:visible;display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;border:0;padding:0;touch-action:auto;
+}
+#player.streamDock .playerControls button,#player.streamDock .playerTools :is(button,select) {min-height:32px}
+#player.streamDock .playerPanel:not([hidden]) {display:block !important;max-height:44dvh;overflow:auto;margin-top:8px}
+#player.streamDock .playerPanel[hidden] {display:none !important}
+@media (max-width:700px) {
+  #player#player.streamDock {
+    left:max(8px,env(safe-area-inset-left)) !important;
+    right:max(8px,env(safe-area-inset-right)) !important;
+    bottom:calc(72px + env(safe-area-inset-bottom)) !important;
+    max-height:calc(86dvh - 65px - env(safe-area-inset-bottom));
+    padding:8px 10px !important;
+    border:1px solid #ffffff1f !important;
+    border-radius:14px !important;
+    background:color-mix(in srgb,var(--dock-fill) 9%,#1c1b22) !important;
+  }
+  #player.streamDock .playerDockHeader {min-height:0;grid-template-columns:minmax(0,1fr) auto;gap:3px 5px}
+  #player.streamDock .nowExpand {gap:9px;grid-area:1/1}
+  #player.streamDock .playerDockCover {width:43px;height:43px}
+  #player.streamDock #nowTitle {font-size:13px !important}
+  #player.streamDock #nowArtist {font-size:11px !important}
+  #player.streamDock .dockActions {grid-area:1/2;gap:0}
+  #player.streamDock .dockCenter {grid-area:2/1/3/-1}
+  #player.streamDock .dockButton {width:42px;min-width:42px;height:42px;min-height:42px}
+  #player.streamDock :is(#playerVolume,#playerSeek) {height:24px;min-height:24px}
+  #player.streamDock .dockVolume {display:none}
+  #player.streamDock:not(.player-collapsed) .dockVolume {display:flex}
+  #player.streamDock .playerControls button,#player.streamDock .playerTools :is(button,select) {min-height:42px}
+  #player.streamDock.player-collapsed {padding-bottom:4px !important}
+  #player.streamDock.player-collapsed .playerDockHeader {grid-template-columns:minmax(0,1fr) auto auto;gap:0}
+  #player.streamDock.player-collapsed .dockCenter {display:contents}
+  #player.streamDock.player-collapsed .playerDockTransport {grid-area:1/2;gap:0}
+  #player.streamDock.player-collapsed .dockActions {grid-area:1/3}
+  #player.streamDock.player-collapsed .playerDockTransport button:not(#playerCompactToggle) {display:none}
+  #player.streamDock.player-collapsed .playerProgress {grid-area:2/1/3/-1;grid-template-columns:minmax(0,1fr);min-height:10px}
+  #player.streamDock.player-collapsed .playerProgress span {display:none}
+  #player.streamDock.player-collapsed #playerSeek {min-height:10px;height:10px}
+  #player.streamDock.player-collapsed #playerSeek::-webkit-slider-runnable-track {height:3px}
+  #player.streamDock.player-collapsed #playerSeek::-moz-range-track {height:3px}
+  #player.streamDock.player-collapsed #playerCompactToggle {width:42px;min-width:42px;height:42px;min-height:42px}
+}
+@media (max-width:360px) {
+  #player.streamDock .dockButton {min-width:38px;width:38px}
+  #player.streamDock:not(.player-collapsed) #playerVolume {width:46px}
+}

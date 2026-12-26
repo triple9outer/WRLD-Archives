@@ -173,8 +173,8 @@ export function mountListeningBrowser({dialog,detailActions,artwork,playCloud,pa
   dialog.querySelector('[data-listening-close]').onclick=()=>dialog.close();
   more.onclick=()=>{const next=drawn;appendRows(pageSize);rows.children[next]?.querySelector('button,a')?.focus()};
   return {
-    open() {
-      search.value='';filter.value='all';availability.value='all';preview.close();setView(null);render();dialog.showModal();shell.scrollTop=0;search.focus();
+    open(query='') {
+      search.value=query;filter.value='all';availability.value='all';preview.close();setView(null);render();dialog.showModal();shell.scrollTop=0;search.focus();
     },
     setDetail(track,reviewedPage,nativeTrack=track) {
       detail=listeningSourceForTrack(track,reviewedPage);nativePage=nativeListeningUrl(nativeTrack);drawDetail();

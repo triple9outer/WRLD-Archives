@@ -177,6 +177,10 @@ Listeners can open **Cloud audio** and play a recording to see its lyrics in **N
 If the recording has no lyrics, **Generate timed captions on this device** runs speech recognition in a browser worker. The first use needs an internet connection to download the speech model and runtime. It analyzes the playing file and saves a draft on this device. Singing and overlapping vocals can produce errors. Open **Add or edit lyrics** to review the wording and timing. [Speech recognition model](https://huggingface.co/Xenova/whisper-tiny.en)
 
 
+### Browsing the archive
+
+Home opens with the album spotlight and an artwork shelf. Select an album to open its filtered song tracker. The header search works from any archive view. Press ⌘K on Mac or Ctrl+K on other desktop platforms, type a title or credit, and press Enter to focus the first result and save the search on this device. **Versions & sessions** carries your search into the edition catalog. Open **Liked songs** or **Playlists** from the sidebar. On phones these shortcuts are under **More**. Navigation keeps the playing recording and queue in place.
+
 ### Listening and lyric controls
 
 **Home → Continue listening** saves a position on this device while you listen. Select **Resume** to return to that point in the same recording. Home also features an album from the released catalog and shortcuts to Cloud audio, playlists, grails and Now Playing. Appearance controls the accent and background. The interface adapts to the system’s reduced-motion and reduced-transparency settings.

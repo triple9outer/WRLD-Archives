@@ -255,7 +255,7 @@ export function mountDailyListening(api) {
     if (event.target.closest('#dailyBrowse')) {
       const pick = dailyPick();
       if (pick) api.focusTrack(pick);
-      else document.querySelector('#catalog')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      else location.hash='catalog';
       return;
     }
     if (event.target.closest('#dailyPickDetails')) {

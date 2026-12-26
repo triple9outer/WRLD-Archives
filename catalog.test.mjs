@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
-import { displayArchiveNote, displayEdition, filterCatalogTracks, mergeApiAlbums, mergeApiCatalog, normalizeApiSong, nativeListeningUrl } from './catalog.mjs';
+import { displayArchiveNote, displayEdition, filterCatalogTracks, filterLibraryDetails, mergeApiAlbums, mergeApiCatalog, normalizeApiSong, nativeListeningUrl } from './catalog.mjs';
 
 test('edition labels distinguish audio and video singles and preserve other version details', () => {
   assert.equal(displayEdition('SoundCloud single · Jul 2017'),'Audio single · Jul 2017');
@@ -206,6 +206,48 @@ test('filters and sorts tracks consistently', () => {
   assert.deepEqual(filterCatalogTracks(tracks, { status: 'unreleased', leakStatus: 'unleaked' }).map(t => t.title), ['Too Many']);
   assert.deepEqual(filterCatalogTracks(tracks, { query: 'GOODBYE', album: 'Goodbye & Good Riddance' }).map(t => t.title), ['Robbery']);
   assert.deepEqual(filterCatalogTracks(tracks, { singlesOnly: true }).map(t => t.title), ['Too Many']);
+});
+
+test('opening Drive songs from the sidebar restores the full Drive library every time', () => {
+  const html = readFileSync(new URL('./index.html', import.meta.url), 'utf8');
+  const tracks = [
+    {id: 'liked-drive', title: 'Alpha', favorite: true, hasAudio: true, audioStorage: 'drive'},
+    {id: 'other-drive', title: 'Bravo', hasAudio: true, audioStorage: 'drive'},
+    {id: 'other-storage', title: 'Alpha demo', favorite: true, hasAudio: true, audioStorage: 'browser'},
+  ];
+  const controls = new Map();
+  function element(selector) {
+    const id = selector.replace(/^[#.]/, '');
+    if (!controls.has(id)) controls.set(id, {id, value: 'all', setAttribute() {}, classList: {toggle() {}, remove() {}}});
+    return controls.get(id);
+  }
+  const browser = {
+    tracks, filterCatalogTracks, filterLibraryDetails, historyIds: [], listeningStats: {},
+    activeAlbum: '', singlesOnly: false, remastersOnly: false, grailsOnly: false, tiersOnly: false, driveOnly: false,
+    location: new URL('https://example.test/#catalog'), window: {scrollTo() {}},
+    document: {getElementById: element, querySelector: element, querySelectorAll: () => []},
+    render() {}, closeSidebar() {},
+  };
+  const navigation = html.slice(html.indexOf('  function selectCatalogCategory('), html.indexOf('  function trackerStatus('));
+  const rowFilter = html.slice(html.indexOf('  function currentFilteredRows('), html.indexOf('  function focusSurprisePick('));
+  const bindDriveLink = html.match(/document\.querySelector\('#sideDriveLibrary'\)\.onclick\s*=\s*openDriveLibrary\s*;/)[0];
+  runInNewContext([navigation, rowFilter, bindDriveLink].join('\n'), browser);
+  const rowIds = () => Array.from(browser.currentFilteredRows(), track => track.id);
+
+  element('search').value = 'Alpha';
+  element('favoriteFilter').value = 'favorites';
+  assert.deepEqual(rowIds(), ['liked-drive', 'other-storage']);
+  browser.selectCatalogCategory('drive');
+  assert.deepEqual(rowIds(), ['liked-drive'], 'the tracker category refines the current search');
+
+  browser.selectCatalogCategory('released');
+  element('listenFilter').value = 'heard';
+  assert.deepEqual(rowIds(), []);
+  element('sideDriveLibrary').onclick();
+  assert.equal(browser.location.hash, '#list');
+  assert.deepEqual(rowIds(), ['liked-drive', 'other-drive']);
+  element('sideDriveLibrary').onclick();
+  assert.deepEqual(rowIds(), ['liked-drive', 'other-drive']);
 });
 
 test('sorts recently played songs by the private playback history', () => {

@@ -45,6 +45,8 @@ Turn on **Share my listening status** to send the current song, album, playback 
 2. Start the desktop companion and Discord on the same computer. The companion accepts presence requests from the production WRLD Archives site. For another hosted copy, set `WRLD_ARCHIVES_ORIGIN` to its exact origin and restart the companion.
 3. Open the music page, expand **Listening status** and enable sharing. Allow your browser to reach the local companion if prompted. Discord’s activity privacy settings control who can see it.
 
+With Node.js 22 or newer, running `node server.mjs` from `desktop-assistant` starts the companion for Discord sharing. Ollama is used for AI chat. In **Home → Listening status**, **Retry connection** checks the companion again. While a song plays, “Discord accepted this song” means the desktop client acknowledged the activity. To see it, open your Discord profile on the same account. Discord’s activity privacy setting controls whether other people can see it. Playback on a phone or tablet currently cannot publish this activity through the desktop companion.
+
 The app checks the playing file’s embedded artwork against the archive’s published assets, then looks for public track or album art. For a local image you have permission to publish, open **Cover setup**, enter your publisher token, confirm permission and enable **Publish local covers for Discord**. Published images remain in R2 until removed there. When you hide unreleased titles, their artwork stays private. [Discord Rich Presence documentation](https://docs.discord.com/developers/discord-social-sdk/development-guides/setting-rich-presence)
 
 ## Reimagined Discography AI

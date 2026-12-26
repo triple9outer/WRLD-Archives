@@ -21,6 +21,7 @@ export function sanitizePresenceTrack(track = {}, { showUnreleased = true, now =
   const details = hiddenTitle ? 'Unreleased song' : [title, version].filter(Boolean).join(' · ');
   const activity = {
     type: 2,
+    status_display_type: 2, // Show the song (details) in Discord’s member list.
     details: cleanText(details, 128),
     state: ['Juice WRLD', album].filter(Boolean).join(' · '),
   };
@@ -142,15 +143,25 @@ class DiscordRpcConnection {
   }
 
   async handshake(clientId) {
-    const ready = new Promise((resolve, reject) => {
-      const timeout = setTimeout(() => { off(); reject(new Error('The chat client did not finish connecting.')); }, 8_000);
-      const off = this.onMessage(message => {
-        if (message.evt === 'READY') { clearTimeout(timeout); off(); resolve(message.data); }
-        else if (message.evt === 'ERROR' && message.data?.code) { clearTimeout(timeout); off(); reject(new Error(message.data.message || 'The desktop chat connection failed.')); }
+    await new Promise((resolve, reject) => {
+      function finish(error) {
+        clearTimeout(timeout);
+        offMessage();
+        offClose();
+        if (error) reject(error);
+        else resolve();
+      }
+      const timeout = setTimeout(() => finish(new Error('Discord did not finish connecting.')), 8_000);
+      const offClose = this.onClose(() => finish(new Error('Discord closed the connection during setup.')));
+      const offMessage = this.onMessage((message, opcode) => {
+        if (message.evt === 'READY') finish();
+        else if (opcode === 2 || message.evt === 'ERROR') {
+          finish(new Error(message.data?.message || message.message || 'Discord rejected the connection.'));
+        }
       });
+      try { this.send(0, { v: 1, client_id: clientId }); }
+      catch (error) { finish(error); }
     });
-    this.send(0, { v: 1, client_id: clientId });
-    await ready;
   }
 
   request(cmd, args, timeoutMs = 10_000) {
@@ -167,10 +178,13 @@ class DiscordRpcConnection {
 }
 
 export class DiscordPresenceService {
-  constructor({ applicationId = process.env.WRLD_DISCORD_APPLICATION_ID || process.env.DISCORD_APPLICATION_ID || '', assetKey = process.env.WRLD_DISCORD_ASSET_KEY || '' } = {}) {
+  constructor({ applicationId = process.env.WRLD_DISCORD_APPLICATION_ID || process.env.DISCORD_APPLICATION_ID || '', assetKey = process.env.WRLD_DISCORD_ASSET_KEY || '', openSocket = openDiscordSocket } = {}) {
     const candidateId = String(applicationId).trim();
     this.applicationId = /^\d{17,20}$/.test(candidateId) ? candidateId : '';
     this.assetKey = cleanText(assetKey, 64);
+    this.openSocket = openSocket;
+    this.activitySet = false;
+    this.activityRequest = 0;
     this.connection = null;
     this.connectPromise = null;
     this.enabled = false;
@@ -190,6 +204,7 @@ export class DiscordPresenceService {
     return {
       configured: Boolean(this.applicationId),
       connected: this.connected,
+      activitySet: this.activitySet,
       enabled: this.enabled,
       state: this.state,
       error: this.error,
@@ -210,8 +225,10 @@ export class DiscordPresenceService {
         this.connected = false;
         this.state = 'error';
         this.error = error.message;
-        this.connection?.close();
+        const connection = this.connection;
         this.connection = null;
+        this.activitySet = false;
+        connection?.close();
       }).finally(() => { this.connectPromise = null; });
     }
     return this.getStatus();
@@ -243,17 +260,18 @@ export class DiscordPresenceService {
   }
 
   async #connect() {
-    const socket = await openDiscordSocket();
+    const socket = await this.openSocket();
     const rpc = new DiscordRpcConnection(socket);
     this.connection = rpc;
     this.disconnectListener = rpc.onClose(() => {
       if (this.connection !== rpc) return;
       this.connected = false;
       this.state = 'disconnected';
+      this.activitySet = false;
       this.connection = null;
     });
     await rpc.handshake(this.applicationId);
-
+    if (this.connection !== rpc || rpc.closed) throw new Error('Discord disconnected during setup.');
     this.connected = true;
     this.state = 'connected';
     this.error = '';
@@ -266,14 +284,29 @@ export class DiscordPresenceService {
     if (activity && !activity.assets?.large_image && this.assetKey) {
       activity.assets = { large_image: this.assetKey, large_text: 'WRLD Archives' };
     }
-    try { await this.connection.request('SET_ACTIVITY', { pid: process.pid, activity }); this.error = ''; }
-    catch (error) { this.error = error.message; throw error; }
+    await this.#sendActivity(activity);
   }
 
   async #clearActivity() {
-    if (!this.connection || !this.connected) return;
-    try { await this.connection.request('SET_ACTIVITY', { pid: process.pid, activity: null }); }
-    catch (error) { this.error = error.message; }
+    await this.#sendActivity(null);
+  }
+
+  async #sendActivity(activity) {
+    const connection = this.connection;
+    const request = ++this.activityRequest;
+    this.activitySet = false;
+    if (!connection || !this.connected) return;
+    this.error = '';
+    try {
+      await connection.request('SET_ACTIVITY', { pid: process.pid, activity });
+      if (request === this.activityRequest && connection === this.connection && this.connected) {
+        this.activitySet = Boolean(activity);
+      }
+    } catch (error) {
+      if (request === this.activityRequest && connection === this.connection) {
+        this.error = error.message;
+      }
+    }
   }
 
   close() {

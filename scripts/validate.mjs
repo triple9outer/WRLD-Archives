@@ -115,7 +115,7 @@ assert.ok(['path','audio_url','preview_url'].every(key=>!(key in listeningMetada
 const moduleScript = html.match(/<script type="module">([\s\S]*?)<\/script>/)?.[1];
 assert.ok(moduleScript, 'main application module must exist');
 assert.match(moduleScript, /discordMobilePresenceUnsupported/, 'phone browsers must not try to use the desktop Discord bridge');
-assert.match(moduleScript, /Listening status sharing requires the WRLD desktop companion and your desktop chat account/, 'phone users must see why Rich Presence is unavailable here');
+assert.match(moduleScript, /Phone and tablet playback can’t publish Discord activity/, 'phone users must see why Rich Presence is unavailable here');
 assert.match(moduleScript, /import \{ initAccountAuth \} from '\.\/account-auth\.mjs'/, 'the app must initialize optional account sign-in');
 assert.match(moduleScript, /initAccountAuth\(\)/, 'account sign-in handlers must be initialized');
 assert.match(moduleScript, /from '\.\/reimagined-discography\.mjs'/, 'the app must load its separate fan-made discography data');

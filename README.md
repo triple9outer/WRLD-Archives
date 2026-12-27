@@ -179,7 +179,7 @@ If the recording has no lyrics, **Generate timed captions on this device** runs 
 
 ### Browsing the archive
 
-Home opens with the album spotlight and an artwork shelf. Select an album to open its filtered song tracker. The header search works from any archive view. Press ⌘K on Mac or Ctrl+K on other desktop platforms, type a title or credit, and press Enter to focus the first result and save the search on this device. **Versions & sessions** carries your search into the edition catalog. Open **Liked songs** or **Playlists** from the sidebar. On phones these shortcuts are under **More**. Navigation keeps the playing recording and queue in place.
+Home opens with the album spotlight and an artwork shelf. Select an album to open its filtered song tracker. After you search, use Back to return to the album and Forward to reopen the same results. The current tab also remembers your filters and sort order when you reload. The header search works from any archive view. Press ⌘K on Mac or Ctrl+K on other desktop platforms, type a title or credit, and press Enter to focus the first result and save the search on this device. **Versions & sessions** carries your search into the edition catalog. Open **Liked songs** or **Playlists** from the sidebar. On phones these shortcuts are under **More**. Navigation keeps the playing recording and queue in place.
 
 ### Listening and lyric controls
 

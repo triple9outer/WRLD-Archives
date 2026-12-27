@@ -353,7 +353,7 @@ export function initAccountAuth() {
   if (location.origin === 'https://wrld-archives.pages.dev' && new URLSearchParams(location.search).get('account') === '1') {
     const url = new URL(location.href);
     url.searchParams.delete('account');
-    history.replaceState(null, '', url);
+    history.replaceState(history.state, '', url);
     void openAccount();
   }
   if (configured) {

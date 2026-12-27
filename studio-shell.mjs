@@ -37,10 +37,34 @@ function paintIcons() {
 }
 const routes = {homeHub:['home','Home'],catalog:['search','Search'],list:['library','Song tracker'],releasedProjects:['albums','Released albums'],projects:['projects','Unreleased projects'],addForm:['import','Add a track'],guide:['guide','Archive Guide'],reimagined:['reimagined','Reimagined Discography']};
 
-export function mountStudioShell({ reset, describeLibrary, showPlaylists }) {
+// Each visit has its own browser history entry, even when several albums share #list.
+export function createCatalogViewHistory({history, location, read, restore}) {
+  const key = 'wrldCatalogView';
+  let route = '';
+  function remember() {
+    if (!route || route !== location.hash) return;
+    const current = {route, view: read()};
+    if (JSON.stringify(history.state?.[key]) === JSON.stringify(current)) return;
+    try { history.replaceState({...history.state, [key]: current}, ''); } catch {}
+  }
+  function activate() {
+    route = ['#list', '#catalog'].includes(location.hash) ? location.hash : '';
+    if (!route) return;
+    const entry = history.state?.[key];
+    if (entry?.route === route && entry.view && typeof entry.view === 'object') {
+      restore(entry.view);
+    } else {
+      remember();
+    }
+  }
+  return {activate, remember};
+}
+
+export function mountStudioShell({ reset, describeLibrary, showPlaylists, readView, restoreView }) {
   paintIcons();
   const byId=id=>document.getElementById(id), library=byId('archiveCatalogView');
   const search=byId('search'), recentBox=byId('studioRecentSearches'), field=byId('studioSearchForm');
+  const catalogHistory = createCatalogViewHistory({history, location, read: readView, restore: restoreView});
   const key='wrld-recent-searches-v1';
   let recent=[];
   try { const saved=JSON.parse(localStorage.getItem(key)); if(Array.isArray(saved)) recent=saved.filter(v=>typeof v==='string' && v.trim()).slice(0,5); } catch {}
@@ -105,9 +129,13 @@ export function mountStudioShell({ reset, describeLibrary, showPlaylists }) {
     if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
     event.preventDefault();closeMenu();search.focus();enterSearch();search.select();
   }));
-  document.querySelectorAll('a[data-nav="list"]').forEach(a=>a.addEventListener('click',()=>{reset();screen()}));
+  document.querySelectorAll('a[data-nav="list"]').forEach(a=>a.addEventListener('click',event=>{
+    if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+    event.preventDefault();location.hash='list';reset();screen();
+  }));
   document.querySelector('a[data-nav="player"]').addEventListener('click',event=>{event.preventDefault();byId('playerNowPlaying').click()});
   window.addEventListener('hashchange',()=>{
+    catalogHistory.activate();
     screen();
     if (library.hidden) return;
     // These destinations are pages; each starts above its heading, independent of the previous scroll.
@@ -117,7 +145,9 @@ export function mountStudioShell({ reset, describeLibrary, showPlaylists }) {
     if (event.target.closest('[data-catalog-filter]') && library.dataset.screen==='library') screen();
   });
   new MutationObserver(()=>{
+    catalogHistory.remember();
     if(library.dataset.screen==='library'){const label=describeLibrary();if(byId('studioTitle').textContent!==label)screen()}
   }).observe(byId('visibleCount'),{childList:true});
+  catalogHistory.activate();
   screen();
 }

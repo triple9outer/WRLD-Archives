@@ -21,7 +21,7 @@ const strokes = {
   settings:'M4 6h7m4 0h5M4 12h2m4 0h10M4 18h10m4 0h2M11 3v6M7 9v6m9 0v6'
 };
 const linkIcons = {
-  homeHub:'home',catalog:'search',list:'tracker',releasedProjects:'albums',projects:'projects',reimagined:'spark',guide:'book',player:'playlist',addForm:'plus',
+  homeHub:'home',explorer:'albums',catalog:'search',list:'tracker',releasedProjects:'albums',projects:'projects',reimagined:'spark',guide:'book',player:'playlist',addForm:'plus',
   sideListening:'versions',studioLiked:'heart',studioPlaylists:'playlist',sideDriveLibrary:'drive',sideCloudAudio:'cloud',sideAccount:'account',sideAddAudioFiles:'plus',sideMixLab:'settings',sideVisualizer:'wave',sideDesktopMode:'display',sideLibraryCheckup:'drive',sideLyricsLibrary:'book',sideListenParty:'people',sideFanRoom:'people',sideWrldReplay:'albums',sideAppearance:'settings',mobileMoreButton:'more'
 };
 function paintIcons() {
@@ -35,7 +35,7 @@ function paintIcons() {
     el.setAttribute('aria-hidden','true');
   }
 }
-const routes = {homeHub:['home','Home'],catalog:['search','Search'],list:['library','Song tracker'],releasedProjects:['albums','Released albums'],projects:['projects','Unreleased projects'],addForm:['import','Add a track'],guide:['guide','Archive Guide'],reimagined:['reimagined','Reimagined Discography']};
+const routes = {homeHub:['home','Home'],explorer:['explorer','Archive explorer'],catalog:['search','Search'],list:['library','Song tracker'],releasedProjects:['albums','Released albums'],projects:['projects','Unreleased projects'],addForm:['import','Add a track'],guide:['guide','Archive Guide'],reimagined:['reimagined','Reimagined Discography']};
 
 // Each visit has its own browser history entry, even when several albums share #list.
 export function createCatalogViewHistory({history, location, read, restore}) {

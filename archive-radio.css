@@ -1,0 +1,46 @@
+.wrld-radio {
+  --station-accent:var(--app-accent,#ba9afb);
+  --station-muted:#b6b1c0;
+  --station-line:#ffffff1f;
+  color:#f6f3fb; font-family:'DM Sans',system-ui,sans-serif;
+  min-width:0; display:grid; gap:18px; width:100%;
+}
+.wrld-radio *, .wrld-radio *::before, .wrld-radio *::after {box-sizing:border-box}
+.wrld-radio [hidden] {display:none!important}
+.wrld-radio .radio-main {
+  position:relative; isolation:isolate; min-height:168px; display:flex; align-items:center; overflow:hidden;
+  border:1px solid var(--station-line); border-radius:14px; padding:24px;
+  background:linear-gradient(105deg,var(--app-canvas,#100d18) 12%,color-mix(in srgb,var(--station-accent) 14%,#171522) 85%);
+}
+.wrld-radio .radio-copy {position:relative; z-index:1; max-width:74%; display:grid; gap:6px}
+.wrld-radio .radio-title {font:750 clamp(1.6rem,3vw,2.35rem)/1.08 'DM Sans',system-ui,sans-serif; letter-spacing:-.045em; color:inherit; margin:0; overflow-wrap:anywhere}
+.wrld-radio .radio-count,.wrld-radio .radio-empty p,.wrld-radio .radio-message {color:var(--station-muted); font-size:.86rem; line-height:1.45; margin:0}
+.wrld-radio .radio-actions {display:flex; flex-wrap:wrap; gap:7px; margin-top:9px}
+.wrld-radio :is(.radio-start,.radio-remix) {
+  display:inline-flex; align-items:center; justify-content:center; gap:7px; width:auto; min-height:40px;
+  padding:7px 15px; border:1px solid var(--station-line)!important; border-radius:999px!important; box-shadow:none!important;
+  font:650 .82rem/1.2 'DM Sans',system-ui,sans-serif; background:#ffffff0d!important; color:#eeeaf4!important; cursor:pointer;
+}
+.wrld-radio .radio-start {color:#0d0916!important;background:color-mix(in srgb,var(--station-accent) 78%,white)!important}
+.wrld-radio .radio-start::before {content:''; border:4px solid transparent; border-left:7px solid currentColor; border-right:0}
+.wrld-radio .radio-actions button:disabled {opacity:.48;cursor:default}
+.wrld-radio :is(button,select):focus-visible {outline:2px solid var(--station-accent);outline-offset:2px}
+.wrld-radio .radio-tuning {position:absolute;inset:0 0 0 54%;overflow:hidden;pointer-events:none}
+.wrld-radio .radio-grooves {position:absolute;inset:0 0 0 30%;min-width:200px}
+.wrld-radio .radio-grooves i {position:absolute;top:50%;left:50%;width:240px;height:240px;border:1px solid color-mix(in srgb,var(--station-accent) 30%,transparent);border-radius:50%;transform:translate(-50%,-50%)}
+.wrld-radio .radio-grooves i:nth-child(2){width:180px;height:180px}.wrld-radio .radio-grooves i:nth-child(3){width:120px;height:120px}.wrld-radio .radio-grooves i:nth-child(4){width:60px;height:60px}
+.wrld-radio .radio-scale {position:absolute;left:0;right:0;height:26px;bottom:0;opacity:.5;background:repeating-linear-gradient(90deg,transparent 0 9px,var(--station-accent) 9px 10px);mask-image:linear-gradient(90deg,transparent,#000 40%);-webkit-mask-image:linear-gradient(90deg,transparent,#000 40%)}
+.wrld-radio .radio-fields {display:flex;flex-wrap:wrap;gap:9px 14px}
+.wrld-radio .radio-field {display:grid;gap:5px;min-width:0; font:600 .77rem/1.3 'DM Sans',system-ui,sans-serif;color:var(--station-muted)}
+.wrld-radio .radio-field select {max-width:100%;min-height:40px;width:auto;padding:6px 28px 6px 11px;border:1px solid var(--station-line);border-radius:8px;background:color-mix(in srgb,var(--app-canvas,#120f18) 88%,white);color:inherit;font:inherit}
+.wrld-radio .radio-preview {display:grid;gap:9px;min-width:0}
+.wrld-radio .radio-preview h3 {margin:0;font:700 1.05rem/1.4 'DM Sans',system-ui,sans-serif;color:inherit}
+.wrld-radio .radio-list {list-style:none;margin:0;padding:0;border-top:1px solid var(--station-line)}
+.wrld-radio .radio-row {display:grid;grid-template-columns:27px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:48px;padding:6px 0;border-bottom:1px solid var(--station-line);background:transparent}
+.wrld-radio .radio-position,.wrld-radio .radio-duration {color:var(--station-muted);font:500 .74rem/1.4 'DM Sans',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.wrld-radio .radio-track {display:grid;gap:2px;overflow-wrap:anywhere}
+.wrld-radio .radio-track strong {font:650 .9rem/1.3 'DM Sans',system-ui,sans-serif;color:inherit}
+.wrld-radio .radio-track small {font:450 .76rem/1.4 'DM Sans',system-ui,sans-serif;color:var(--station-muted)}
+.wrld-radio .radio-empty {display:grid;justify-items:start;gap:10px}
+.wrld-radio .radio-message:empty {display:none}
+@media(max-width:600px){.wrld-radio {gap:14px}.wrld-radio .radio-main {min-height:152px;padding:17px}.wrld-radio .radio-copy {max-width:83%}.wrld-radio .radio-field {max-width:100%}.wrld-radio .radio-tuning {left:61%}.wrld-radio :is(.radio-start,.radio-remix),.wrld-radio .radio-field select {min-height:44px}}

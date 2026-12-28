@@ -1,0 +1,47 @@
+.surfaced-timeline {--st-line:#ffffff20;--st-muted:#b5adb9;--st-accent:var(--app-accent,#bd7cff);color:#f6f0f8;min-width:0;container-type:inline-size}
+.surfaced-timeline .st-intro {margin:0 0 15px;color:var(--st-muted);font-size:.89rem;line-height:1.5}
+.surfaced-timeline .st-filters {display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.surfaced-timeline .st-filters :is(input,select),.surfaced-timeline .st-kinds,.surfaced-timeline .st-older {
+  margin:0;min-height:40px;border:1px solid var(--st-line);border-radius:9px;box-shadow:none;
+  background:color-mix(in srgb,var(--app-canvas,#100d13) 84%,#333139);color:inherit}
+.surfaced-timeline .st-filters :is(input,select) {font:inherit;font-size:.84rem;padding:8px 11px}
+.surfaced-timeline .st-filters input {flex:1 1 160px;min-width:0;width:auto}
+.surfaced-timeline .st-filters select {flex:0 1 auto;width:auto;max-width:100%}
+.surfaced-timeline .st-kinds {display:inline-flex;align-items:center;padding:2px;gap:2px;min-width:0;max-width:100%}
+.surfaced-timeline .st-kinds button {font:600 .78rem/1.15 'DM Sans',system-ui,sans-serif;
+  border:0!important;border-radius:6px!important;box-shadow:none;min-height:34px;min-width:0;padding:6px 9px;color:var(--st-muted)!important;background:transparent!important}
+.surfaced-timeline .st-kinds button[aria-pressed="true"] {color:#fff!important;background:color-mix(in srgb,var(--st-accent) 28%,#26202e)!important}
+.surfaced-timeline .st-count {margin:13px 0;color:var(--st-muted);font-size:.75rem;font-variant-numeric:tabular-nums}
+.surfaced-timeline .st-month {margin:0 0 21px;padding:0;border:0;background:none;box-shadow:none}
+.surfaced-timeline .st-month h3 {margin:0 0 6px;font:680 clamp(1.03rem,2cqw,1.27rem)/1.25 'DM Sans',system-ui,sans-serif;color:inherit}
+.surfaced-timeline .st-day {display:grid;grid-template-columns:100px minmax(0,1fr);gap:12px;align-items:start;border-top:1px solid var(--st-line)}
+.surfaced-timeline .st-date {display:block;font:600 .75rem/1.4 'DM Sans',system-ui,sans-serif;color:var(--st-muted);margin:19px 0 4px}
+.surfaced-timeline .st-day-entries {list-style:none;margin:0;padding:0;min-width:0}
+.surfaced-timeline .st-day-entries li+li {border-top:1px solid #ffffff0c}
+.surfaced-timeline button.st-recording {display:flex;align-items:center;gap:12px;width:100%;min-height:59px;padding:6px 8px;text-align:left;white-space:normal;
+  border:0!important;border-radius:8px!important;box-shadow:none!important;background:transparent!important;color:inherit!important;font:inherit}
+.surfaced-timeline button.st-recording:hover,.surfaced-timeline button.st-recording:focus-visible {background:#ffffff0b!important}
+.surfaced-timeline .st-art {position:relative;display:grid;place-items:center;flex:0 0 44px;height:44px;overflow:hidden;border-radius:6px;
+  background:linear-gradient(135deg,color-mix(in srgb,var(--st-accent) 35%,#3a3240),#16131b)}
+.surfaced-timeline .st-art::before {content:'♪';font-size:1.12rem;color:#ecdeff}
+.surfaced-timeline .st-art img {position:absolute;inset:0;object-fit:cover;width:100%;height:100%}
+.surfaced-timeline .st-info {display:grid;gap:2px;min-width:0;flex:1;overflow-wrap:anywhere;line-height:1.36}
+.surfaced-timeline .st-info strong {font-size:.88rem;font-weight:650}
+.surfaced-timeline .st-info small {font-size:.75rem;color:var(--st-muted)}
+.surfaced-timeline .st-tag {color:#dfc49b;background:#d3a65118;border-radius:6px;padding:3px 7px;white-space:nowrap;font-size:.69rem}
+.surfaced-timeline .st-tag[data-kind="session"] {color:#c2c8ef;background:#898fde1a}
+.surfaced-timeline .st-older:not([hidden]) {display:block;margin:3px auto 0;padding:8px 17px;color:inherit;font-size:.82rem;font-weight:650}
+.surfaced-timeline .st-older[hidden] {display:none}
+.surfaced-timeline :is(input,select,button):focus-visible {outline:2px solid var(--st-accent)!important;outline-offset:2px}
+@container(max-width:550px) {
+  .surfaced-timeline .st-day {display:block}
+  .surfaced-timeline .st-date {margin:9px 0 2px}
+  .surfaced-timeline .st-kinds {flex:0 0 auto}
+  .surfaced-timeline button.st-recording {gap:8px;padding-inline:0}
+  .surfaced-timeline .st-tag {font-size:.65rem;padding:3px 5px}
+}
+@container(max-width:380px) {
+  .surfaced-timeline .st-kinds {flex:1 1 100%}
+  .surfaced-timeline .st-kinds button {flex:1}
+  .surfaced-timeline .st-art {flex-basis:36px;height:36px}
+}

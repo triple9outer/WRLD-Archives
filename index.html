@@ -1062,7 +1062,7 @@
     <button type="button" class="catalogTab" data-catalog-filter="unreleased" aria-pressed="false">Unreleased <span data-category-count="unreleased">0</span></button>
     <button type="button" class="catalogTab" data-catalog-filter="drive" aria-pressed="false">Drive songs <span data-category-count="drive">0</span></button>
   </nav></section>
-  <section class="localImportCard" id="localAudioImport" aria-labelledby="localAudioImportTitle"><div class="localImportCopy"><span class="featureEyebrow">YOUR DEVICE · PRIVATE</span><h2 id="localAudioImportTitle">Add your audio</h2><p>Choose songs or a folder. Audio is saved in this browser on this device; it is not uploaded.</p></div><div class="localImportActions"><button id="addAudioFiles" type="button">Choose audio files</button><button class="secondary" id="addAudioFolder" type="button">Choose a folder</button></div><p class="localImportStatus" id="localImportStatus" role="status" aria-live="polite">On phones, choose multiple songs from the Files picker. Folder selection appears when your browser supports it.</p><progress id="localImportProgress" max="100" value="0" aria-label="Import progress" hidden></progress></section>
+  <section class="localImportCard" id="localAudioImport" aria-labelledby="localAudioImportTitle"><div class="localImportCopy"><span class="featureEyebrow">YOUR DEVICE · PRIVATE</span><h2 id="localAudioImportTitle">Add your audio</h2><p>Add recordings, artwork, and lyrics from files, folders, or ZIPs. Your files stay in this browser on this device.</p></div><div class="localImportActions"><button id="addAudioFiles" type="button">Choose audio files</button><button class="secondary" id="addAudioFolder" type="button">Choose a folder</button><button class="secondary" id="addAudioZip" type="button">Choose ZIP files</button></div><p class="localImportStatus" id="localImportStatus" role="status" aria-live="polite">Choose up to 1 GB per ZIP and 4 GB at a time.</p><progress id="localImportProgress" max="100" value="0" aria-label="Import progress" hidden></progress></section>
   <section class="archiveStats" aria-label="Archive overview"><article><strong id="total">0</strong><span>Catalog entries</span></article><article><strong id="released">0</strong><span>Released tracks</span></article><article><strong id="unreleased">0</strong><span>Unreleased entries</span></article><article><strong id="favoriteCount" data-stat-favorites>0</strong><span>Favorites</span></article></section>
   <section class="homeHub" id="homeHub" aria-label="WRLD listening home">
     <nav class="homeBrowseLinks" aria-label="Browse recordings">
@@ -1355,6 +1355,7 @@
   <dialog class="featureDialog" id="sharedTrackDialog" aria-labelledby="sharedTrackTitle"><div class="featureDialogShell"><header class="featureDialogHeader"><h2 id="sharedTrackTitle">Shared song</h2><button type="button" id="sharedTrackClose" class="secondary" aria-label="Close shared song">×</button></header><p id="sharedTrackDetails" role="status"></p><button id="sharedTrackPlay" type="button" hidden>Play this version</button><button id="sharedTrackInfo" type="button" class="secondary" hidden>Song details</button></div></dialog>
   <input type="file" id="deviceFilesPicker" accept="audio/*,.mp3,.m4a,.mp4,.flac,.wav,.aac,.ogg,.opus,.aiff,.aif,.alac,image/*,.lrc,.txt,video/mp4" multiple hidden>
   <input type="file" id="audioFilesPicker" accept="audio/*,.mp3,.m4a,.mp4,.flac,.wav,.aac,.ogg,.opus,.aiff,.aif,.alac" multiple hidden>
+  <input type="file" id="audioZipPicker" accept=".zip,application/zip,application/x-zip-compressed" multiple hidden>
   <input type="file" id="deviceFolderPicker" accept="audio/*,.mp3,.m4a,.mp4,.flac,.wav,.aac,.ogg,.opus,.aiff,.aif,.alac,image/*,.lrc,.txt,video/mp4" multiple webkitdirectory directory hidden>
 </main><nav class="mobileBottomNav" id="mobileBottomNav" aria-label="Primary navigation"><a class="mobileNavLink active" data-nav="homeHub" href="#homeHub"><span class="mobileNavIcon" aria-hidden="true">⌂</span><span>Home</span></a><a class="mobileNavLink" data-nav="catalog" href="#catalog"><span class="mobileNavIcon" aria-hidden="true">⌕</span><span>Search</span></a><a class="mobileNavLink" data-nav="list" href="#list"><span class="mobileNavIcon" aria-hidden="true">♫</span><span>Tracker</span></a><a class="mobileNavLink" data-nav="releasedProjects" href="#releasedProjects"><span class="mobileNavIcon" aria-hidden="true">▦</span><span>Albums</span></a><button class="mobileNavLink" id="mobileMoreButton" type="button" aria-label="More sections"><span class="mobileNavIcon" aria-hidden="true">☰</span><span>More</span></button></nav><dialog class="featureDialog appAppearanceDialog" id="appAppearanceDialog" aria-labelledby="appAppearanceTitle"><div class="featureDialogShell"><header class="featureDialogHeader"><div><span class="featureEyebrow">YOUR WRLD · SAVED ON THIS DEVICE</span><h2 id="appAppearanceTitle">Appearance</h2><p>Choose a color mood, set an accent, or use your own background image.</p></div><button class="secondary" id="appAppearanceClose" type="button" aria-label="Close appearance settings">×</button></header><section class="appearanceSection"><h3>Color moods</h3><div class="appThemeChoices" id="appThemeChoices"></div></section><section class="appearanceSection appAppearanceControls"><label>Accent color<input type="color" id="appAccentColor" value="#bd7cff"></label><label>Background dim<input type="range" id="appBackgroundDim" min="45" max="94" value="82"><span id="appBackgroundDimValue">82%</span></label><label class="appearanceUpload">Background image<input type="file" id="appBackgroundImage" accept="image/*"></label><button class="secondary" id="appBackgroundClear" type="button">Remove image</button></section><fieldset class="appearanceSection homePicker"><legend>Home shortcuts</legend>
 <label><input type="checkbox" data-home-shortcut="cloud" checked> Cloud audio</label>
@@ -1379,6 +1380,7 @@
       <div class="dailyActionRow"><button type="submit" class="secondary">Preview</button><button type="button" data-copy>Copy correction</button><button type="button" class="secondary" data-discard>Clear draft</button></div>
       <p role="status" aria-live="polite"></p><a class="sourceLink" id="catalogCorrectionChannel" href="https://discord.com/channels/1557617083779514428/1581255248301924463" target="_blank" rel="noopener noreferrer">Open #catalog-corrections ↗</a>
     </form></details></div></dialog>
+<script src="./archive-zip.js" defer></script>
 <script src="./auth-config.js"></script><script type="module">
   import { filterCatalogTracks, mergeApiAlbums, mergeApiCatalog } from './catalog.mjs';
   import { seedStudioSessions, studioSessionSource } from './studio-session-catalog.mjs';
@@ -4376,7 +4378,56 @@ Karate||LQ`;
   document.querySelector('#resetFilters').onclick = () => resetCatalogFilters();const resetVisibleTracks=()=>{visibleTrackCount=100;document.querySelector('#surprisePick').hidden=true;surpriseTrackId='';render()};document.querySelectorAll('[data-catalog-filter]').forEach(button=>button.onclick=()=>selectCatalogCategory(button.dataset.catalogFilter));document.querySelector('#search').oninput=resetVisibleTracks;document.querySelector('#eraFilter').onchange=resetVisibleTracks;document.querySelector('#filter').onchange=()=>{driveOnly=false;document.querySelector('#sideDriveLibrary').setAttribute('aria-pressed','false');document.querySelector('#sideDriveLibrary').classList.remove('active');resetVisibleTracks()};document.querySelector('#leakFilter').onchange=resetVisibleTracks;document.querySelector('#favoriteFilter').onchange=resetVisibleTracks;document.querySelector('#availabilityFilter').onchange=resetVisibleTracks;document.querySelector('#sort').onchange=resetVisibleTracks;document.getElementById('listenFilter').onchange=resetVisibleTracks;document.getElementById('recordingTypeFilter').onchange=resetVisibleTracks;document.querySelector('#singlesTab').onclick=()=>{singlesOnly=!singlesOnly;remastersOnly=false;grailsOnly=false;tiersOnly=false;driveOnly=false;document.querySelector('#sideDriveLibrary').setAttribute('aria-pressed','false');activeAlbum='';visibleTrackCount=100;render()};document.querySelector('#remastersTab').onclick=()=>{remastersOnly=!remastersOnly;singlesOnly=false;grailsOnly=false;tiersOnly=false;driveOnly=false;document.querySelector('#sideDriveLibrary').setAttribute('aria-pressed','false');activeAlbum='';visibleTrackCount=100;render()};document.querySelector('#grailsTab').onclick=()=>{grailsOnly=!grailsOnly;singlesOnly=false;remastersOnly=false;tiersOnly=false;driveOnly=false;activeAlbum='';document.querySelector('#sideDriveLibrary').setAttribute('aria-pressed','false');document.querySelector('#sideDriveLibrary').classList.remove('active');visibleTrackCount=100;render()};
   document.querySelector('#tiersTab').onclick=()=>{tiersOnly=!tiersOnly;singlesOnly=false;remastersOnly=false;grailsOnly=false;driveOnly=false;activeAlbum='';document.querySelector('#sideDriveLibrary').setAttribute('aria-pressed','false');visibleTrackCount=100;render()};document.querySelector('#tierShare').onclick=shareTierList;document.querySelector('#loadLeaks').onclick=()=>syncCatalog(true);
   const deviceFilesPicker=document.querySelector('#deviceFilesPicker'),audioFilesPicker=document.querySelector('#audioFilesPicker'),deviceFolderPicker=document.querySelector('#deviceFolderPicker'),localImportStatus=document.querySelector('#localImportStatus'),localImportProgress=document.querySelector('#localImportProgress');
-  async function importSelectedDeviceFiles(files,label){if(!files.length)return;const importable=files.filter(file=>audioExt.test(file.name)||imageExt.test(file.name)||/\.(?:lrc|txt)$/i.test(file.name));if(!importable.length){localImportStatus.textContent='No supported audio, image, or lyric files were selected.';localImportProgress.hidden=true;return}localImportProgress.hidden=false;localImportProgress.value=0;localImportStatus.textContent=`${label} · preparing ${importable.length} files…`;await new Promise(resolve=>requestAnimationFrame(()=>resolve()));try{const result=await attachDeviceFiles(importable,(done,total)=>{localImportProgress.value=total?Math.round(done/total*100):0;localImportStatus.textContent=`${label} · processing ${done} of ${total} files…`});localImportProgress.value=100;localImportStatus.textContent=`Import complete · ${result.audio} audio files linked · ${result.lyricsAdded} lyric files added · ${result.existingLyrics} lyrics already saved · ${result.unmatched+result.unmatchedLyrics} unmatched. Files stay on this device.`}catch(error){console.error('Local audio import failed:',error);localImportStatus.textContent=`Import failed: ${error.message||'the browser could not read those files.'}`}finally{setTimeout(()=>{localImportProgress.hidden=true},1800)}}
+  const audioZipPicker = document.querySelector('#audioZipPicker');
+  let deviceImportBusy = false;
+  let hideImportProgress;
+  async function importSelectedDeviceFiles(files, label) {
+    if (!files.length || deviceImportBusy) return;
+    deviceImportBusy = true;
+    const buttons = document.querySelectorAll('.localImportActions button:enabled, #sideAddAudioFiles:enabled, #matchFolder:enabled');
+    buttons.forEach(button => { button.disabled = true; });
+    clearTimeout(hideImportProgress);
+    localImportProgress.hidden = false;
+    localImportProgress.value = 0;
+    try {
+      const archives = files.filter(file => /\.zip$/i.test(file.name));
+      const importable = files.filter(file => audioExt.test(file.name) || imageExt.test(file.name) || /\.(?:lrc|txt)$/i.test(file.name));
+      if (archives.length) {
+        localImportStatus.textContent = 'Checking ZIP files…';
+        const unpacked = await WRLDArchiveZip.readMany(archives, (done, total, name) => {
+          localImportProgress.value = total ? Math.round(done / total * 100) : 0;
+          localImportStatus.textContent = `${name} · reading file ${done} of ${total}…`;
+        });
+        importable.push(...unpacked);
+      }
+      if (!importable.length) {
+        localImportStatus.textContent = 'No supported audio, artwork, or lyric files were found.';
+        return;
+      }
+      localImportProgress.value = 0;
+      localImportStatus.textContent = `${label} · preparing ${importable.length} files…`;
+      await new Promise(resolve => requestAnimationFrame(resolve));
+      const result = await attachDeviceFiles(importable, (done, total) => {
+        localImportProgress.value = total ? Math.round(done / total * 100) : 0;
+        localImportStatus.textContent = `${label} · processing ${done} of ${total} files…`;
+      });
+      localImportProgress.value = 100;
+      localImportStatus.textContent = `Import complete · ${result.audio} audio files linked · ${result.lyricsAdded} lyric files added · ${result.existingLyrics} lyrics already saved · ${result.unmatched + result.unmatchedLyrics} unmatched. Files stay on this device.`;
+    } catch (error) {
+      console.error('Local audio import failed:', error);
+      localImportStatus.textContent = `Import failed: ${error.message || 'the browser could not read those files.'}`;
+    } finally {
+      deviceImportBusy = false;
+      buttons.forEach(button => { button.disabled = false; });
+      hideImportProgress = setTimeout(() => { localImportProgress.hidden = true; }, 1800);
+    }
+  }
+  document.querySelector('#addAudioZip').onclick = () => audioZipPicker.click();
+  audioZipPicker.onchange = async () => {
+    const files = Array.from(audioZipPicker.files || []);
+    audioZipPicker.value = '';
+    await importSelectedDeviceFiles(files, 'ZIP contents');
+  };
   const dropHint = document.querySelector('#dropImportHint');
   const draggingFiles = event => Array.from(event.dataTransfer?.types || []).includes('Files') && !document.querySelector('dialog[open]');
   let dropBusy = false;

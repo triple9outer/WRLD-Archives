@@ -1,4 +1,4 @@
-const CACHE = 'wrld-archives-shell-v92';
+const CACHE = 'wrld-archives-shell-v93';
 const SHELL = [
   './',
   './index.html',
@@ -33,6 +33,7 @@ const SHELL = [
   './caption-draft.mjs',
   './caption-draft-worker.mjs',
   './auth-config.js',
+  './archive-zip.js',
   './account-auth.mjs',
   './account-hub.mjs',
   './account-hub.css',

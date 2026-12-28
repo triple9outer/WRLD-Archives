@@ -162,13 +162,11 @@ assert.match(html, /id="shuffleLibraryTrack"/, 'player must expose whole-library
 assert.match(moduleScript, /function shuffleLibrarySongs\(/, 'whole-library shuffle must build a randomized queue');
 assert.match(moduleScript, /tracks\.filter\(canPlayTrack\)\.map\(t=>t\.id\)/, 'whole-library shuffle must include every track with playable audio');
 assert.match(moduleScript, /function canPlayTrack\(/, 'playability must include local and public cloud audio');
-assert.match(moduleScript, /async function playTrack\(t\)[\s\S]{0,300}cloudAudioUrl\(t\)[\s\S]{0,300}readAudio\(t\.id\)/, 'cloud audio must take priority over local drive files');
 assert.match(moduleScript, /Cloud copy takes priority/, 'catalog must indicate when a cloud file overrides linked drive playback');
 assert.match(html, /id="grailsTab"/, 'catalog must expose the local Grails list');
 assert.match(html, /id="cloudStorageDialog"/, 'catalog must expose public audio storage management');
 assert.equal((html.match(/id="cloudUploadDrive"/g) || []).length, 1, 'cloud publishing must have one uniquely bound button');
 assert.match(moduleScript, /async function loadCloudAudioCatalog\(forceFresh=false\)/, 'cloud list must support a fresh read on open or refresh');
-assert.match(moduleScript, /if\(!cloudAudioReady\)await loadCloudAudioCatalog\(\)/, 'song playback must wait for cloud availability on a new device');
 assert.match(moduleScript, /function playPublicCloudItem\(/, 'every listed cloud file must have a direct playback path');
 assert.match(moduleScript, /catalogTrackForCloudItem\(item\)\s*\|\|\s*\{\s*id:\s*'public-cloud-'/, 'unmatched cloud files must still play without a local catalog entry');
 assert.match(moduleScript, /data-cloud-play[\s\S]{0,180}playPublicCloudItem/, 'cloud audio rows must launch direct playback');

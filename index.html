@@ -1785,12 +1785,28 @@ Karate||LQ`;
     const request = ++playbackRequest;
     leaveProjectQueueIfNeeded(t);
     try {
-      if (!cloudAudioReady) await loadCloudAudioCatalog();
-      const cloudUrl = cloudAudioUrl(t);
-      const file = cloudUrl ? await savedCloudAudio(cloudItemForTrack(t)) : await readAudio(t.id);
-      if (request !== playbackRequest) return;
-      const url = file ? URL.createObjectURL(file) : cloudUrl || t.url;
+      let cloud = cloudItemForTrack(t);
+      let file = null, localError;
+      if (!cloud) {
+        if (t.hasAudio || !t.url) {
+          try { file = await readAudio(t.id); }
+          catch (error) { localError = error; }
+          if (request !== playbackRequest) return;
+        }
+        // The catalog loads in the background. Only wait when the track has no usable source yet.
+        if (!file && !t.url && !cloudAudioReady) {
+          await loadCloudAudioCatalog();
+          if (request !== playbackRequest) return;
+        }
+        cloud = cloudItemForTrack(t);
+      }
+      if (cloud) {
+        file = await savedCloudAudio(cloud);
+        if (request !== playbackRequest) return;
+      }
+      const url = file ? URL.createObjectURL(file) : cloudItemAudioUrl(cloud) || t.url;
       if (url) play(t, url, 0, null, null, file);
+      else if (localError) throw localError;
       else alert('Add an authorized audio file or publish an authorized file to cloud storage before playing this entry.');
     } catch (error) {
       if (request === playbackRequest) alert('Could not read ' + t.title + ': ' + error.message);

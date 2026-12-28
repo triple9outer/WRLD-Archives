@@ -190,6 +190,20 @@ test('title-only cloud playback requires one matching catalog edition and one ma
   }
 });
 
+test('studio sessions require exact cloud identity and leave title-only audio available to the song', () => {
+  const session = {id:'studio',status:'session',title:'Mega Man',version:'',source:'juicewrldio',sourceId:'mega-man-wod'};
+  const released = {id:'song',status:'released',title:'Mega Man',version:''};
+  const audio = {title:'Mega Man',version:'',catalogId:'private-copy'};
+  const withoutSource = cloudPlayerFixture([session,released],[audio]);
+  assert.equal(withoutSource.cloudItemForTrack(session),null);
+  assert.equal(withoutSource.cloudItemForTrack(released),audio);
+  assert.equal(withoutSource.catalogTrackForCloudItem(audio),released);
+  const exact = {...audio,sourceId:session.sourceId};
+  const withSource = cloudPlayerFixture([session,released],[exact]);
+  assert.equal(withSource.cloudItemForTrack(session),exact);
+  assert.equal(withSource.catalogTrackForCloudItem(exact),session);
+});
+
 test('updates an unreleased album assignment from the source and avoids duplicates', () => {
   const original = { id: 'existing', title: 'Too Many', version: 'v1', status: 'unreleased', album: 'Fan Project' };
   const result = mergeApiCatalog([original], [apiSong({ name: 'Too Many (v1)' }), apiSong({ name: 'Too Many (v1)' })]);

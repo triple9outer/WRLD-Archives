@@ -91,7 +91,7 @@ export function mergeApiCatalog(existingTracks, apiSongs, createId = () => crypt
   for (const track of tracks) {
     const name = catalogTrackKey(track);
     if (track.source === 'juicewrldapi') byEdition.set(editionKey(track, name), track);
-    existingByName.set(name, existingByName.has(name) ? null : track);
+    if (track.status !== 'session') existingByName.set(name, existingByName.has(name) ? null : track);
   }
   // A local row can inherit an ID only when the whole batch agrees on its edition.
   // Repeated appearances of one ID on different albums still count as one edition.
@@ -226,6 +226,7 @@ export function filterCatalogTracks(tracks, options = {}) {
       haystack = normalizeCatalogKey([
         track.title, track.album, track.albumMemberships, track.version, track.altTitles, track.producers,
         track.engineers, track.features, track.era, track.recorded, track.releaseDate,
+        track.status === 'session' ? 'Studio session' : '',
       ].join(' '));
       SEARCH_INDEX.set(track, haystack);
     }

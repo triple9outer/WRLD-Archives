@@ -109,9 +109,13 @@ function albumOrEraScore(track, song, index) {
 }
 
 export function resolveJuicewrldTrackEntry(track, { juicewrldArtwork } = {}) {
-  if (!track || !['released', 'unreleased'].includes(track.status)) return null;
+  if (!track || !['released', 'unreleased', 'session'].includes(track.status)) return null;
   const index = prepareJuiceIndex(juicewrldArtwork);
   if (!index) return null;
+  if (track.status === 'session') {
+    const entry = track.source === 'juicewrldio' && index.songsById.get(track.sourceId);
+    return entry?.status === 'session' ? entry : null;
+  }
   const eligible = song => track.status === 'released'
     ? song.status === 'released'
     : song.status !== 'released';
@@ -261,6 +265,7 @@ export function resolveAlbumArtwork(album, { coverIndex, officialAlbumCovers, ap
 export function resolveTrackArtwork(track, { coverIndex, officialAlbumCovers, appleArtwork, juicewrldArtwork }) {
   if (!track) return '';
 
+  if (track.status === 'session') return resolveJuicewrldTrackEntry(track, { juicewrldArtwork })?.cover || '';
   const storeArtwork = appleTrackArtwork(track, appleArtwork);
   if (storeArtwork) return storeArtwork;
 

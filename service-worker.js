@@ -1,4 +1,4 @@
-const CACHE = 'wrld-archives-shell-v91';
+const CACHE = 'wrld-archives-shell-v92';
 const SHELL = [
   './',
   './index.html',
@@ -8,6 +8,8 @@ const SHELL = [
   './home-shelves.css',
   './tracker-list.css',
   './dock-studio.css',
+  './normal-player.css',
+  './normal-player.mjs',
   './archive-guide.css',
   './archive-guide.mjs',
   './mobile-privacy.html',
@@ -16,6 +18,7 @@ const SHELL = [
   './cloud-lyrics-view.mjs',
   './daily-listening.mjs',
   './catalog.mjs',
+  './studio-session-catalog.mjs',
   './reimagined-discography.mjs',
   './library-tools.mjs',
   './cover-index.mjs',
@@ -59,6 +62,7 @@ const SHELL = [
   './source-lrc.mjs',
   './original-lrc-browser.mjs',
   './original-lrc-match.mjs',
+  './local-audio-match.mjs',
   './original-lrc-recordings.mjs',
   './listening-browser.mjs',
   './listening-versions.css',

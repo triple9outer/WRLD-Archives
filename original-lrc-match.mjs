@@ -8,7 +8,7 @@ const numericVersion = /^(?:v(?:er(?:sion)?)?\.?\s*)(\d+(?:\.\d+)*)$/i;
 const qualifier = /^(?:(?:v(?:er(?:sion)?)?\.?\s*)\d+(?:\.\d+)*|(?:feat(?:uring)?\.?|ft\.?|with)\s+.+|og|demo|solo|remaster(?:ed)?|remix|acoustic|instrumental|(?:studio|recording) session|session(?: edit)?|extended(?: edit)?|(?:official|fan) edit|open verse|hook only|unexported|tv mix|mix\s*\d+|pre[- ]?master|act\s+(?:[ivx]+|\d+)|take\s+\d+)$/i;
 const versionTail = /(?:^|[\s_-])((?:v(?:er(?:sion)?)?\.?\s*)\d+(?:\.\d+)*|og|demo|remaster(?:ed)?|remix|session edit|studio session|open verse|tv mix|instrumental|acoustic|extended|solo|act\s+(?:[ivx]+|\d+))\s*$/i;
 
-function editionIdentity(row) {
+export function editionIdentity(row) {
   const tags=new Set();
   const addCredit = text => {
     for (const artist of String(text || '').split(/\s*(?:,|;|\||&|\s+x\s+|\s+and\s+)\s*/i)) {

@@ -9,8 +9,9 @@ const recordingVersions=value=>Array.from(value.matchAll(/(?:^|[^a-z0-9])v(?:er(
 const searchText=value=>String(value || '').normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase()
   .replace(/['’]/g,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 
-export const listeningRecordings=rows.map(([id,title,version,status,duration,family,era,project,hasAudio])=>({
+export const listeningRecordings=rows.map(([id,title,version,status,duration,family,era,project,hasAudio,surfaced,art])=>({
   id,title,version,status,duration,family,era,project,hasAudio,
+  surfaced:surfaced || '',cover:art ? 'https://juicewrld.io/art/'+art : '',
   isSessionEdit:/\bsession edit\b/i.test(version),url:'https://juicewrld.io/song/'+id
 })).sort((a,b)=>Number(numberedTitle(b.title))-Number(numberedTitle(a.title)) || titleOrder.compare(a.title,b.title) || titleOrder.compare(a.version,b.version) || a.id.localeCompare(b.id));
 

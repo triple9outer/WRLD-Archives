@@ -10,7 +10,9 @@ export function normalPlayerView(requested) {
   for (const [name, id] of Object.entries(viewControls)) {
     byId(id).setAttribute('aria-pressed', String(name === view));
   }
-  byId('normalDockLyrics').setAttribute('aria-pressed', String(view === 'lyrics' && byId('nowPlayingDialog').open));
+  for (const [name, id] of [['lyrics', 'normalDockLyrics'], ['notes', 'normalDockNotes']]) {
+    byId(id).setAttribute('aria-pressed', String(byId('nowPlayingDialog').open && view === name));
+  }
   return view;
 }
 
@@ -26,6 +28,7 @@ export function normalPlayerTrack(track, {artists, canEdit}) {
   edition.textContent = [track?.version, track?.era].filter(Boolean).join(' · ');
   edition.hidden = !edition.textContent;
   byId('normalSongDetails').disabled = !track;
+  byId('normalSummaryCover').disabled = !track;
   const credits = byId('normalCredits');
   credits.replaceChildren();
   const fields = [
@@ -52,6 +55,41 @@ export function normalPlayerTrack(track, {artists, canEdit}) {
 
 export function mountNormalPlayer({openPlayer, setView, getTrack, showDetails, expandDock, saveNote}) {
   const dialog = byId('nowPlayingDialog'), dock = byId('player');
+  const summary = dialog.querySelector('.nowPlayingInfo');
+  const metadata = summary.querySelector('.normalMetaActions');
+  const transport = document.createElement('div');
+  transport.className = 'normalMobileTransport';
+  transport.append(byId('nowPlayingSeek'), dialog.querySelector('.nowPlayingTime'), dialog.querySelector('.nowPlayingControls'));
+  dialog.querySelector('.nowPlayingMain').append(transport);
+  metadata.insertBefore(byId('nowPlayingFavorite'), byId('normalSongDetails'));
+
+  function iconButton(id, label, source, className) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.id = id;
+    button.className = className;
+    button.title = label;
+    button.setAttribute('aria-label', label);
+    button.append(byId(source).querySelector('svg').cloneNode(true));
+    return button;
+  }
+  const coverButton = iconButton('normalSummaryCover', 'Show artwork', 'playerDockCover', 'normalIcon');
+  summary.prepend(coverButton);
+  coverButton.onclick = () => setView('art');
+  const notesButton = iconButton('normalDockNotes', 'Recording notes', 'normalNotesView', 'normalIcon dockButton');
+  byId('normalDockLyrics').before(notesButton);
+  const queueCount = document.createElement('span');
+  queueCount.className = 'normalDockCount';
+  queueCount.setAttribute('aria-hidden', 'true');
+  byId('queueToggle').append(queueCount);
+  const panelCount = byId('normalQueueCount');
+  function syncQueueCount() {
+    const count = panelCount.textContent;
+    queueCount.textContent = count;
+    byId('queueToggle').title = count ? 'Up next · ' + count : 'Up next';
+  }
+  new MutationObserver(syncQueueCount).observe(panelCount, {childList:true, characterData:true, subtree:true});
+  syncQueueCount();
   const home = document.createComment('Playback controls');
   dock.before(home);
   const wide = matchMedia('(min-width:701px)');
@@ -64,6 +102,7 @@ export function mountNormalPlayer({openPlayer, setView, getTrack, showDetails, e
     byId('normalDockExpand').title = close ? 'Close full player' : 'Open full player';
     byId('normalDockExpand').setAttribute('aria-label', byId('normalDockExpand').title);
     byId('normalDockLyrics').setAttribute('aria-pressed', String(close && dialog.dataset.view === 'lyrics'));
+    notesButton.setAttribute('aria-pressed', String(close && dialog.dataset.view === 'notes'));
   }
   new MutationObserver(positionDock).observe(dialog, {attributes:true, attributeFilter:['open']});
   wide.addEventListener('change', positionDock);
@@ -81,11 +120,12 @@ export function mountNormalPlayer({openPlayer, setView, getTrack, showDetails, e
     setView(view);
   };
   byId('normalDockLyrics').onclick = () => openView('lyrics');
+  notesButton.onclick = () => openView('notes');
   byId('normalDockExpand').onclick = () => dialog.open ? dialog.close() : openPlayer();
   byId('normalDockFavorite').onclick = () => byId('nowPlayingFavorite').click();
-  byId('normalQueueView').onclick = () => setView('queue');
-  byId('normalNotesView').onclick = () => setView('notes');
-  byId('normalCreditsView').onclick = () => setView('credits');
+  for (const view of ['queue', 'notes', 'credits']) {
+    byId(viewControls[view]).onclick = () => setView(!wide.matches && dialog.dataset.view === view ? 'art' : view);
+  }
   byId('normalMini').onclick = () => byId('soundMiniOpen').click();
   byId('normalSongDetails').onclick = () => {
     const track = getTrack();

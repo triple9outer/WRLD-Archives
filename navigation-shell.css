@@ -1,0 +1,188 @@
+/* Shared archive frame. The canvas stays translucent over the listener's chosen image. */
+.archiveShell {
+  --shell-canvas: color-mix(in srgb,var(--app-canvas,#0e0a13) 43%,#08090c);
+  --shell-panel: color-mix(in srgb,var(--shell-canvas) 92%,transparent);
+  --shell-line: #ffffff1c;
+  --shell-muted: #a39fa9;
+  --shell-focus: color-mix(in srgb,var(--app-accent,#bd7cff) 60%,#c6c4ff);
+  --shell-inset: 8px;
+  --shell-rail: clamp(220px,18vw,256px);
+  --shell-padding: clamp(18px,2.15vw,34px);
+  color-scheme: dark;
+}
+body.archiveShell > main {
+  min-width:0; width:100%; margin:0;
+  padding-inline:var(--shell-padding)!important;
+  background:linear-gradient(var(--shell-panel),var(--shell-panel))!important;
+}
+html[style*="--app-user-image: url("] body.archiveShell > main {background:transparent!important}
+body.archiveShell #sidebar {
+  padding:10px 10px max(22px,var(--player-clearance,100px))!important;
+  background:var(--shell-canvas)!important; color:#f4f2f7;
+  scrollbar-width:thin; scrollbar-color:transparent transparent;
+}
+body.archiveShell #sidebar:hover, body.archiveShell #sidebar:focus-within {scrollbar-color:#48454b transparent}
+.archiveShell #sidebar .sideBrand {margin:0 0 9px;padding:1px 8px 2px;min-height:43px;border:0}
+.archiveShell #sidebar .studioBrand {gap:10px;max-width:100%}
+.archiveShell #sidebar .studioBrand>span:last-child {color:#f2eff4;font-size:18px;font-weight:720;letter-spacing:-.045em}
+.archiveShell .studioMark {
+  display:inline-flex!important;align-items:center;justify-content:center;gap:2px;flex:0 0 auto;
+  width:32px!important;height:32px!important;min-width:32px;margin:0!important;
+  border:1px solid #ffffff24;border-radius:8px!important;transform:none!important;
+  background:linear-gradient(140deg,color-mix(in srgb,var(--shell-focus) 84%,white),color-mix(in srgb,var(--app-accent) 55%,#34227a) 55%,#352045 88%)!important;
+  box-shadow:inset 0 1px 0 #ffffff27;
+}
+.archiveShell .studioMark i {background:#fff;transform:skewX(-9deg);width:2px}
+.archiveShell #sidebar .sideLabel {
+  font:500 11.5px/1.3 'DM Sans',system-ui,sans-serif; margin:17px 13px 7px;
+  min-height:15px;text-transform:none;letter-spacing:0;color:#99959f
+}
+.archiveShell #sidebar .sideNav {gap:1px;grid-auto-rows:minmax(34px,auto)}
+.archiveShell #sidebar .sideLink {
+  align-items:center;gap:12px;min-height:34px;min-width:0;width:100%;padding:6px 12px!important;
+  background:transparent!important;border:1px solid transparent!important;
+  border-radius:7px!important;font:520 13px/1.35 'DM Sans',system-ui,sans-serif;color:#bab7c0!important;
+  transition:color .13s,background-color .13s;transform:none!important;box-shadow:none!important;
+}
+.archiveShell #sidebar .sideLink:hover {background:#ffffff0a!important;color:#fff!important}
+.archiveShell #sidebar .sideLink.active,
+.archiveShell #sidebar .sideLink[aria-current="page"] {
+  color:#fff!important;border-color:#ffffff11!important;
+  background:color-mix(in srgb,var(--app-accent) 4%,#1a191d)!important
+}
+.archiveShell #sidebar .sideLink.active .sideIcon {color:var(--shell-focus)}
+.archiveShell #sidebar .sideIcon {margin:0; width:17px;height:17px;color:inherit;flex:none}
+.archiveShell #sidebar .sideIcon svg {width:17px;height:17px}
+.archiveShell #sidebar .sideCount {
+  font:550 10px/1.3 'DM Sans',system-ui,sans-serif;min-width:18px;
+  border:0;background:#ffffff0a;color:#bbb7c3;white-space:nowrap
+}
+.archiveShell .shellLinkLabel {text-align:start;overflow-wrap:anywhere;min-width:0}
+.archiveShell #sidebar .shellOpensView:not(:has(.sideCount))::after {
+  content:'';margin-left:auto;flex:none;width:6px;height:6px;border:solid #8f8b96;
+  border-width:1px 1px 0 0;transform:rotate(45deg);opacity:.75
+}
+.archiveShell #sidebar .sideBottom {margin:18px 3px 0;padding:13px 8px 0;border-top:1px solid var(--shell-line);font-size:11px}
+.archiveShell #sidebar .sideBottom a {color:#bcb8c4}
+.archiveShell .archiveShellHeader {
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,46%) minmax(0,1fr);
+  align-items:center;gap:12px;box-sizing:border-box;height:54px;
+  margin:0 calc(-1 * var(--shell-padding)) 18px;padding:0 15px;
+  z-index:24;border:0;color:#f9f7fa;background:var(--shell-panel);
+  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)
+}
+.archiveShell .studioTrail {gap:9px;margin:0;font:620 13px/1.2 'DM Sans',system-ui,sans-serif}
+.archiveShell .studioTrail .studioHomeLink,.archiveShell .studioTrail .studioSlash {display:none}
+.archiveShell #studioLocation {display:block}
+.archiveShell .shellHistory,.archiveShell .shellHeaderTools {display:flex;align-items:center;gap:5px;min-width:0}
+.archiveShell .shellHeaderTools {justify-self:end;gap:6px}
+.archiveShell .shellIconButton, .archiveShell .shellHeaderTools #archiveAccount, .archiveShell .shellHeaderTools #menuToggle {
+  display:inline-grid;place-content:center;min-width:0;width:35px;height:35px;min-height:35px;
+  color:#bdb9c3!important;background:transparent!important;
+  border:1px solid transparent!important;border-radius:8px;box-shadow:none!important;padding:0;
+  position:static!important;margin:0;transform:none
+}
+.archiveShell .shellHistory>.shellIconButton {width:29px;height:29px;min-height:29px;border-radius:50%}
+.archiveShell .shellIconButton:hover:not(:disabled),.archiveShell .shellHeaderTools #archiveAccount:hover,.archiveShell .shellHeaderTools #menuToggle:hover {
+  color:#fff!important;background:#ffffff0d!important
+}
+.archiveShell .shellHistory>.shellIconButton:disabled {color:#57545d!important;opacity:.6;cursor:default}
+.archiveShell .shellHeaderTools #archiveAccount svg, .archiveShell .shellIconButton svg, .archiveShell .shellHeaderTools #menuToggle svg, .archiveShell #sidebar>nav svg.sideIcon {
+  display:block;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round
+}
+.archiveShell .shellHistory>.shellIconButton svg {width:15px;height:15px}
+.archiveShell .shellHeaderTools #menuToggle {display:none!important}
+.archiveShell .studioSearch {
+  width:100%;max-width:460px;min-width:0;height:39px;margin:0 auto;gap:9px;padding:0 8px 0 13px;
+  color:#9e99a6;background:#ffffff0e;border:1px solid #ffffff16;
+}
+.archiveShell .studioSearch [data-icon] svg {width:17px;height:17px}
+.archiveShell .studioSearch #search {font-weight:450;font-size:13px;letter-spacing:0}
+.archiveShell .studioSearch #search::placeholder {color:#a39eaa}
+.archiveShell .studioSearch kbd {
+  font:500 10px/1.3 system-ui;letter-spacing:-.015em;color:#a5a1aa;padding:3px 4px;
+  background:#ffffff08;border:1px solid #ffffff18;border-radius:5px
+}
+.archiveShell :is(#sidebar,.archiveShellHeader,#mobileBottomNav) :focus-visible,
+.archiveShell #archiveRailToggle:focus-visible {outline:2px solid var(--shell-focus)!important;outline-offset:2px}
+@media(min-width:701px){
+  body.archiveShell {display:grid;grid-template-columns:var(--shell-rail) minmax(0,1fr);gap:8px;padding:var(--shell-inset);align-items:start}
+  body.archiveShell > main {border:1px solid var(--shell-line);border-radius:12px;min-height:calc(100dvh - var(--shell-inset) * 2)}
+  body.archiveShell #sidebar {
+    position:sticky;top:var(--shell-inset);grid-row:1;grid-column:1;
+    width:100%;height:calc(100dvh - var(--shell-inset) * 2);border:1px solid var(--shell-line)!important;border-radius:12px!important;
+  }
+  body.archiveShell > main {grid-column:2;grid-row:1}
+  .archiveShell .archiveShellHeader {border-radius:11px 11px 0 0}
+  .archiveShell #archiveRailToggle {
+    position:fixed!important;left:calc(var(--shell-inset) + var(--shell-rail) - 8px);
+    top:50dvh;z-index:33;transform:translateY(-50%);width:16px;height:42px;min-height:42px;
+    border:1px solid var(--shell-line)!important;border-radius:7px!important;
+    background:var(--shell-canvas)!important;color:#aba6b2!important;
+  }
+  .archiveShell #archiveRailToggle svg {width:12px;height:12px}
+  .archiveShell.archiveRailCollapsed {--shell-rail:60px}
+  .archiveRailCollapsed #archiveRailToggle svg {transform:rotate(180deg)}
+  .archiveRailCollapsed #sidebar .sideLabel {margin:10px 6px 6px;height:1px;min-height:1px;background:var(--shell-line);font-size:0}
+  .archiveRailCollapsed #sidebar .sideNav {gap:3px}
+  .archiveRailCollapsed #sidebar .sideBrand {min-height:37px;padding:0;justify-content:center;margin-bottom:7px}
+  .archiveRailCollapsed #sidebar .sideLink {padding:7px 0!important;justify-content:center;gap:0;position:relative}
+  .archiveRailCollapsed #sidebar .sideLink::after,.archiveRailCollapsed #sidebar .sideBottom {display:none!important}
+  .archiveRailCollapsed #sidebar .sideCount,.archiveRailCollapsed #sidebar .shellLinkLabel,
+  .archiveRailCollapsed #sidebar .studioBrand>span:last-child {
+    position:absolute;overflow:hidden;width:1px;height:1px;padding:0;clip-path:inset(50%);white-space:nowrap
+  }
+}
+@media(min-width:701px) and (max-width:1000px){
+  .archiveShell {--shell-rail:198px;--shell-padding:17px}
+  .archiveShell .archiveShellHeader {grid-template-columns:auto minmax(0,1fr) auto;gap:8px;padding-inline:10px}
+  .archiveShell .shellHistory {gap:1px}
+  .archiveShell #studioLocation {max-width:105px}
+  .archiveShell .shellHeaderTools {gap:1px}
+}
+@media(max-width:700px){
+  body.archiveShell {--shell-padding:16px;padding:0}
+  body.archiveShell > main {border:0}
+  .archiveShell .archiveShellHeader {
+    display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;height:54px;
+    padding:0 var(--shell-padding);margin-bottom:14px;border-radius:0
+  }
+  .archiveShell #archiveRailToggle,.archiveShell .shellHistory,.archiveShell #studioLocation {display:none!important}
+  .archiveShell .studioTrail>a.studioHomeLink {
+    display:grid;place-content:center;border-radius:8px;min-width:32px;min-height:40px;background:none;
+  }
+  .archiveShell .studioTrail {gap:0}
+  .archiveShell .studioTrail .studioMark {width:31px!important;height:31px!important;min-width:31px}
+  .archiveShell .studioSearch {height:39px;padding:0 10px;gap:7px}
+  .archiveShell .studioSearch #search {font-size:16px}
+  .archiveShell .studioSearch #search::placeholder {font-size:13px}
+  .archiveShell .shellHeaderTools {gap:1px}
+  .archiveShell .shellHeaderTools #menuToggle {display:grid!important}
+  .archiveShell .shellHeaderTools button {min-width:36px}
+  .archiveShell #sidebar {
+    position:fixed;z-index:66;height:100dvh;width:min(296px,87vw);padding-top:max(12px,env(safe-area-inset-top))!important;
+    border:0!important;border-right:1px solid var(--shell-line)!important;border-radius:0!important;
+  }
+  .archiveShell .sidebarScrim.open {z-index:65;background:#0009}
+  body.archiveDrawerOpen {overflow:hidden}
+  .archiveShell #sidebar .sideNav {grid-auto-rows:minmax(42px,auto)}
+  .archiveShell #sidebar .sideLink {min-height:42px}
+  .archiveShell #sidebar .sideClose {margin-left:auto}
+  .archiveShell #mobileBottomNav {
+    border:0!important;border-top:1px solid var(--shell-line)!important;border-radius:0;
+    background:var(--shell-panel)!important;box-shadow:none!important;
+  }
+  .archiveShell #mobileBottomNav .mobileNavLink {gap:3px;background:none!important;line-height:1.2}
+  .archiveShell #mobileBottomNav .mobileNavIcon {color:inherit}
+  .archiveShell #mobileBottomNav .mobileNavLink.active {color:var(--shell-focus)!important}
+  .archiveShell #mobileBottomNav [data-nav="list"] {order:1}
+  .archiveShell #mobileBottomNav [data-nav="catalog"] {order:2}
+  .archiveShell #mobileBottomNav [data-nav="releasedProjects"] {order:3}
+  .archiveShell #mobileBottomNav #mobileMoreButton {order:4}
+}
+@media(max-width:360px){
+  body.archiveShell {--shell-padding:12px}
+  .archiveShell .shellHeaderTools>:first-child {display:none}
+}
+@media(prefers-reduced-transparency:reduce){.archiveShell .archiveShellHeader,.archiveShell #mobileBottomNav{background:var(--shell-canvas)!important}}
+@media(prefers-contrast:more){.archiveShell{--shell-line:#817b89;--shell-muted:#ccc6d2}.archiveShell #sidebar .sideLabel,.archiveShell #sidebar .sideLink{color:#e7e3eb!important}}

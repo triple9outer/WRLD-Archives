@@ -1,4 +1,4 @@
-import { listingStatusNames, listeningRecordings, listeningSourceForTrack, listeningVersionsFor, searchListeningSources } from './listening-sources.mjs';
+import { listingStatusNames, listeningRecordings, listeningSourceById, listeningSourceForTrack, listeningVersionsFor, searchListeningSources } from './listening-sources.mjs';
 import { cloudListeningEdition } from './cloud-listening.mjs';
 import { mountReleasePlayer } from './release-embed.mjs';
 import { displayEdition, nativeListeningUrl } from './catalog.mjs';
@@ -17,7 +17,7 @@ function sourceLink(record) {
   return link;
 }
 
-export function mountListeningBrowser({dialog,detailActions,artwork,playCloud,pauseCurrent}) {
+export function mountListeningBrowser({dialog,detailActions,artwork,playCloud,pauseCurrent,onCloudChange}) {
   const search=dialog.querySelector('#listeningSearch'),filter=dialog.querySelector('#listeningStatus');
   const availability=dialog.querySelector('#listeningAvailability');
   const count=dialog.querySelector('#listeningCount'),rows=dialog.querySelector('#listeningRows'),more=dialog.querySelector('#listeningMore');
@@ -71,7 +71,7 @@ export function mountListeningBrowser({dialog,detailActions,artwork,playCloud,pa
   function makeRow(record) {
     const row=document.createElement('li');row.dataset.recording=record.id;
     const tile=document.createElement('span');tile.className='listeningCover';tile.setAttribute('aria-hidden','true');
-    const cover=covers.get(record.id);
+    const cover=record.cover || covers.get(record.id);
     if (cover) {
       const img=document.createElement('img');img.alt='';img.loading='lazy';img.width=48;img.height=48;
       img.onerror=()=>img.remove();img.src=cover;tile.append(img);
@@ -136,7 +136,7 @@ export function mountListeningBrowser({dialog,detailActions,artwork,playCloud,pa
     const versions=listeningVersionsFor(record.id);
     rows.replaceChildren(makeRow(record),...versions.filter(item=>item.id!==record.id).map(makeRow));
     more.hidden=true;
-    count.textContent=number(versions.length)+' catalog versions';
+    count.textContent=number(Math.max(1,versions.length))+(versions.length>1?' catalog versions':' catalog version');
     shell.scrollTop=0;back.focus({preventScroll:true});
   }
   function backToResults() {
@@ -173,8 +173,25 @@ export function mountListeningBrowser({dialog,detailActions,artwork,playCloud,pa
   dialog.querySelector('[data-listening-close]').onclick=()=>dialog.close();
   more.onclick=()=>{const next=drawn;appendRows(pageSize);rows.children[next]?.querySelector('button,a')?.focus()};
   return {
-    open(query='') {
-      search.value=query;filter.value='all';availability.value='all';preview.close();setView(null);render();dialog.showModal();shell.scrollTop=0;search.focus();
+    open(query='',status='all') {
+      search.value=query;
+      filter.value=Array.from(filter.options).some(option=>option.value===status) ? status : 'all';
+      availability.value='all';preview.close();setView(null);render();dialog.showModal();shell.scrollTop=0;search.focus();
+    },
+    openRecording(id) {
+      const record = listeningSourceById(id);
+      if (!record) return;
+      this.open(record.title);
+      showVersions(record);
+    },
+    hasCloud: id => !!cloudBySource.get(id),
+    playEdition(id) {
+      const item = cloudBySource.get(id);
+      if (!item) return false;
+      preview.close();
+      if (dialog.open) dialog.close();
+      void playCloud(item);
+      return true;
     },
     setDetail(track,reviewedPage,nativeTrack=track) {
       detail=listeningSourceForTrack(track,reviewedPage);nativePage=nativeListeningUrl(nativeTrack);drawDetail();
@@ -189,6 +206,7 @@ export function mountListeningBrowser({dialog,detailActions,artwork,playCloud,pa
         else if (prior && (prior.size!==item.size || !(prior.etag && item.etag===prior.etag || prior.fingerprint && item.fingerprint===prior.fingerprint))) cloudBySource.set(id,null);
       }
       drawDetail();
+      onCloudChange?.();
       if (dialog.open) {
         if (selected || availability.value==='all') refreshVisibleCloudActions();
         else render(Math.max(pageSize,drawn));

@@ -64,8 +64,12 @@ export async function collectListeningRows(getPage) {
           typeof song.hasAudio!=='boolean' || !['released','leaked','unsurfaced','session','misc'].includes(song.status) || song.url!=='https://juicewrld.io/song/'+song.id)
         throw Error('Invalid catalog entry, edition ID or page URL.');
       seen.add(song.id);
+      const date = song.dates?.surfaced?.date;
+      const surfaced = /^\d{4}-\d{2}-\d{2}$/.test(date || '') ? date : '';
+      // Store only an artwork asset ID. The website's media endpoints are not part of the catalog.
+      const art = /^https:\/\/juicewrld\.io\/art\/([a-f0-9]{40}\.(?:jpe?g|png|webp))$/i.exec(song.cover || '')?.[1] || '';
       rows.push([song.id,song.title,song.versionLabel || '',song.status,song.duration?.seconds ?? null,
-        song.family || '',song.era || '',song.project || '',song.hasAudio]);
+        song.family || '',song.era || '',song.project || '',song.hasAudio,surfaced,art]);
     }
     address=meta.next;
   }
@@ -77,7 +81,7 @@ export async function collectListeningRows(getPage) {
 async function refresh() {
   const rows=await collectListeningRows(await cachedPages());
   const body='// JuiceWRLD.io public catalog metadata. Source: '+firstPage+'\n'+
-    '// ID, title, version, status, duration (seconds), family, era, project and source audio availability.\n'+
+    '// ID, title, version, status, duration (seconds), family, era, project source audio availability, surfaced date and cover asset.\n'+
     'export default [\n'+rows.map(row=>'  '+JSON.stringify(row)).join(',\n')+'\n];\n';
   await replaceFile(output,body);
   console.log('Refreshed '+rows.length+' public catalog entries.');

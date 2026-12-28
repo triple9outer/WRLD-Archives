@@ -214,7 +214,7 @@ export function filterCatalogTracks(tracks, options = {}) {
   const matches = tracks.filter(track => {
     const group = track.album || (track.status === 'unreleased' ? 'Unreleased' : 'Other released');
     if (status !== 'all' && track.status !== status) return false;
-    if (leakStatus !== 'all' && !(track.status === 'unreleased' && (track.leakStatus || 'leaked') === leakStatus)) return false;
+    if (leakStatus !== 'all' && !(track.status === 'unreleased' && (track.remaster ? 'unleaked' : track.leakStatus || 'leaked') === leakStatus)) return false;
     const memberships = track.albumMemberships || (track.album ? [track.album] : []);
     if (album && group !== album && !memberships.some(name => normalizeCatalogKey(name) === normalizeCatalogKey(album))) return false;
     if (favoriteOnly && !track.favorite) return false;

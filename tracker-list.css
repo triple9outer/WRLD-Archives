@@ -168,3 +168,42 @@
   #list .trackerPlay:disabled {opacity:1}
   #list .trackerPlay:disabled .trackerTransportIcon {opacity:.55}
 }
+
+/* Edges and controls follow the same compact scale as the recording list. */
+#catalog .catalogTabs {
+  display:flex; flex-wrap:wrap; justify-content:flex-start; gap:6px;
+  max-width:100%; width:auto; padding:0; margin:8px 0 12px;
+  border:0; border-radius:0; background:transparent; box-shadow:none;
+}
+#catalog .catalogTabs .catalogTab {
+  display:inline-flex; align-items:center; gap:6px; flex:0 0 auto;
+  min-height:34px; padding:6px 12px; border:1px solid #ffffff20!important;
+  border-radius:8px!important; background:#ffffff06!important; color:#d0cdd6!important;
+  box-shadow:none!important; font:600 .8rem/1.2 'DM Sans', system-ui, sans-serif;
+}
+#catalog .catalogTabs .catalogTab.active {
+  color:#fff!important; background:color-mix(in srgb,var(--app-accent,#b99bff) 22%,#121019)!important;
+  border-color:color-mix(in srgb,var(--app-accent,#b99bff) 48%,transparent)!important;
+}
+#catalog .catalogTab span {font-size:.72rem; font-weight:500; color:inherit; opacity:.8}
+#catalog .trackerFilterBar {display:flex; align-items:center; flex-wrap:wrap; gap:8px}
+#catalog .trackerFilterBar :is(select,button) {
+  width:auto; max-width:100%; min-height:36px; padding:6px 12px;
+  border:1px solid #ffffff24; border-radius:8px; box-shadow:none;
+  background:color-mix(in srgb,var(--app-canvas,#110f16) 91%,white);
+  color:#e9e6ed; font:600 .8rem/1.3 'DM Sans',system-ui,sans-serif;
+}
+#catalog .trackerFilterBar select {padding-right:22px}
+#catalog .trackerFilterBar option {background:#1c1a20;color:white}
+#catalog .trackerFilterBar button:disabled {opacity:.45;cursor:default}
+#catalog .trackerFilterBar :is(button,select):focus-visible,#catalog .catalogTab:focus-visible {
+  outline:2px solid var(--app-accent,#b99bff);outline-offset:2px;
+}
+#list .trackerHeading {background:#ffffff04; min-height:36px}
+#list .trackerRow {min-height:58px}
+#list .trackerRow:focus-within,#list .trackerRow:hover {background:#ffffff09}
+#list .trackerType[data-state=session]::before,#list .trackerMobileStatus[data-state=session]::before {background:#8fb6de}
+@media(max-width:700px) {
+  #catalog .catalogTabs {flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin; padding:3px 2px 6px}
+  #catalog .catalogTabs .catalogTab,#catalog .trackerFilterBar :is(select,button) {min-height:40px}
+}

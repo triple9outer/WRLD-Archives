@@ -317,3 +317,9 @@ test('recording dates use stated years and valid calendar days',async()=>{
   assert.equal(recordingDateKey('2019-02-29'),null);
   assert.equal(recordingDateKey('2020.02.29'),20200229);
 });
+
+test('the unleaked tracker filter includes a saved remaster with an old leak tag', () => {
+  const remaster = {id:'r', title:'Fixture remaster', status:'unreleased', remaster:true, leakStatus:'leaked'};
+  assert.deepEqual(filterCatalogTracks([remaster], {leakStatus:'leaked'}), []);
+  assert.deepEqual(filterCatalogTracks([remaster], {leakStatus:'unleaked'}), [remaster]);
+});

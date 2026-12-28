@@ -21,6 +21,8 @@ test('the refresh validates the complete catalog before replacing the snapshot',
   const song=(id,status)=>({id,status,hasAudio:true,title:'Same title',url:'https://juicewrld.io/song/'+id});
   const urls=[];
   const released=song('recording-release','released'), leaked=song('recording-v2','leaked'), misc=song('recording-misc','misc');
+  released.cover='https://juicewrld.io/art/'+'a'.repeat(40)+'.jpg';
+  leaked.dates={surfaced:{date:'2026-12-24'}};misc.cover='https://example.test/file.mp3';
   const meta={total:3,offset:0,next:null};
   const collected=await collectListeningRows(async url=>{
     urls.push(url);
@@ -28,6 +30,7 @@ test('the refresh validates the complete catalog before replacing the snapshot',
     return {data:[misc,leaked],meta:{...meta,offset:1}};
   });
   assert.deepEqual(collected.map(row=>row[0]),['recording-misc','recording-release','recording-v2']);
+  assert.deepEqual(collected.map(row=>row.slice(9)),[['',''],['','a'.repeat(40)+'.jpg'],['2026-12-24','']]);
   for (const data of [[released,leaked],[released,released,leaked],[released,leaked,{...misc,hasAudio:undefined}],
     [released,leaked,{...misc,url:'https://another.test/song/edition'}]]) {
     await assert.rejects(collectListeningRows(async()=>({data,meta})));

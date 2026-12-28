@@ -1062,7 +1062,7 @@
     <button type="button" class="catalogTab" data-catalog-filter="unreleased" aria-pressed="false">Unreleased <span data-category-count="unreleased">0</span></button>
     <button type="button" class="catalogTab" data-catalog-filter="drive" aria-pressed="false">Drive songs <span data-category-count="drive">0</span></button>
   </nav></section>
-  <section class="localImportCard" id="localAudioImport" aria-labelledby="localAudioImportTitle"><div class="localImportCopy"><span class="featureEyebrow">YOUR DEVICE · PRIVATE</span><h2 id="localAudioImportTitle">Add your audio</h2><p>Add recordings, artwork, and lyrics from files, folders, or ZIPs. Your files stay in this browser on this device.</p></div><div class="localImportActions"><button id="addAudioFiles" type="button">Choose audio files</button><button class="secondary" id="addAudioFolder" type="button">Choose a folder</button><button class="secondary" id="addAudioZip" type="button">Choose ZIP files</button></div><p class="localImportStatus" id="localImportStatus" role="status" aria-live="polite">Choose up to 1 GB per ZIP and 4 GB at a time.</p><progress id="localImportProgress" max="100" value="0" aria-label="Import progress" hidden></progress></section>
+  <section class="localImportCard" id="localAudioImport" aria-labelledby="localAudioImportTitle"><div class="localImportCopy"><span class="featureEyebrow">YOUR DEVICE · PRIVATE</span><h2 id="localAudioImportTitle">Add your audio</h2><p>Add recordings, artwork, and lyrics from files, folders, or ZIPs. Your files stay in this browser on this device.</p></div><div class="localImportActions"><button id="addAudioFiles" type="button">Choose audio files</button><button class="secondary" id="addAudioFolder" type="button">Choose a folder</button><button class="secondary" id="addAudioZip" type="button">Choose ZIP files</button></div><p class="localImportStatus" id="localImportStatus" role="status" aria-live="polite">Choose up to 1 GB per ZIP and 4 GB at a time.</p><p class="localImportStatus" id="localSavedLyricsCount" hidden></p><details id="localImportDetails" style="grid-column:1/-1" hidden><summary>Import details</summary><p id="localImportBreakdown"></p></details><progress id="localImportProgress" max="100" value="0" aria-label="Import progress" hidden></progress></section>
   <section class="archiveStats" aria-label="Archive overview"><article><strong id="total">0</strong><span>Catalog entries</span></article><article><strong id="released">0</strong><span>Released tracks</span></article><article><strong id="unreleased">0</strong><span>Unreleased entries</span></article><article><strong id="favoriteCount" data-stat-favorites>0</strong><span>Favorites</span></article></section>
   <section class="homeHub" id="homeHub" aria-label="WRLD listening home">
     <nav class="homeBrowseLinks" aria-label="Browse recordings">
@@ -1770,7 +1770,9 @@ Karate||LQ`;
     for(const file of coverFiles){const track=matchCoverTrack(file.name);try{if(track){await storeAudio('cover-track:'+track.id,await optimizeCover(file));track.hasCover=true;trackCovers++}else{const albumKey=matchCoverAlbum(file.name);if(albumKey){await storeAudio('cover-album:'+albumKey,await optimizeCover(file));albumCovers++}else unmatched++}}catch{unmatched++}await advance()}
     const imported=await importLyricsFiles(lyricFiles,advance);
     lyricsAdded=imported.added;existingLyrics=imported.existing;unmatchedLyrics=imported.unmatched;
-    resetCoverUrlCache();save();const result={audio:matched,localAdded,unmatched,embeddedCovers,trackCovers,albumCovers,lyricsAdded,existingLyrics,unmatchedLyrics,ignored,total};alert('Linked '+matched+' audio files ('+localAdded+' added as Drive songs), '+embeddedCovers+' embedded covers, '+trackCovers+' song covers, '+albumCovers+' album covers, and '+lyricsAdded+' lyric files. '+unmatched+' audio/images and '+unmatchedLyrics+' lyrics were unmatched or could not be stored; '+existingLyrics+' songs already had lyrics. '+ignored+' unsupported files were skipped. Selected files are copied into this browser on this device.');return result
+    resetCoverUrlCache();
+    save();
+    return {audio:matched, localAdded, unmatched, embeddedCovers, trackCovers, albumCovers, lyricsAdded, existingLyrics, unmatchedLyrics, ignored, total};
   }
   function matchCoverTrack(filename){const name=normCoverName(filename);if(!name)return null;const audioMatch=matchAudioFile(filename);if(audioMatch)return audioMatch;const hits=tracks.filter(t=>{if(t.status==='session')return false;const aliases=[t.title,...(Array.isArray(t.altTitles)?t.altTitles:String(t.altTitles||'').split(','))].map(normCoverName).filter(Boolean);return aliases.some(alias=>name===alias||(t.version&&name===`${alias} ${normCoverName(t.version)}`))});return hits.length===1?hits[0]:null}
   function matchCoverAlbum(filename){const name=normCoverName(filename);if(!name)return '';const albums=new Set([...releasedAlbums,...unreleasedAlbums,...tracks.flatMap(t=>[t.album,...(t.albumMemberships||[])])].filter(Boolean));const hits=[...albums].filter(album=>normCoverName(album)===name);return hits.length===1?normName(hits[0]):''}
@@ -4378,12 +4380,31 @@ Karate||LQ`;
   document.querySelector('#resetFilters').onclick = () => resetCatalogFilters();const resetVisibleTracks=()=>{visibleTrackCount=100;document.querySelector('#surprisePick').hidden=true;surpriseTrackId='';render()};document.querySelectorAll('[data-catalog-filter]').forEach(button=>button.onclick=()=>selectCatalogCategory(button.dataset.catalogFilter));document.querySelector('#search').oninput=resetVisibleTracks;document.querySelector('#eraFilter').onchange=resetVisibleTracks;document.querySelector('#filter').onchange=()=>{driveOnly=false;document.querySelector('#sideDriveLibrary').setAttribute('aria-pressed','false');document.querySelector('#sideDriveLibrary').classList.remove('active');resetVisibleTracks()};document.querySelector('#leakFilter').onchange=resetVisibleTracks;document.querySelector('#favoriteFilter').onchange=resetVisibleTracks;document.querySelector('#availabilityFilter').onchange=resetVisibleTracks;document.querySelector('#sort').onchange=resetVisibleTracks;document.getElementById('listenFilter').onchange=resetVisibleTracks;document.getElementById('recordingTypeFilter').onchange=resetVisibleTracks;document.querySelector('#singlesTab').onclick=()=>{singlesOnly=!singlesOnly;remastersOnly=false;grailsOnly=false;tiersOnly=false;driveOnly=false;document.querySelector('#sideDriveLibrary').setAttribute('aria-pressed','false');activeAlbum='';visibleTrackCount=100;render()};document.querySelector('#remastersTab').onclick=()=>{remastersOnly=!remastersOnly;singlesOnly=false;grailsOnly=false;tiersOnly=false;driveOnly=false;document.querySelector('#sideDriveLibrary').setAttribute('aria-pressed','false');activeAlbum='';visibleTrackCount=100;render()};document.querySelector('#grailsTab').onclick=()=>{grailsOnly=!grailsOnly;singlesOnly=false;remastersOnly=false;tiersOnly=false;driveOnly=false;activeAlbum='';document.querySelector('#sideDriveLibrary').setAttribute('aria-pressed','false');document.querySelector('#sideDriveLibrary').classList.remove('active');visibleTrackCount=100;render()};
   document.querySelector('#tiersTab').onclick=()=>{tiersOnly=!tiersOnly;singlesOnly=false;remastersOnly=false;grailsOnly=false;driveOnly=false;activeAlbum='';document.querySelector('#sideDriveLibrary').setAttribute('aria-pressed','false');visibleTrackCount=100;render()};document.querySelector('#tierShare').onclick=shareTierList;document.querySelector('#loadLeaks').onclick=()=>syncCatalog(true);
   const deviceFilesPicker=document.querySelector('#deviceFilesPicker'),audioFilesPicker=document.querySelector('#audioFilesPicker'),deviceFolderPicker=document.querySelector('#deviceFolderPicker'),localImportStatus=document.querySelector('#localImportStatus'),localImportProgress=document.querySelector('#localImportProgress');
+  const localSavedLyricsCount = document.querySelector('#localSavedLyricsCount');
+  const localImportDetails = document.querySelector('#localImportDetails');
+  async function refreshSavedLyricsCount() {
+    try {
+      const db = await audioDBReady;
+      const files = db.transaction('files', 'readonly').objectStore('files');
+      const request = files.count(IDBKeyRange.bound('source-lrc:', 'source-lrc:\uffff'));
+      request.onsuccess = () => {
+        const count = request.result;
+        localSavedLyricsCount.textContent = `${count.toLocaleString()} version-matched lyric ${count === 1 ? 'file' : 'files'} saved on this device.`;
+        localSavedLyricsCount.hidden = false;
+      };
+      request.onerror = () => { localSavedLyricsCount.hidden = true; };
+    } catch { localSavedLyricsCount.hidden = true; }
+  }
+  refreshSavedLyricsCount();
+  window.addEventListener('hashchange', () => { if (location.hash === '#addForm') refreshSavedLyricsCount(); });
   const audioZipPicker = document.querySelector('#audioZipPicker');
   let deviceImportBusy = false;
   let hideImportProgress;
   async function importSelectedDeviceFiles(files, label) {
     if (!files.length || deviceImportBusy) return;
     deviceImportBusy = true;
+    localImportDetails.hidden = true;
+    localImportDetails.open = false;
     const buttons = document.querySelectorAll('.localImportActions button:enabled, #sideAddAudioFiles:enabled, #matchFolder:enabled');
     buttons.forEach(button => { button.disabled = true; });
     clearTimeout(hideImportProgress);
@@ -4392,6 +4413,7 @@ Karate||LQ`;
     try {
       const archives = files.filter(file => /\.zip$/i.test(file.name));
       const importable = files.filter(file => audioExt.test(file.name) || imageExt.test(file.name) || /\.(?:lrc|txt)$/i.test(file.name));
+      const unsupported = files.length - archives.length - importable.length;
       if (archives.length) {
         localImportStatus.textContent = 'Checking ZIP files…';
         const unpacked = await WRLDArchiveZip.readMany(archives, (done, total, name) => {
@@ -4413,6 +4435,14 @@ Karate||LQ`;
       });
       localImportProgress.value = 100;
       localImportStatus.textContent = `Import complete · ${result.audio} audio files linked · ${result.lyricsAdded} lyric files added · ${result.existingLyrics} lyrics already saved · ${result.unmatched + result.unmatchedLyrics} unmatched. Files stay on this device.`;
+      document.querySelector('#localImportBreakdown').textContent = [
+        `${result.localAdded} added as Drive songs`,
+        `${result.embeddedCovers} embedded covers, ${result.trackCovers} song covers, and ${result.albumCovers} album covers`,
+        `${result.unmatched} audio or image files and ${result.unmatchedLyrics} lyric files could not be matched or saved`,
+        `${result.ignored + unsupported} unsupported files skipped`
+      ].join(' · ');
+      localImportDetails.hidden = false;
+      refreshSavedLyricsCount();
     } catch (error) {
       console.error('Local audio import failed:', error);
       localImportStatus.textContent = `Import failed: ${error.message || 'the browser could not read those files.'}`;

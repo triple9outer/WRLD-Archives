@@ -67,13 +67,47 @@ test('transient native deck volume cannot overwrite the listener’s persisted m
   };
   const set = runInNewContext(masterControls+'\nsetPlayerVolume',state);
   assert.equal(stored.size,0,'startup does not write another window’s preference');
+  el.muted=true;
   set(68);
+  assert.equal(el.muted,false,'volume slider restores sound on a previously muted deck');
   assert.equal(stored.get('wrld-player-volume'),'0.68');
   el.volume = 0;
   assert.doesNotMatch(html,/addEventListener\(['"]volumechange['"],\s*syncPlayerVolumeFromAudio/);
   listeners.get('storage')({key:'wrld-player-volume',newValue:'1'});
   assert.equal(el.volume,1);
   assert.equal(stored.get('wrld-player-volume'),'0.68','synchronizing another window does not write back');
+  state.crossfadeState={};
+  state.secondaryAudioElement={muted:false};
+  state.crossfadeProgress=.4;
+  state.setCrossfadeVolumes=()=>{};
   set(0);
+  assert.equal(el.muted,true);
+  assert.equal(state.secondaryAudioElement.muted,true);
   assert.equal(stored.get('wrld-player-volume'),'0','listener-selected mute is preserved');
+  set(65);
+  assert.equal(el.muted,false);
+  assert.equal(state.secondaryAudioElement.muted,false);
+  state.crossfadeState=null;
+  state.secondaryAudioElement.muted=true;
+  set(75);
+  assert.equal(state.secondaryAudioElement.muted,true,'preloaded deck stays muted until its fade begins');
+});
+
+test('the M shortcut uses the same mute control as the player and ignores key repeats', () => {
+  const start = html.indexOf("document.addEventListener('keydown',event=>{if(event.defaultPrevented");
+  const end = html.indexOf("document.querySelector('#wrldReplayClose')",start);
+  assert.ok(start >= 0 && end > start);
+  let handleKey, toggles = 0;
+  const audio = { muted:false };
+  const document = {
+    addEventListener:(_name,handle)=>{handleKey=handle;},
+    querySelector:selector=>selector==='#audio'?audio:null,
+    getElementById:selector=>selector==='dockMute'?{click(){toggles++;}}:null
+  };
+  runInNewContext(html.slice(start,end),{document,HTMLElement:class {}});
+  const event={key:'m',preventDefault(){}};
+  handleKey(event);
+  handleKey({...event,repeat:true});
+  assert.equal(toggles,1);
+  assert.equal(audio.muted,false,'the shortcut leaves the media element to the master volume control');
 });

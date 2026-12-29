@@ -51,3 +51,29 @@ test('an interrupted graph falls back at the same position and only starts one r
   await new Promise(resolve=>setImmediate(resolve));
   assert.equal(route.filter(event=>event==='playing').length,1);
 });
+
+test('transient native deck volume cannot overwrite the listener’s persisted master volume', () => {
+  const start = html.indexOf("  let audioElement=document.querySelector('#audio');");
+  const end = html.indexOf("  window.addEventListener('beforeunload'",start);
+  const masterControls = html.slice(start,end);
+  const stored = new Map(), listeners = new Map();
+  const el = {volume:1,getAttribute(){return '';}};
+  const element = {dataset:{},style:{setProperty(){}},setAttribute(){},addEventListener(){}};
+  const state = {
+    playerVolume:1,audioGainNode:null,audioContext:null,crossfadeState:null,crossfadeCommitting:false,
+    localStorage:{setItem:(k,v)=>stored.set(k,v)},document:{
+      querySelector:id=>id==='#audio'?el:element,getElementById:()=>element
+    },window:{addEventListener:(name,cb)=>listeners.set(name,cb)}
+  };
+  const set = runInNewContext(masterControls+'\nsetPlayerVolume',state);
+  assert.equal(stored.size,0,'startup does not write another window’s preference');
+  set(68);
+  assert.equal(stored.get('wrld-player-volume'),'0.68');
+  el.volume = 0;
+  assert.doesNotMatch(html,/addEventListener\(['"]volumechange['"],\s*syncPlayerVolumeFromAudio/);
+  listeners.get('storage')({key:'wrld-player-volume',newValue:'1'});
+  assert.equal(el.volume,1);
+  assert.equal(stored.get('wrld-player-volume'),'0.68','synchronizing another window does not write back');
+  set(0);
+  assert.equal(stored.get('wrld-player-volume'),'0','listener-selected mute is preserved');
+});

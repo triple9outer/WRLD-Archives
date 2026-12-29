@@ -193,7 +193,7 @@ function cloudPlayerFixture(tracks, items) {
   const index = html.slice(html.indexOf('  function indexCloudItems('), html.indexOf('  function cloudRecordingForShare('));
   const normalize = html.match(/^  const normName=.*$/m)[0];
   return runInNewContext([normalize, lookup, index, 'indexCloudItems(items); ({cloudItemForTrack, catalogTrackForCloudItem})'].join('\n'), {
-    tracks, items, cloudAudioByKey: new Map(), listeningBrowser: {setCloudItems() {}},
+    tracks, items, cloudAudioByKey: new Map(), listeningBrowser: {setCloudItems() {}}, driveCovers:{setItems() {}},
   });
 }
 

@@ -102,8 +102,10 @@ export function mountPlayerSound({audio, prepare, supportsSource, secondary, com
       seek.oninput=()=>{if(Number.isFinite(audio.duration))audio.currentTime=Number(seek.value)*audio.duration/1000;};
       root.append(image,text,nav,seek);doc.body.append(root);
       mini=()=>{title.textContent=select('nowTitle').textContent;artist.textContent=select('nowArtist').textContent;controls[1].textContent=audio.paused?'Play':'Pause';
-        const src=select('nowPlayingCover').querySelector('img')?.src||new URL('wrld-icon-192.png',document.baseURI).href;
-        if(image.src!==src)image.src=src;
+        const src=select('nowPlayingCover').querySelector('img')?.getAttribute('src');
+        image.hidden=!src;
+        if(src && image.getAttribute('src')!==src)image.src=src;
+        else if(!src)image.removeAttribute('src');
         seek.disabled=!Number.isFinite(audio.duration);seek.value=audio.duration?String(Math.round(audio.currentTime/audio.duration*1000)):'0';};
       mini();win.addEventListener('pagehide',()=>{mini=null;},{once:true});
     }catch{compact();}

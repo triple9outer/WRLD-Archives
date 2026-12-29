@@ -5,6 +5,16 @@ const sorter = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
 const clean = value => typeof value === 'string' ? value.trim() : '';
 const searchText = value => value.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
+function recordingCover(item) {
+  if (!/^[a-z0-9_-]+$/.test(clean(item.coverEditionId))) return '';
+  let url;
+  try { url = new URL(item.coverUrl); } catch { return ''; }
+  if (url.protocol !== 'https:' || url.username || url.password || url.port) return '';
+  if (url.origin === site && /^\/assets\/covers\/[\w.-]+\.(?:jpg|jpeg|webp|png)$/i.test(url.pathname)) return url.href;
+  if (url.hostname === 'juicewrld.io' && /^\/art\/[a-f\d]{40}\.(?:jpg|jpeg|webp|png)$/i.test(url.pathname)) return url.href;
+  return /^is\d+-ssl\.mzstatic\.com$/.test(url.hostname) && url.pathname.startsWith('/image/') ? url.href : '';
+}
+
 export function parseLibrary(data) {
   if (!Array.isArray(data?.items)) throw Error('The library response could not be read.');
   const seen = new Set();
@@ -15,12 +25,12 @@ export function parseLibrary(data) {
     if (!/^[\w.-]{1,120}$/.test(id) || !title || seen.has(id)) continue;
     seen.add(id);
     const version = clean(item.version), artist = clean(item.artist), album = clean(item.album);
-    const cover = clean(item.coverUrl);
+    const cover = recordingCover(item);
     const url = new URL('/api/cloud-audio', site);
     url.searchParams.set('id', id);
     if (clean(item.etag)) url.searchParams.set('audioEtag', item.etag);
     tracks.push({ id, title, version, artist, album, url: url.href,
-      cover: cover.startsWith(site + '/') ? cover : '',
+      cover, coverCredit: cover ? clean(item.coverCredit) : '',
       searchable: searchText([title, version, artist, album].join(' ')) });
   }
   return tracks.sort((a, b) => sorter.compare(a.title, b.title) || sorter.compare(a.version, b.version) || sorter.compare(a.id, b.id));

@@ -1,10 +1,14 @@
 import matches from './cloud-listening-data.mjs';
 import { LATEST_LEAKS } from './latest-leaks-config.mjs';
-import { cloudOriginalLrcMatch, indexCloudRecordingRows } from './cloud-original-lrc.mjs';
+import { matchOriginalRecording, indexCloudRecordingRows } from './cloud-original-lrc.mjs';
 
 const matchAudio = indexCloudRecordingRows(matches);
 export function cloudListeningEdition(item) {
-  return cloudOriginalLrcMatch(item)?.id ?? matchAudio(item)?.[2] ?? null;
+  return (matchOriginalRecording(item) || matchAudio(item))?.[2] ?? null;
+}
+
+export function cloudRecordingFingerprint(item) {
+  return (matchOriginalRecording(item) || matchAudio(item))?.[0] || '';
 }
 
 const featuredTracks = new Map(LATEST_LEAKS.filter(entry => entry.nativeSourceId)

@@ -7,14 +7,14 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { setAudioModeAsync, useAudioPlaylist, useAudioPlaylistStatus } from 'expo-audio';
 import { cloudListUrl, parseLibrary, searchLibrary, site, timeLabel } from './library.mjs';
 
-const art = require('./assets/icon.png');
 const queueSize = 25;
 
 function Cover({ track, size }) {
   const [failed, setFailed] = useState('');
   const url = track.cover;
-  return <Image accessible={false} source={url && url !== failed ? { uri: url } : art}
-    onError={() => setFailed(url)} style={{ width: size, height: size, borderRadius: 8 }} />;
+  if (!url || url === failed) return null;
+  return <Image accessible={false} source={{ uri: url }} onError={() => setFailed(url)}
+    style={{ width: size, height: size, borderRadius: 8 }} />;
 }
 
 function Action({ label, onPress, primary = false, disabled = false, accessibilityLabel }) {
@@ -80,6 +80,7 @@ function Player({ tracks, onCurrent }) {
         <Text style={styles.kicker}>NOW PLAYING</Text>
         <Text style={styles.song}>{current.title}</Text>
         <Text style={styles.detail}>{[current.artist, current.version].filter(Boolean).join(' · ')}</Text>
+        {current.coverCredit ? <Text style={styles.detail}>{current.coverCredit}</Text> : null}
       </View>
     </View>
     <View style={styles.timeline}>

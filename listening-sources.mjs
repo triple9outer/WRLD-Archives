@@ -1,4 +1,5 @@
 import rows from './listening-sources-data.mjs';
+import { exactEditionCover } from './exact-edition-covers.mjs';
 import { LATEST_LEAKS } from './latest-leaks-config.mjs';
 
 const titleOrder=new Intl.Collator('en',{numeric:true,sensitivity:'base'});
@@ -12,10 +13,10 @@ const searchText=value=>String(value || '').normalize('NFKD').replace(/\p{M}/gu,
 
 // Archive corrections are edition-specific and survive provider snapshot refreshes.
 const featuredEditions=new Map(LATEST_LEAKS.map(entry=>[entry.editionId,entry]));
-export const listeningRecordings=rows.map(([id,title,version,sourceStatus,duration,family,era,project,hasAudio,surfaced,art])=>({
+export const listeningRecordings=rows.map(([id,title,version,sourceStatus,duration,family,era,project,hasAudio,surfaced])=>({
   id,title:featuredEditions.get(id)?.title || title,version,sourceStatus,duration,family,era,project,hasAudio,
   status:sourceStatus==='unsurfaced' && featuredEditions.has(id) ? 'leaked' : sourceStatus,
-  surfaced:surfaced || '',cover:featuredEditions.get(id)?.cover || (art ? 'https://juicewrld.io/art/'+art : ''),
+  surfaced:surfaced || '',cover:featuredEditions.get(id)?.cover || exactEditionCover(id)?.cover || '',
   isSessionEdit:/\bsession edit\b/i.test(version),url:'https://juicewrld.io/song/'+id
 })).sort((a,b)=>Number(numberedTitle(b.title))-Number(numberedTitle(a.title)) || titleOrder.compare(a.title,b.title) || titleOrder.compare(a.version,b.version) || a.id.localeCompare(b.id));
 

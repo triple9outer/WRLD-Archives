@@ -1,6 +1,9 @@
-import { featuredCloudTrack } from '../../cloud-listening.mjs';
+import { cloudListeningEdition, cloudRecordingFingerprint, featuredCloudTrack } from '../../cloud-listening.mjs';
 import { cloudOriginalLrcMatch } from '../../cloud-original-lrc.mjs';
-import { publishedRecordingCover } from '../../published-artwork.mjs';
+import { exactEditionCover } from '../../exact-edition-covers.mjs';
+import { catalogLyricPage } from '../../catalog-lyric-pages.mjs';
+import { editionIdentity } from '../../edition-identity.mjs';
+import editions from '../../original-lrc-recordings.mjs';
 import { publicRecordingLyricsKind } from '../../published-recording-lyrics.mjs';
 import { AUDIO_PART_SIZE, MAX_RECORDING_SIZE } from '../../cloud-upload.mjs';
 const MAX_UPLOAD_BYTES = 95 * 1024 * 1024;
@@ -81,6 +84,32 @@ function parseRange(value, size) {
   return { offset: start, length: end - start + 1, end };
 }
 
+const editionsById = new Map(editions.map(([id, title, version]) => [id, {title, version}]));
+
+function recordingArtwork(item, featured) {
+  // A reviewed fingerprint or ETag+length identifies the bytes independently of
+  // the uploaded filename. For older public files, require both a linked native
+  // catalog ID and a matching title/take before looking up the gallery.
+  let editionId = cloudListeningEdition(item);
+  if (!editionId && item.sourceId) {
+    const page = catalogLyricPage({source:'juicewrldapi', sourceId:item.sourceId});
+    const linkedId = page.slice(page.lastIndexOf('/') + 1);
+    const candidate = editionsById.get(linkedId);
+    if (candidate) {
+      const requested = editionIdentity(item), documented = editionIdentity(candidate);
+      if (requested.base === documented.base && requested.edition === documented.edition) editionId = linkedId;
+    }
+  }
+  const art = editionId && exactEditionCover(editionId);
+  return {
+    coverUrl: featured?.cover ? new URL(featured.cover, 'https://wrld-archives.pages.dev/').href : art?.cover || '',
+    coverEditionId: featured?.cover || art ? editionId : '',
+    coverFingerprint: featured?.cover || art ? cloudRecordingFingerprint(item) || item.fingerprint : '',
+    coverCredit: art?.coverCredit || '',
+    coverSourceUrl: art?.url || ''
+  };
+}
+
 function publicItem(object) {
   const metadata = object.customMetadata || {};
   if (metadata.visibility !== 'public' || metadata.rightsCleared !== 'true') return null;
@@ -88,7 +117,6 @@ function publicItem(object) {
   const identity = { catalogId, fingerprint: metadata.fingerprint, etag: object.httpEtag, size: object.size };
   const item = {
     catalogId,
-    coverUrl: publishedRecordingCover(identity),
     embeddedLyricsKind: publicRecordingLyricsKind(identity),
     publicLyricsKind: '',
     sourceId: metadata.sourceId || '',
@@ -117,7 +145,7 @@ function publicItem(object) {
     if (featured.title) item.title = featured.title;
     if (featured.version) item.version = featured.version;
   }
-  return item;
+  return { ...item, ...recordingArtwork(item, featured) };
 }
 
 const recordingCorrections = new Map([

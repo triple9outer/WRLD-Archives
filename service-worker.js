@@ -1,4 +1,4 @@
-const CACHE = 'wrld-archives-shell-v99';
+const CACHE = 'wrld-archives-shell-v100';
 const SHELL = [
   './',
   './index.html',
@@ -42,6 +42,9 @@ const SHELL = [
   './itunes-artwork-index.mjs',
   './juicewrldio-artwork-index.mjs',
   './artwork.mjs',
+  './edition-identity.mjs',
+  './drive-cover.mjs',
+  './exact-edition-covers.mjs',
   './published-artwork.mjs',
   './published-artwork-data.mjs',
   './embedded-lyrics.mjs',

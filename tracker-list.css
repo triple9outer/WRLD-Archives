@@ -207,3 +207,15 @@
   #catalog .catalogTabs {flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin; padding:3px 2px 6px}
   #catalog .catalogTabs .catalogTab,#catalog .trackerFilterBar :is(select,button) {min-height:40px}
 }
+
+
+/* Empty artwork slots have no sleeve decoration. Album tiles keep their own design. */
+#list .coverTile[data-cover-track]:not(.hasCover),
+.coverTile[data-cover-track]:not(.hasCover),
+.homeCover[data-home-cover]:not(.hasCover),
+#desktopMiniCover:not(.hasCover),
+#nowPlayingDialog #nowPlayingCover:not(.hasCover),
+#playerDockCover:not(:has(img[src])),
+.listeningCover:empty {
+  visibility: hidden;
+}

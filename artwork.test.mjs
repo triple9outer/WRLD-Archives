@@ -8,7 +8,7 @@ import juicewrldArtwork from './juicewrldio-artwork-index.mjs';
 
 const dependencies = { coverIndex, officialAlbumCovers, appleArtwork, juicewrldArtwork };
 
-test('released songs use official store artwork matched to their album', () => {
+test('a released song can use its own documented single cover', () => {
   const artwork = resolveTrackArtwork({
     title: 'The Light',
     album: 'The Party Never Ends',
@@ -31,7 +31,7 @@ test('an exact released title can use a unique source entry classified as misc',
 
 test('unreleased versions do not inherit released Apple artwork by title', () => {
   const artwork = resolveTrackArtwork({ title: 'Lucid Dreams', version: 'Demo', status: 'unreleased' }, dependencies);
-  assert.equal(artwork, coverIndex.trackKeys['lucid dreams|demo'] || coverIndex.names['lucid dreams'] || '');
+  assert.equal(artwork, '');
 });
 
 test('unreleased version matches use the matching JuiceWRLD.io cover', () => {
@@ -53,14 +53,14 @@ test('community artwork retains the artist credit and source page', () => {
   assert.equal(entry?.url, 'https://juicewrld.io/song/2-seat-out');
 });
 
-test('unknown unreleased titles can use an era cover', () => {
+test('songs without exact art do not inherit the era artwork', () => {
   const artwork = resolveTrackArtwork({ title: 'No Exact Catalog Match', status: 'unreleased', era: 'AFF' }, {
     coverIndex: {},
     officialAlbumCovers: { albums: {}, tracks: {}, fallback: 'assets/covers/archive-placeholder.svg' },
     appleArtwork: { albums: [], tracks: {} },
     juicewrldArtwork,
   });
-  assert.match(artwork, /^https:\/\/juicewrld\.io\/art\//);
+  assert.equal(artwork, '');
 });
 
 test('official album variants resolve to their own available artwork', () => {
@@ -95,4 +95,47 @@ test('a reported leak uses its bundled cover and preserves the edition’s artis
   assert.equal(entry.coverArtist, 'Raiden');
   assert.equal(entry.cover, cover);
   assert.notEqual(resolveTrackArtwork({...track, sourceId: 'another-version'}, dependencies), cover);
+});
+
+test('unknown takes never borrow a neighbor, a session, or art from an imported album', () => {
+  const dependency = {
+    coverIndex: { sourceIds: {12:'project.jpg'}, albums:{album:'project.jpg'}, names:{song:'v1.jpg'} },
+    juicewrldArtwork:{tracks:[
+      {id:'song-v1', title:'Song (v1)', versionLabel:'v1', status:'leaked', cover:'v1.jpg'},
+      {id:'song-session', title:'Song', versionLabel:'Studio session', status:'session', cover:'session.jpg'}
+    ]}
+  };
+  const track = {source:'juicewrldapi',sourceId:'12',title:'Song',status:'unreleased',album:'Album'};
+  for (const version of ['v2','Demo','TV Mix','']) {
+    assert.equal(resolveTrackArtwork({...track,version},dependency),'');
+  }
+  assert.equal(resolveTrackArtwork({...track,version:'v1'},dependency),'v1.jpg');
+});
+
+test('album tracks and singles reusing a known album image never supply standalone song art', () => {
+  const appleArtwork = {tracks:{sample:[
+    {title:'Sample',album:'Record',artwork:'album.jpg'},
+    {title:'Sample',album:'Sample - Single',artwork:'album.jpg'},
+    {title:'Sample (Remix)',album:'Sample (Remix) - Single',artwork:'remix.jpg'}
+  ]},albums:[{album:'Record',artwork:'album.jpg'}]};
+  assert.equal(resolveTrackArtwork({title:'Sample',status:'released',album:'Record'},{appleArtwork}), '');
+  assert.equal(resolveTrackArtwork({title:'Sample',version:'Remix',status:'released'},{appleArtwork}), 'remix.jpg');
+  assert.equal(resolveAlbumArtwork('Record',{appleArtwork}),'album.jpg');
+});
+
+test('duplicate unversioned titles need an exact edition association', () => {
+  const juicewrldArtwork={tracks:[
+    {id:'one',title:'Moon',era:'OUT',status:'leaked',cover:'first.jpg'},
+    {id:'two',title:'Moon',era:'GBGR',status:'leaked',cover:'second.jpg'}
+  ]};
+  const track={title:'Moon',status:'unreleased'};
+  assert.equal(resolveTrackArtwork(track,{juicewrldArtwork}),'');
+  assert.equal(resolveTrackArtwork({...track,source:'juicewrldio',sourceId:'two'},{juicewrldArtwork}),'second.jpg');
+  assert.equal(resolveTrackArtwork({...track,source:'juicewrldio',sourceId:'unknown'},{juicewrldArtwork}),'');
+});
+
+test('a family reference with a conflicting version cannot supply the song cover', () => {
+  const rental = {source:'juicewrldapi',sourceId:'95214',title:'Rental',version:'v1',status:'unreleased'};
+  assert.equal(resolveJuicewrldTrackEntry(rental,dependencies),null);
+  assert.equal(resolveTrackArtwork(rental,dependencies),'');
 });

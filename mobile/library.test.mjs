@@ -4,7 +4,7 @@ import { parseLibrary, searchLibrary, timeLabel, site } from './library.mjs';
 
 const data = {items: [
   {catalogId:'t2', title:'High Tide', version:'v2', artist:'Juice WRLD', etag:'"abc"'},
-  {catalogId:'t1', title:'High Tide', version:'v1', coverUrl:site+'/api/cloud-audio?cover=cover-123'},
+  {catalogId:'t1', title:'High Tide', version:'v1', coverEditionId:'high-tide-out', coverCredit:'Cover by Artist', coverUrl:site+'/assets/covers/high-tide.jpg'},
   {catalogId:'t2', title:'Duplicate'},
   {catalogId:'r', title:'10 Héarts', album:'Sessions', coverUrl:'https://example.org/cover.png'},
   {catalogId:'x?other', title:'Invalid'},
@@ -33,4 +33,19 @@ test('search works across titles, accents, releases and versions', () => {
 test('playback time is formatted for missing or long files', () => {
   assert.equal(timeLabel(NaN),'0:00');
   assert.equal(timeLabel(379.7),'6:19');
+});
+
+test('native playback admits only reviewed edition artwork from the archive’s image hosts', () => {
+  const item={catalogId:'recording',title:'Recording',coverEditionId:'recording-v1',coverCredit:'Cover by Artist'};
+  const art=url => parseLibrary({items:[{...item,coverUrl:url}]})[0];
+  const gallery='https://juicewrld.io/art/'+'a'.repeat(40)+'.jpg';
+  const apple='https://is1-ssl.mzstatic.com/image/thumb/music/1000x1000bb.jpg';
+  assert.equal(art(gallery).cover,gallery);
+  assert.equal(art(apple).coverCredit,item.coverCredit);
+  for (const url of ['https://example.com/cover.jpg',site+'/api/cloud-audio?cover=cover-id',
+      'https://is1-ssl.mzstatic.com.example.net/image/cover.jpg','https://other@juicewrld.io/art/cover.jpg']) {
+    assert.equal(art(url).cover,'');
+    assert.equal(art(url).coverCredit,'');
+  }
+  assert.equal(parseLibrary({items:[{...item,coverEditionId:'',coverUrl:gallery}]})[0].cover,'');
 });

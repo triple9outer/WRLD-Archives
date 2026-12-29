@@ -17,7 +17,7 @@ function sourceLink(record) {
   return link;
 }
 
-export function mountListeningBrowser({dialog,detailActions,artwork,playCloud,localRecording,playLocal,pauseCurrent,onCloudChange}) {
+export function mountListeningBrowser({dialog,detailActions,playCloud,localRecording,playLocal,pauseCurrent,onCloudChange}) {
   const search=dialog.querySelector('#listeningSearch'),filter=dialog.querySelector('#listeningStatus');
   const availability=dialog.querySelector('#listeningAvailability');
   const count=dialog.querySelector('#listeningCount'),rows=dialog.querySelector('#listeningRows'),more=dialog.querySelector('#listeningMore');
@@ -31,7 +31,6 @@ export function mountListeningBrowser({dialog,detailActions,artwork,playCloud,lo
   filters.after(back);
   const releaseContainer=dialog.querySelector('[data-release-player]');
   const preview=mountReleasePlayer(releaseContainer,{onOpen:pauseCurrent});
-  const covers=new Map(artwork.map(record=>[record.id,record.cover]));
   const cloudBySource=new Map();
   const rowLabel=record=>[record.title,record.version,record.era,record.status,record.duration].join('|');
   const labels=new Set(),repeated=new Set();
@@ -78,7 +77,7 @@ export function mountListeningBrowser({dialog,detailActions,artwork,playCloud,lo
   function makeRow(record) {
     const row=document.createElement('li');row.dataset.recording=record.id;
     const tile=document.createElement('span');tile.className='listeningCover';tile.setAttribute('aria-hidden','true');
-    const cover=record.cover || covers.get(record.id);
+    const cover=record.cover;
     if (cover) {
       const img=document.createElement('img');img.alt='';img.loading='lazy';img.width=48;img.height=48;
       img.onerror=()=>img.remove();img.src=cover;tile.append(img);

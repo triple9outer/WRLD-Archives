@@ -13,8 +13,8 @@ export function indexCloudRecordingRows(rows) {
   };
 }
 
-const matchOriginal = indexCloudRecordingRows(rows);
+export const matchOriginalRecording = indexCloudRecordingRows(rows);
 export function cloudOriginalLrcMatch(item) {
-  const row = matchOriginal(item);
+  const row = matchOriginalRecording(item);
   return row ? { id: row[2], sha256: row[3], timingVerified: row[4] } : null;
 }

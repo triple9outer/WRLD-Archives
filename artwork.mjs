@@ -1,8 +1,12 @@
 import { publishedEmbeddedArtwork } from './published-artwork.mjs';
 import { LATEST_LEAKS } from './latest-leaks-config.mjs';
+import { catalogLyricPage } from './catalog-lyric-pages.mjs';
+import { editionIdentity } from './edition-identity.mjs';
+import { exactEditionCover } from './exact-edition-covers.mjs';
 
 const TRACK_EXT = /\.(mp3|m4a|mp4|flac|wav|aac|ogg|opus|aiff?|alac|avif|gif|jpe?g|png|webp)$/i;
 const juiceIndexes = new WeakMap();
+const storeAlbumArt = new WeakMap();
 const featuredBySourceId = new Map(LATEST_LEAKS.filter(entry => entry.nativeSourceId && entry.cover)
   .map(entry => [entry.nativeSourceId, entry]));
 
@@ -37,17 +41,16 @@ function albumNames(album) {
   return [...new Set([full, base].filter(Boolean))];
 }
 
-function versionedName(value) {
-  return String(value || '')
-    .normalize('NFKD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(TRACK_EXT, '')
-    .replace(/\bjuice\s*wrld\b/ig, ' ')
-    .replace(/\s*[[(](?:feat(?:uring)?|ft)\.?\s*[^)\]]*[)\]]/ig, ' ')
-    .replace(/\s*[[(]with\s+[^)\]]*[)\]]/ig, ' ')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, ' ')
-    .trim();
+function identityForArtwork(title, version, remaster = false) {
+  return editionIdentity({title, version, remaster});
+}
+
+function sameEdition(wanted, candidate) {
+  if (wanted.edition === candidate.edition) return true;
+  // Older tracker entries sometimes omit the guest credit. Never discard an explicit
+  // credit, or use this exception to erase a version, demo, session or mix qualifier.
+  if (wanted.edition.split('|').some(tag => tag.startsWith('feat '))) return false;
+  return wanted.edition === candidate.edition.split('|').filter(tag => !tag.startsWith('feat ')).join('|');
 }
 
 function prepareJuiceIndex(juicewrldArtwork) {
@@ -56,9 +59,12 @@ function prepareJuiceIndex(juicewrldArtwork) {
 
   const songsByTitle = new Map();
   const songsById = new Map();
+  const identities = new Map();
   for (const song of juicewrldArtwork.tracks || []) {
-    const key = normalizeArtworkName(song.title);
+    const identity = identityForArtwork(song.title, song.versionLabel);
+    const key = identity.base;
     if (!key) continue;
+    identities.set(song, identity);
     const list = songsByTitle.get(key) || [];
     list.push(song);
     songsByTitle.set(key, list);
@@ -81,100 +87,97 @@ function prepareJuiceIndex(juicewrldArtwork) {
     }
   }
 
-  const prepared = { songsByTitle, songsById, projectNames, eras };
+  const prepared = { songsByTitle, songsById, projectNames, eras, identities };
   juiceIndexes.set(juicewrldArtwork, prepared);
   return prepared;
 }
 
-function appTitleKeys(track) {
-  const aliases = Array.isArray(track?.altTitles)
-    ? track.altTitles
-    : String(track?.altTitles || '').split(/[,;]\s*/);
-  return [...new Set([track?.title, ...aliases].map(value => normalizeArtworkName(value)).filter(Boolean))];
+function exactSourceId(url) {
+  return /^https:\/\/juicewrld\.io\/song\/([a-z0-9_-]+)\/?$/i.exec(url || '')?.[1].toLowerCase();
 }
 
-function candidateProjectNames(song, index) {
-  const project = index.projectNames.get(normalizeArtworkName(song.project));
-  return [song.project, project?.name, project?.slug].map(normalizeArtworkName).filter(Boolean);
+function selectCatalogEdition(track, index) {
+  const eligible = song => track.status === 'session' ? song.status === 'session'
+    : track.status === 'released' ? song.status === 'released' || song.status === 'misc'
+    : track.status === 'unreleased' ? ['leaked','unsurfaced','misc'].includes(song.status)
+    : song.status !== 'session';
+
+  const id = track.source === 'juicewrldio' ? track.sourceId
+    : track.juicewrldIoId || exactSourceId(catalogLyricPage(track)) ||
+      exactSourceId(track.sourceUrl) || exactSourceId(track.catalogUrl) || exactSourceId(track.juicewrldUrl);
+  if (id) {
+    const row = index.songsById.get(String(id).toLowerCase());
+    if (!row || !eligible(row)) return null;
+    // Reviewed metadata links may describe the song family at a different take
+    // (e.g. native Rental v1 points to a v1.4 page). Never reuse that cover.
+    if (track.source !== 'juicewrldio') {
+      const wanted = identityForArtwork(track.title, track.version, track.remaster).edition.split('|');
+      const available = index.identities.get(row).edition.split('|');
+      const guests = available.filter(tag => tag.startsWith('feat '));
+      // A release titled from a collaborator's perspective can list Juice as the
+      // guest. Keep its reviewed edition link unless the two name different guests.
+      if (wanted.some(tag => tag && !available.includes(tag) && (!tag.startsWith('feat ') || guests.length))) return null;
+    }
+    return row;
+  }
+  if (track.status === 'session') return null;
+
+  const identity = identityForArtwork(track.title, track.version, track.remaster);
+  if (!identity.base || /^(?:intro|outro|interlude|skit|untitled|freestyle)$/.test(identity.base)) return null;
+  const guests = editionIdentity({title:track.title, features:track.features}).edition.split('|')
+    .filter(tag => tag.startsWith('feat ') && !['feat juicethekidd','feat juice the kidd'].includes(tag));
+  const aliases = Array.isArray(track.altTitles) ? track.altTitles : String(track.altTitles || '').split(/[,;]\s*/);
+  const keys = [identity.base];
+  for (const alias of aliases) {
+    const alt = identityForArtwork(alias);
+    if (alt.base && !keys.includes(alt.base) && (!alt.edition || alt.edition === identity.edition)) keys.push(alt.base);
+  }
+  const candidates = new Set();
+  for (const key of keys) {
+    for (const song of index.songsByTitle.get(key) || []) {
+      const candidate = index.identities.get(song);
+      if (!eligible(song) || !sameEdition(identity, candidate)) continue;
+      const credits = candidate.edition.split('|').filter(tag => tag.startsWith('feat '));
+      if (guests.length && !guests.every(guest => credits.includes(guest))) continue;
+      candidates.add(song);
+    }
+    // Canonical title takes precedence over an alias shared with another composition.
+    if (key === identity.base && candidates.size) break;
+  }
+  let rows = [...candidates];
+  if (track.status === 'released' && rows.some(row => row.status === 'released')) rows = rows.filter(row => row.status === 'released');
+  if (rows.length && track.era) {
+    const era = normalizeArtworkName(track.era);
+    const sameEra = rows.filter(row => {
+      const item = index.eras.get(normalizeArtworkName(row.era));
+      return [row.era,item?.name,item?.shortName].some(name => normalizeArtworkName(name) === era);
+    });
+    if (sameEra.length) rows = sameEra;
+    else if (rows.every(row => row.era) && index.eras.has(era)) return null;
+  }
+  return rows.length === 1 ? rows[0] : null;
 }
 
-function candidateEraNames(song, index) {
-  const era = index.eras.get(normalizeArtworkName(song.era));
-  return [song.era, era?.name, era?.shortName, era?.code].map(normalizeArtworkName).filter(Boolean);
-}
-
-function albumOrEraScore(track, song, index) {
-  const projectNames = candidateProjectNames(song, index);
-  const albumHints = [track?.album, ...(Array.isArray(track?.albumMemberships) ? track.albumMemberships : [])]
-    .map(normalizeArtworkName).filter(Boolean);
-  let score = albumHints.some(hint => projectNames.includes(hint)) ? 7 : 0;
-
-  const eraNames = candidateEraNames(song, index);
-  const eraHints = [track?.era, ...(Array.isArray(track?.eraMemberships) ? track.eraMemberships : [])]
-    .map(normalizeArtworkName).filter(Boolean);
-  if (eraHints.some(hint => eraNames.includes(hint))) score += 5;
-  return score;
-}
-
-export function resolveJuicewrldTrackEntry(track, { juicewrldArtwork } = {}) {
-  if (!track || !['released', 'unreleased', 'session'].includes(track.status)) return null;
+export function resolveJuicewrldTrackEntry(track, {juicewrldArtwork} = {}) {
+  if (!track) return null;
   const index = prepareJuiceIndex(juicewrldArtwork);
   if (!index) return null;
   const featured = featuredArtwork(track);
-  if (featured) {
-    const original = index.songsById.get(featured.editionId);
-    if (original) return { ...original, cover: featured.cover };
-  }
-  if (track.status === 'session') {
-    const entry = track.source === 'juicewrldio' && index.songsById.get(track.sourceId);
-    return entry?.status === 'session' ? entry : null;
-  }
-  const eligible = song => track.status === 'released'
-    ? song.status === 'released'
-    : song.status !== 'released';
-
-  const sourceIds = [track.sourceId, track.juicewrldId, track.juicewrldIoId, track.songId]
-    .filter(Boolean).map(value => String(value).toLowerCase());
-  for (const id of sourceIds) {
-    const exact = index.songsById.get(id);
-    if (exact && eligible(exact)) return exact;
-  }
-  const sourceUrlId = String(track.sourceUrl || track.catalogUrl || track.juicewrldUrl || track.url || '').match(/\/song\/([^/?#]+)/i)?.[1]?.toLowerCase();
-  const sourceUrlSong = sourceUrlId ? index.songsById.get(sourceUrlId) : null;
-  if (sourceUrlSong && eligible(sourceUrlSong)) return sourceUrlSong;
-
-  const keys = appTitleKeys(track);
-  const titleCandidates = [...new Set(keys.flatMap(key => index.songsByTitle.get(key) || []))];
-  let candidates = titleCandidates.filter(eligible);
-  // The source also has a small "misc" category for tracks whose release state
-  // is not classified. Allow an exact, unique misc cover as a final fallback
-  // for released app entries, while never borrowing a known unreleased cover.
-  if (!candidates.length && track.status === 'released') {
-    candidates = titleCandidates.filter(song => song.status === 'misc');
-  }
-  if (!candidates.length) return null;
-
-  const appFullKeys = [...new Set([
-    versionedName(track.title),
-    versionedName(`${track.title || ''} ${track.version || ''}`),
-  ].filter(Boolean))];
-  const appVersion = normalizeArtworkName(track.version);
-  const ranked = candidates.map(song => {
-    let score = 10;
-    const songTitle = versionedName(song.title);
-    const songWithVersion = versionedName(`${song.title || ''} ${song.versionLabel || ''}`);
-    if (appFullKeys.includes(songTitle)) score += 22;
-    if (appFullKeys.includes(songWithVersion)) score += 20;
-    if (appVersion && normalizeArtworkName(song.versionLabel) === appVersion) score += 18;
-    score += albumOrEraScore(track, song, index);
-    return { song, score };
-  }).sort((a, b) => b.score - a.score);
-
-  const bestScore = ranked[0]?.score || 0;
-  const best = ranked.filter(item => item.score === bestScore).map(item => item.song);
-  if (best.length === 1) return best[0];
-  const sharedArtwork = [...new Set(best.map(song => song.cover).filter(Boolean))];
-  return sharedArtwork.length === 1 ? best.find(song => song.cover === sharedArtwork[0]) : null;
+  const song = featured ? index.songsById.get(featured.editionId) : selectCatalogEdition(track, index);
+  if (!song) return null;
+  if (featured) return {...song, cover:featured.cover};
+  // Published provider snapshots can contain an era image in song.cover. Retain
+  // the edition's metadata even when its own gallery has no associated artwork.
+  if (juicewrldArtwork.sourceUrl !== 'https://juicewrld.io/developers') return song;
+  const artwork = exactEditionCover(song.id);
+  return {
+    ...song,
+    cover: artwork?.cover || '',
+    coverCredit: artwork?.coverCredit || '',
+    coverArtist: artwork?.coverArtist || '',
+    coverOfficial: artwork?.coverOfficial ?? null,
+    coverSourceUrl: artwork?.url || ''
+  };
 }
 
 function juiceProjectArtwork(album, juicewrldArtwork) {
@@ -195,52 +198,20 @@ function juiceEraArtwork(era, juicewrldArtwork) {
   return item?.cover || '';
 }
 
-function exactTrackArt(track, coverIndex, officialAlbumCovers) {
-  const sourceId = String(track?.sourceId || '');
-  if (sourceId && coverIndex?.sourceIds?.[sourceId]) return coverIndex.sourceIds[sourceId];
-
-  const title = normalizeArtworkName(track?.title);
-  const version = normalizeArtworkName(track?.version);
-  const directKey = `${title}|${version}`;
-  if (directKey && coverIndex?.trackKeys?.[directKey]) return coverIndex.trackKeys[directKey];
-  if (track?.status === 'released' && title && officialAlbumCovers?.tracks?.[title]) return officialAlbumCovers.tracks[title];
-
-  const aliases = Array.isArray(track?.altTitles)
-    ? track.altTitles
-    : String(track?.altTitles || '').split(/[,;]\s*/);
-  const names = [track?.title, ...aliases]
-    .map(normalizeArtworkName)
-    .filter(Boolean);
-  for (const name of names) {
-    if (coverIndex?.names?.[name]) return coverIndex.names[name];
-    if (coverIndex?.trackKeys?.[`${name}|${version}`]) return coverIndex.trackKeys[`${name}|${version}`];
-  }
-
-  const localKey = String(track?.localDriveFile || '').normalize('NFKC').toLowerCase().replace(/\s+/g, ' ').trim();
-  return localKey ? coverIndex?.localFiles?.[localKey] || '' : '';
-}
-
 function appleTrackArtwork(track, appleArtwork) {
-  if (track?.status !== 'released') return '';
-  const candidates = appleArtwork?.tracks?.[normalizeArtworkName(track.title)] || [];
-  if (!candidates.length) return '';
-
-  const albumHints = [...new Set([
-    track.album,
-    ...(Array.isArray(track.albumMemberships) ? track.albumMemberships : []),
-  ].map(value => String(value || '').trim()).filter(Boolean))];
-
-  for (const hint of albumHints) {
-    const hintKeys = new Set(albumNames(hint));
-    const exact = candidates.find(item => albumNames(item.album).some(key => hintKeys.has(key)));
-    if (exact) return exact.artwork;
+  if (track.status !== 'released' || !appleArtwork) return '';
+  if (!storeAlbumArt.has(appleArtwork)) {
+    const projects = (appleArtwork.albums || []).filter(item => !/\s-\s*single$/i.test(item.album || ''));
+    storeAlbumArt.set(appleArtwork, new Set(projects.map(item => item.artwork)));
   }
-
-  const uniqueArt = [...new Set(candidates.map(item => item.artwork).filter(Boolean))];
-  if (uniqueArt.length === 1) return uniqueArt[0];
-  if (albumHints.length) return '';
-  const single = candidates.find(item => /\s-\s*single$/i.test(item.album || ''));
-  return single?.artwork || '';
+  const wanted = identityForArtwork(track.title, track.version, track.remaster);
+  const covers = new Set();
+  for (const item of appleArtwork.tracks?.[normalizeArtworkName(track.title)] || []) {
+    if (!/\s-\s*single$/i.test(item.album || '') || !item.artwork || storeAlbumArt.get(appleArtwork).has(item.artwork)) continue;
+    const identity = identityForArtwork(item.title);
+    if (identity.base === wanted.base && sameEdition(wanted, identity)) covers.add(item.artwork);
+  }
+  return covers.size === 1 ? [...covers][0] : '';
 }
 
 export function resolveAlbumArtwork(album, { coverIndex, officialAlbumCovers, appleArtwork, juicewrldArtwork }) {
@@ -275,7 +246,7 @@ export function resolveAlbumArtwork(album, { coverIndex, officialAlbumCovers, ap
   return juiceEraArtwork(album, juicewrldArtwork);
 }
 
-export function resolveTrackArtwork(track, { coverIndex, officialAlbumCovers, appleArtwork, juicewrldArtwork }) {
+export function resolveTrackArtwork(track, { appleArtwork, juicewrldArtwork }) {
   if (!track) return '';
   const featured = featuredArtwork(track);
   if (featured) return featured.cover;
@@ -284,25 +255,11 @@ export function resolveTrackArtwork(track, { coverIndex, officialAlbumCovers, ap
   const storeArtwork = appleTrackArtwork(track, appleArtwork);
   if (storeArtwork) return storeArtwork;
 
-  const specific = exactTrackArt(track, coverIndex, officialAlbumCovers);
-  if (specific) return specific;
-
   const communityEntry = resolveJuicewrldTrackEntry(track, { juicewrldArtwork });
-  if (communityEntry?.cover) return communityEntry.cover;
-
-  const albumHints = [...new Set([
-    track.album,
-    ...(Array.isArray(track.albumMemberships) ? track.albumMemberships : []),
-    track.era,
-  ].map(value => String(value || '').trim()).filter(Boolean))];
-  for (const hint of albumHints) {
-    const art = resolveAlbumArtwork(hint, { coverIndex, officialAlbumCovers, appleArtwork, juicewrldArtwork });
-    if (art) return art;
-  }
-  if (track.status !== 'released') {
-    const eraArtwork = juiceEraArtwork(track.era, juicewrldArtwork);
-    if (eraArtwork) return eraArtwork;
-  }
+  if (communityEntry) return communityEntry.cover || '';
+  // The reviewed cover catalog can be newer than the bundled metadata snapshot.
+  const linkedId = exactSourceId(catalogLyricPage(track));
+  if (linkedId && !prepareJuiceIndex(juicewrldArtwork)?.songsById.has(linkedId)) return exactEditionCover(linkedId)?.cover || '';
   return '';
 }
 

@@ -99,7 +99,8 @@ assert.match(html, /import coverIndex from '\.\/cover-index\.mjs'/, 'app must im
 assert.match(html, /import juicewrldArtwork from '\.\/juicewrldio-artwork-index\.mjs'/, 'app must import community artwork for unreleased songs');
 assert.match(html, /href="https:\/\/juicewrld\.io\/covers"[^>]*>Community cover credits/, 'community artwork credits must remain accessible');
 assert.match(html, />Official artwork credits/, 'official artwork credits must remain accessible');
-assert.match(html, /staticCoverPathForTrack\(track\)\|\|staticCoverPathForAlbum/, 'covers must have a public bundled fallback');
+assert.doesNotMatch(html, /staticCoverPathForTrack\([^)]*\)\s*\|\|\s*staticCoverPathForAlbum/, 'song artwork must be specific to that recording');
+assert.match(html, /function songCoverUrl\(track\)/, 'the player must use the same song artwork as its catalog entry');
 assert.equal(manifest.name, 'WRLD Archives');
 assert.equal(manifest.start_url, './');
 assert.ok(manifest.icons?.length, 'manifest must declare an icon');

@@ -26,7 +26,6 @@ function control(className, label, action) {
 
 function icon(name) {
   const paths = {
-    record: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.3"/><path d="M7 12a5 5 0 0 1 5-5"/>',
     radio: '<circle cx="12" cy="12" r="2"/><path d="M7.7 7.8a6 6 0 0 0 0 8.4m8.6-8.4a6 6 0 0 1 0 8.4M4.5 4.6a10.5 10.5 0 0 0 0 14.8m15-14.8a10.5 10.5 0 0 1 0 14.8"/>',
     play: '<path d="m8 5 11 7-11 7z" fill="currentColor" stroke="none"/>',
     details: '<path d="M7 17 17 7M7 7h10v10"/>',
@@ -52,9 +51,6 @@ function dateLabel(day) {
 function artwork(row, hero = false) {
   const frame = createElement('span', 'discovery-art');
   frame.setAttribute('aria-hidden', 'true');
-  const fallback = createElement('span', 'discovery-sleeve');
-  fallback.append(icon('record'));
-  frame.append(fallback);
   if (row.cover) {
     const img = createElement('img');
     img.alt = '';

@@ -6,7 +6,7 @@ export const LATEST_LEAKS = [
     cover: './assets/covers/bring-back-actavis-plz.jpg'
   },
   {
-    editionId: 'time-zones-drfl', nativeSourceId: '95906', title: 'Time Zones',
+    editionId: 'time-zones-drfl', nativeSourceId: '95906', title: 'Time Zones', version: 'V1.1 (RS 1938)',
     cover: './assets/covers/time-zones.jpg'
   },
   {

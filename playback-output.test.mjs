@@ -1,0 +1,53 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
+
+const html = readFileSync(new URL('./index.html', import.meta.url), 'utf8');
+const source = html.slice(html.indexOf('  let outputRecovery = null;'), html.indexOf('  function updateDesktopClock('));
+
+function outputFixture() {
+  const route = [];
+  const context = {
+    state:'suspended', addEventListener(){}, resume:() => Promise.reject(Error('output suspended')),
+    createAnalyser() { return {connect(){route.push('analyser connected');}}; },
+    createGain() { return {gain:{},connect(){route.push('output connected');}}; },
+    createMediaElementSource() { route.push('rerouted'); return {connect(){}}; }
+  };
+  const original = {src:'blob:fixture', currentTime:14, volume:0.7, paused:false};
+  const direct = {play:async()=>{route.push('playing');}};
+  const state = {
+    audioElement:original, audioContext:null, audioGainNode:null, audioSource:null, audioAnalyser:null,
+    graphDeck:{element:original}, activeAudioFile:{}, playerVolume:0.7,
+    document:{hidden:false,addEventListener(){}}, window:{AudioContext:class {constructor(){return context;}}},
+    canUseWebAudioForCurrentTrack:()=>true,
+    soundController:{connect(){ route.push('effects');throw Error('effect unavailable'); }},
+    currentPlayingTrack:()=>({id:'fixture'}), cancelCrossfade(){},
+    resumeSource:(_track,url,file)=>({url,file}),
+    resumeHistory:{detach(){},attach(deck,source,position){assert.equal(deck,direct);assert.equal(source.url,original.src);assert.equal(position,14);}},
+    audioForPlayback:(url,directOnly)=>{assert.equal(url,original.src);assert.equal(directOnly,true);state.audioElement=direct;return direct;},
+    setTimeout, clearTimeout
+  };
+  const functions = runInNewContext(source+'\n;({ensureAudioAnalyser,recoverAudioOutput})',state);
+  return {...functions,state,context,route};
+}
+
+test('a refused audio context leaves native output connected, and failed effects still have a working output path', async () => {
+  const {ensureAudioAnalyser,context,route}=outputFixture();
+  await assert.rejects(ensureAudioAnalyser(), /suspended/);
+  assert.deepEqual(route,[]);
+  context.state='running';
+  await ensureAudioAnalyser();
+  assert.deepEqual(route,['output connected','effects','analyser connected','rerouted']);
+});
+
+test('an interrupted graph falls back at the same position and only starts one replacement deck', async () => {
+  const {ensureAudioAnalyser,recoverAudioOutput,context,route}=outputFixture();
+  context.state='running';
+  await ensureAudioAnalyser();
+  context.state='interrupted';
+  recoverAudioOutput();
+  recoverAudioOutput();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(route.filter(event=>event==='playing').length,1);
+});

@@ -1,3 +1,4 @@
+import { featuredCloudTrack } from '../../cloud-listening.mjs';
 import { cloudOriginalLrcMatch } from '../../cloud-original-lrc.mjs';
 import { publishedRecordingCover } from '../../published-artwork.mjs';
 import { publicRecordingLyricsKind } from '../../published-recording-lyrics.mjs';
@@ -109,6 +110,12 @@ function publicItem(object) {
     item.title = correction.title;
     item.version = correction.version;
     item.album = '';
+  }
+  const featured = featuredCloudTrack(item);
+  if (featured) {
+    item.sourceId = featured.nativeSourceId;
+    if (featured.title) item.title = featured.title;
+    if (featured.version) item.version = featured.version;
   }
   return item;
 }

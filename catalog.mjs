@@ -1,4 +1,9 @@
+import { LATEST_LEAKS } from './latest-leaks-config.mjs';
+
 const SUPPORTED_CATEGORIES = new Set(['released', 'unreleased', 'unsurfaced']);
+const LEAKED_API_EDITIONS = new Set(LATEST_LEAKS
+  .filter(entry => entry.nativeSourceId)
+  .map(entry => String(entry.nativeSourceId)));
 const SEARCH_INDEX = new WeakMap();
 const PROJECT_ALBUMS = new Map([
   ['too many|v1', 'The Outsiders'],
@@ -37,7 +42,20 @@ export function nativeListeningUrl(track) {
   if (track?.source !== 'juicewrldapi' || track.nativeHasAudio !== true ||
       track.remaster || !['released','unreleased'].includes(track.sourceCategory) ||
       !/^[1-9]\d*$/.test(String(track.sourceId))) return '';
+  // An archive tag can change before the provider publishes this edition.
+  // Older cached rows have no provider category until their next catalog sync.
+  if (hasApiLeakCorrection(track.sourceId) && track.sourceCategory === 'unreleased' &&
+      track.nativeSourceCategory !== 'unreleased') return '';
   return 'https://player.juicewrldapi.com/track/'+track.sourceId;
+}
+
+export function hasApiLeakCorrection(id) {
+  const editionId = typeof id === 'number' ? String(id) : id;
+  return LEAKED_API_EDITIONS.has(editionId);
+}
+
+export function effectiveApiCategory(id, category) {
+  return category === 'unsurfaced' && hasApiLeakCorrection(id) ? 'unreleased' : category;
 }
 
 export function normalizeApiSong(song) {
@@ -51,16 +69,18 @@ export function normalizeApiSong(song) {
   const versionKey = normalizeCatalogKey(version);
   const album = PROJECT_ALBUMS.get(`${normalizeCatalogKey(title)}|${versionKey}`) || String(song.album || '').trim();
   const era = typeof song.era === 'object' ? song.era?.name : song.era;
-  const status = song.category === 'released' ? 'released' : 'unreleased';
+  const category = effectiveApiCategory(song.id, song.category);
+  const status = category === 'released' ? 'released' : 'unreleased';
 
   return {
     title,
     version,
     status,
-    leakStatus: song.category === 'unsurfaced' ? 'unleaked' : 'leaked',
+    leakStatus: category === 'unsurfaced' ? 'unleaked' : 'leaked',
     source: 'juicewrldapi',
     sourceId: song.id == null ? '' : String(song.id),
-    sourceCategory: String(song.category),
+    sourceCategory: category,
+    ...(hasApiLeakCorrection(song.id) ? { nativeSourceCategory: song.upstream_category ?? song.category } : {}),
     ...(typeof song.has_audio === 'boolean' ? {nativeHasAudio:song.has_audio} :
       typeof song.path === 'string' || song.path === null ? {nativeHasAudio:Boolean(song.path?.trim())} : {}),
     ...(typeof song.has_synced_lyrics === 'boolean' && typeof song.has_lyrics === 'boolean'
@@ -124,12 +144,17 @@ export function mergeApiCatalog(existingTracks, apiSongs, createId = () => crypt
       }
       if (track.source !== normalized.source || track.sourceId !== normalized.sourceId) {
         delete track.nativeHasAudio;
+        delete track.nativeSourceCategory;
         track.source = normalized.source;
         track.sourceId = normalized.sourceId;
         updated++;
       }
       if (track.sourceCategory !== normalized.sourceCategory) {
         track.sourceCategory = normalized.sourceCategory;
+        updated++;
+      }
+      if (normalized.nativeSourceCategory !== undefined && track.nativeSourceCategory !== normalized.nativeSourceCategory) {
+        track.nativeSourceCategory = normalized.nativeSourceCategory;
         updated++;
       }
       if (normalized.nativeLyricsKind !== undefined && track.nativeLyricsKind !== normalized.nativeLyricsKind) {

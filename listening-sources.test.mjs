@@ -1,5 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {statSync} from 'node:fs';
+import {LATEST_LEAKS} from './latest-leaks-config.mjs';
+import {catalogLyricPage} from './catalog-lyric-pages.mjs';
 import {listeningRecordings,listeningSourceById,listeningSourceForTrack,listeningVersionsFor,searchListeningSources} from './listening-sources.mjs';
 import {collectListeningRows} from './scripts/refresh-listening-sources.mjs';
 
@@ -53,6 +56,42 @@ test('search retains separate song versions, releases and playable session edits
   assert.ok(searchListeningSources('', 'unsurfaced').length > 0);
   assert.ok(!ids('10 feet','released').includes('10-feet-drfl-unreleased-2'));
   assert.deepEqual(ids('high tide','leaked'),['high-tide-aff','high-tide-out']);
+});
+
+test('the Latest leaks list references unique catalog editions, matching drive IDs and bundled covers',()=>{
+  const editions=new Set(), nativeIds=new Set();
+  for (const entry of LATEST_LEAKS) {
+    const {editionId,nativeSourceId,cover}=entry;
+    const row=listeningSourceById(editionId);
+    assert.ok(row,editionId);
+    assert.equal(row.status,'leaked',editionId);
+    assert.ok(!editions.has(editionId),editionId);
+    editions.add(editionId);
+    if (nativeSourceId!==undefined) {
+      assert.match(nativeSourceId,/^[1-9]\d*$/);
+      assert.ok(!nativeIds.has(nativeSourceId),nativeSourceId);
+      nativeIds.add(nativeSourceId);
+      assert.equal(catalogLyricPage({source:'juicewrldapi',sourceId:nativeSourceId}),row.url,editionId);
+    }
+    if (cover!==undefined) {
+      assert.match(cover,/^\.\/assets\/covers\/[\w-]+\.(?:jpe?g|png|webp|avif)$/i);
+      const file=statSync(new URL(cover,import.meta.url));
+      assert.ok(file.isFile() && file.size>0,cover);
+      assert.equal(row.cover,cover);
+    }
+  }
+});
+
+test('the three corrected editions appear in Leaked without inventing dates or new source playback associations',()=>{
+  for (const id of ['bring-back-actavis-plz-out','time-zones-drfl','two-of-me-gbgr']) {
+    const row=listeningSourceById(id);
+    assert.equal(row.surfaced,'',id);
+    assert.ok(searchListeningSources(row.title,'leaked').includes(row));
+    assert.ok(!searchListeningSources(row.title,'unsurfaced').includes(row));
+    if (row.sourceStatus==='unsurfaced') {
+      assert.equal(listeningSourceForTrack({title:row.title,status:'unreleased',leakStatus:'leaked'},row.url),null);
+    }
+  }
 });
 
 test('reviewed catalog links require playable, compatible editions even for songs without timed lyrics',()=>{

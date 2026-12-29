@@ -52,6 +52,25 @@ test('catalog API supports category, text search, and pagination', async t => {
   assert.equal(data.items[0].category, 'unreleased');
 });
 
+test('category filters reflect the three leak corrections and preserve the upstream classification', async t => {
+  const songs = [
+    { id: '96493', name: 'Bring Back Actavis Plz', category: 'unsurfaced' },
+    { id: 95906, name: 'Time Zones', category: 'unsurfaced' },
+    { id: 95752, name: 'Two Of Me', category: 'unsurfaced' },
+    { id: 25, name: 'Two Of Me', category: 'unsurfaced' },
+  ];
+  t.mock.method(globalThis, 'fetch', async () => Response.json(songs));
+  const browse = async category => {
+    const response = await onRequest({ request: request('https://wrld.test/api/catalog?category=' + category) });
+    return (await response.json()).items;
+  };
+  const leaked = await browse('unreleased');
+  assert.deepEqual(leaked.map(item => item.id), ['96493', '95906', '95752']);
+  assert.ok(leaked.every(item => item.category === 'unreleased' && item.upstream_category === 'unsurfaced' && !('has_audio' in item)));
+  assert.deepEqual((await browse('unsurfaced')).map(item => item.id), ['25']);
+  assert.equal(metadataOnly({ ...songs[0], category: 'released' }).category, 'released');
+});
+
 test('catalog API rejects invalid categories and handles upstream failures', async t => {
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async () => new Response(JSON.stringify(sample));

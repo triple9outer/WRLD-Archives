@@ -1,4 +1,5 @@
 import rows from './listening-sources-data.mjs';
+import { LATEST_LEAKS } from './latest-leaks-config.mjs';
 
 const titleOrder=new Intl.Collator('en',{numeric:true,sensitivity:'base'});
 export const listingStatusNames={
@@ -9,9 +10,12 @@ const recordingVersions=value=>Array.from(value.matchAll(/(?:^|[^a-z0-9])v(?:er(
 const searchText=value=>String(value || '').normalize('NFKD').replace(/\p{M}/gu,'').toLowerCase()
   .replace(/['’]/g,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 
-export const listeningRecordings=rows.map(([id,title,version,status,duration,family,era,project,hasAudio,surfaced,art])=>({
-  id,title,version,status,duration,family,era,project,hasAudio,
-  surfaced:surfaced || '',cover:art ? 'https://juicewrld.io/art/'+art : '',
+// Archive corrections are edition-specific and survive provider snapshot refreshes.
+const featuredEditions=new Map(LATEST_LEAKS.map(entry=>[entry.editionId,entry]));
+export const listeningRecordings=rows.map(([id,title,version,sourceStatus,duration,family,era,project,hasAudio,surfaced,art])=>({
+  id,title:featuredEditions.get(id)?.title || title,version,sourceStatus,duration,family,era,project,hasAudio,
+  status:sourceStatus==='unsurfaced' && featuredEditions.has(id) ? 'leaked' : sourceStatus,
+  surfaced:surfaced || '',cover:featuredEditions.get(id)?.cover || (art ? 'https://juicewrld.io/art/'+art : ''),
   isSessionEdit:/\bsession edit\b/i.test(version),url:'https://juicewrld.io/song/'+id
 })).sort((a,b)=>Number(numberedTitle(b.title))-Number(numberedTitle(a.title)) || titleOrder.compare(a.title,b.title) || titleOrder.compare(a.version,b.version) || a.id.localeCompare(b.id));
 
@@ -47,7 +51,7 @@ export function listeningSourceById(id) {
 export function listeningSourceForTrack(track,reviewedPage) {
   const id=/^https:\/\/juicewrld\.io\/song\/([a-z0-9_-]+)$/.exec(reviewedPage || '')?.[1];
   const source=byId.get(id);
-  if (!track?.title || !source?.hasAudio || !['released','leaked'].includes(source.status) || track.sourceCategory==='unsurfaced' || track.leakStatus==='unleaked') return null;
+  if (!track?.title || !source?.hasAudio || !['released','leaked'].includes(source.sourceStatus) || track.sourceCategory==='unsurfaced' || track.leakStatus==='unleaked') return null;
   if (track.status==='released' && source.status!=='released' || track.status==='unreleased' && source.status==='released') return null;
   const wanted=track.title+' '+(track.version || ''), provided=source.title+' '+source.version;
   const requested=new Set(recordingVersions(wanted)), available=new Set(recordingVersions(provided));

@@ -17,7 +17,7 @@ function sourceLink(record) {
   return link;
 }
 
-export function mountListeningBrowser({dialog,detailActions,artwork,playCloud,pauseCurrent,onCloudChange}) {
+export function mountListeningBrowser({dialog,detailActions,artwork,playCloud,localRecording,playLocal,pauseCurrent,onCloudChange}) {
   const search=dialog.querySelector('#listeningSearch'),filter=dialog.querySelector('#listeningStatus');
   const availability=dialog.querySelector('#listeningAvailability');
   const count=dialog.querySelector('#listeningCount'),rows=dialog.querySelector('#listeningRows'),more=dialog.querySelector('#listeningMore');
@@ -42,23 +42,30 @@ export function mountListeningBrowser({dialog,detailActions,artwork,playCloud,pa
   }
   let matches=[],drawn=0,detail=null,nativePage='',selected=null,resultScroll=0;
 
-  function addCloudAction(container,id) {
-    if (!cloudBySource.get(id)) return;
+  function canPlay(id) {
+    return Boolean(cloudBySource.get(id) || localRecording(id));
+  }
+  function playEdition(id,activeDialog=dialog) {
+    const item=cloudBySource.get(id);
+    const track=item ? null : localRecording(id);
+    if (!item && !track) return false;
+    preview.close();
+    if (activeDialog?.open) activeDialog.close();
+    if (item) void playCloud(item);
+    else void playLocal(track);
+    return true;
+  }
+  function addPlaybackAction(container,id) {
+    if (!canPlay(id)) return;
     const button=document.createElement('button');
-    button.className='secondary';button.type='button';button.textContent='Play in WRLD Archives';button.dataset.cloudPlay=id;
-    button.onclick=()=>{
-      const item=cloudBySource.get(id);
-      if (!item) return;
-      preview.close();
-      container.closest('dialog')?.close();
-      void playCloud(item);
-    };
+    button.className='secondary';button.type='button';button.textContent='Play in WRLD Archives';button.dataset.playEdition=id;
+    button.onclick=()=>playEdition(id,container.closest('dialog'));
     container.prepend(button);
   }
   function drawDetail() {
     detailActions.replaceChildren();detailActions.hidden=!detail && !nativePage;
     if (detail) {
-      addCloudAction(detailActions,detail.id);
+      addPlaybackAction(detailActions,detail.id);
       detailActions.append(sourceLink(detail));
     }
     if (nativePage) {
@@ -90,7 +97,7 @@ export function mountListeningBrowser({dialog,detailActions,artwork,playCloud,pa
       button.onclick=()=>showVersions(record);
       actions.append(button);
     }
-    addCloudAction(actions,record.id);
+    addPlaybackAction(actions,record.id);
     if (preview.canPlay(record)) {
       const button=document.createElement('button');button.type='button';button.className='secondary';button.dataset.releasePreview=record.id;
       button.textContent='Official preview';button.onclick=()=>preview.open(record);actions.append(button);
@@ -158,9 +165,9 @@ export function mountListeningBrowser({dialog,detailActions,artwork,playCloud,pa
   function refreshVisibleCloudActions() {
     for (const row of rows.children) {
       const container=row.querySelector('.listeningActions');
-      const button=container.querySelector('[data-cloud-play]');
-      if (cloudBySource.get(row.dataset.recording)) {
-        if (!button) addCloudAction(container,row.dataset.recording);
+      const button=container.querySelector('[data-play-edition]');
+      if (canPlay(row.dataset.recording)) {
+        if (!button) addPlaybackAction(container,row.dataset.recording);
       } else if (button) {
         if (button===document.activeElement) container.querySelector('a').focus({preventScroll:true});
         button.remove();
@@ -185,14 +192,7 @@ export function mountListeningBrowser({dialog,detailActions,artwork,playCloud,pa
       showVersions(record);
     },
     hasCloud: id => !!cloudBySource.get(id),
-    playEdition(id) {
-      const item = cloudBySource.get(id);
-      if (!item) return false;
-      preview.close();
-      if (dialog.open) dialog.close();
-      void playCloud(item);
-      return true;
-    },
+    canPlay, playEdition,
     setDetail(track,reviewedPage,nativeTrack=track) {
       detail=listeningSourceForTrack(track,reviewedPage);nativePage=nativeListeningUrl(nativeTrack);drawDetail();
     },

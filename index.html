@@ -1411,7 +1411,7 @@
   import { filterCatalogTracks, mergeApiAlbums, mergeApiCatalog } from './catalog.mjs';
   import { seedStudioSessions, studioSessionSource } from './studio-session-catalog.mjs';
   import { parseTimedLyrics as parseLyrics, lyricLinesForTiming } from './lyrics-timing.mjs';
-  import { filterLibraryDetails, recordingDateKey } from './catalog.mjs';
+  import { filterLibraryDetails, hasApiLeakCorrection, recordingDateKey } from './catalog.mjs';
   import { displayArchiveNote, displayEdition } from './catalog.mjs';
   import { mountTrackConnections } from './track-connections.mjs';
   import { mountFanRoom } from './fan-room.mjs';
@@ -1435,6 +1435,8 @@
   import { mountNavigationShell } from './navigation-shell.mjs';
   import { mountArchiveExplorer } from './archive-explorer.mjs';
   import { mountDiscoveryHome } from './discovery-home.mjs';
+  import { LATEST_LEAKS } from './latest-leaks-config.mjs';
+  const featuredSourceIds = new Map(LATEST_LEAKS.map(entry => [entry.editionId, entry.nativeSourceId]));
   import { mountStudioShell } from './studio-shell.mjs';
   import { mountLyricLineSearch } from './lyric-line-search.mjs';
   import { createDiscordSharing } from './discord-sharing.mjs';
@@ -1637,12 +1639,30 @@ Karate||LQ`;
   function metadataDate(value){return typeof value==='string'?value:(value?.text||value?.date||'')}
   function metadataCreditList(items){return(Array.isArray(items)?items:[]).map(item=>{const name=String(item?.name||'').trim(),url=safeJuicewrldUrl(item?.url);return name?(url?`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(name)}</a>`:esc(name)):''}).filter(Boolean).join(', ')}
   function metadataSection(title,body){return body?`<section class="songMetadataBlock"><h3>${esc(title)}</h3>${body}</section>`:''}
+  function hasCatalogLeakCorrection(track) {
+    return track.source === 'juicewrldapi' && track.status === 'unreleased' && !track.remaster
+      && (!track.sourceCategory || ['unsurfaced','unreleased'].includes(track.sourceCategory))
+      && hasApiLeakCorrection(track.sourceId);
+  }
   function catalogStatusLabel(track) {
+    if (hasCatalogLeakCorrection(track)) return 'Leaked';
     if (track.status==='session') return 'Studio session';
     if (track.status==='released') return 'Released';
     return track.status==='local'?'Drive file':'Unreleased';
   }
-  function renderSongMetadata(track,detail,entry,statusText=''){const title=displayTitle(track),sourceUrl=safeJuicewrldUrl(detail?.url)||safeJuicewrldUrl(entry?.url)||studioSessionSource(track)?.url,status=detail?.statusLabel||(catalogStatusLabel(track));const fields=[['Status',status],['Album / project',displayEdition(detail?.projectName||detail?.eraName||track.album)],['Version',displayEdition(detail?.versionLabel||track.version)],['Era',detail?.eraName||track.era],['Artists',detail?.artists||displayArtists(track)],['Other titles',[...(Array.isArray(detail?.altTitles)?detail.altTitles:[]),...(Array.isArray(track.altTitles)?track.altTitles:[])].filter(Boolean).filter((name,index,names)=>names.findIndex(item=>String(item).toLowerCase()===String(name).toLowerCase())===index).join(', ')],['Type',detail?.type|| (track.single?'Single':'')],['Quality',detail?.quality],['Length',detail?.duration?.text||track.duration],['Recorded',metadataDate(detail?.dates?.recorded)||track.recorded],['Previewed',metadataDate(detail?.dates?.previewed)||track.previewed],['Released',metadataDate(detail?.dates?.released)||track.releaseDate||track.year],['Surfaced',metadataDate(detail?.dates?.surfaced)||track.surfaced],['Tempo',(detail?.bpm??track.bpm)?`${detail?.bpm??track.bpm} BPM`:'' ],['Key',detail?.key||track.key],['Recording location',detail?.location||track.location],['Role',detail?.roleLabel||detail?.role],['Leak tag',track.status==='unreleased'?(track.remaster?'Remaster · unleaked':(track.leakStatus||'leaked')):'']];const fieldHtml=fields.filter(([,value])=>value!==undefined&&value!==null&&String(value).trim()!=='').map(([label,value])=>`<div class="songMetadataItem"><small>${esc(label)}</small><span>${esc(value)}</span></div>`).join('');const credits=detail?.credits||{};const creditHtml=[metadataSection('Producers',metadataCreditList(credits.producers)||esc(track.producers||'')),metadataSection('Engineers',metadataCreditList(credits.engineers)||esc(track.engineers||''))].filter(Boolean).join('');const notes=Array.isArray(detail?.notes)?detail.notes:(track.notes?[track.notes]:[]);const notesHtml=notes.length?metadataSection('Archive notes',`<ul>${notes.map(note=>`<li>${esc(displayArchiveNote(note))}</li>`).join('')}</ul>`):'';const versions=detail?.versions?.entries||[];const sessions=detail?.versions?.sessions||[];const versionHtml=versions.length?metadataSection('Versions',`<ul>${versions.map(version=>{const url=safeJuicewrldUrl(version.url);return`<li>${url?`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(version.title||displayEdition(version.label)||version.id)}</a>`:esc(version.title||displayEdition(version.label)||version.id)}${version.label&&version.title?' · '+esc(displayEdition(version.label)):''}${version.roleLabel?' · '+esc(version.roleLabel):''}</li>`}).join('')}</ul>`):'';const sessionHtml=sessions.length?metadataSection('Sessions',`<ul>${sessions.map(session=>{const url=safeJuicewrldUrl(session.url);return`<li>${url?`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(session.title||displayEdition(session.label)||session.id)}</a>`:esc(session.title||displayEdition(session.label)||session.id)}${session.label&&session.title?' · '+esc(displayEdition(session.label)):''}</li>`}).join('')}</ul>`):'';const localSource=track.source==='juicewrldapi'?'https://juicewrldapi.com/juicewrld/songs/':'';return`<div class="songMetadataHero"><span class="coverTile" data-cover-track="${esc(track.id)}"><span>999</span><img alt="" loading="lazy"></span><div><strong>${esc(title)}</strong><div class="meta">${esc(displayArtists(track))}${track.album?' · '+esc(displayEdition(track.album)):''}</div></div></div>${statusText?`<p class="songMetadataStatus" role="status">${esc(statusText)}</p>`:''}<div class="songMetadataGrid">${fieldHtml||'<div class="songMetadataItem"><small>Catalog</small><span>Metadata is not available for this entry.</span></div>'}</div>${creditHtml}${notesHtml}${versionHtml}${sessionHtml}<section class="songMetadataBlock"><h3>Sources</h3><p>${detail?'Details from the source catalog.':entry?'Showing locally saved catalog data while source details load.':'Showing the song details saved in your library.'}${juicewrldArtwork?.retrievedOn?` Catalog index updated ${esc(juicewrldArtwork.retrievedOn)}.`:''}</p><p>${sourceUrl?`<a href="${esc(sourceUrl)}" target="_blank" rel="noopener noreferrer">Open source song page</a>`:''}${localSource?`${sourceUrl?' · ':''}<a href="${esc(localSource)}" target="_blank" rel="noopener noreferrer">View track directory ↗</a>`:''}${!sourceUrl&&!localSource?'<a href="https://juicewrld.io/developers" target="_blank" rel="noopener noreferrer">Source documentation ↗</a>':''}</p></section>`}
+  function renderSongMetadata(track,detail,entry,statusText=''){
+    const title = displayTitle(track);
+    const sourceUrl = safeJuicewrldUrl(detail?.url) || safeJuicewrldUrl(entry?.url) || studioSessionSource(track)?.url;
+    const corrected = hasCatalogLeakCorrection(track);
+    const sourceStatus = detail?.statusLabel;
+    const status = corrected && /^(?:unsurfaced|unleaked|unreleased)$/i.test(String(sourceStatus || '').trim())
+      ? 'Leaked' : sourceStatus || catalogStatusLabel(track);
+    const sourceDate = detail?.dates?.surfaced;
+    const surfaced = corrected
+      ? [typeof sourceDate === 'string' ? sourceDate : sourceDate?.date, track.surfaced]
+        .find(value => typeof value === 'string' && /\b(?:19|20)\d{2}\b/.test(value))
+      : metadataDate(sourceDate) || track.surfaced;
+    const fields=[['Status',status],['Album / project',displayEdition(detail?.projectName||detail?.eraName||track.album)],['Version',displayEdition(detail?.versionLabel||track.version)],['Era',detail?.eraName||track.era],['Artists',detail?.artists||displayArtists(track)],['Other titles',[...(Array.isArray(detail?.altTitles)?detail.altTitles:[]),...(Array.isArray(track.altTitles)?track.altTitles:[])].filter(Boolean).filter((name,index,names)=>names.findIndex(item=>String(item).toLowerCase()===String(name).toLowerCase())===index).join(', ')],['Type',detail?.type|| (track.single?'Single':'')],['Quality',detail?.quality],['Length',detail?.duration?.text||track.duration],['Recorded',metadataDate(detail?.dates?.recorded)||track.recorded],['Previewed',metadataDate(detail?.dates?.previewed)||track.previewed],['Released',metadataDate(detail?.dates?.released)||track.releaseDate||track.year],['Surfaced',surfaced],['Tempo',(detail?.bpm??track.bpm)?`${detail?.bpm??track.bpm} BPM`:'' ],['Key',detail?.key||track.key],['Recording location',detail?.location||track.location],['Role',detail?.roleLabel||detail?.role],['Leak tag',track.status==='unreleased'?(track.remaster?'Remaster · unleaked':(track.leakStatus||'leaked')):'']];const fieldHtml=fields.filter(([,value])=>value!==undefined&&value!==null&&String(value).trim()!=='').map(([label,value])=>`<div class="songMetadataItem"><small>${esc(label)}</small><span>${esc(value)}</span></div>`).join('');const credits=detail?.credits||{};const creditHtml=[metadataSection('Producers',metadataCreditList(credits.producers)||esc(track.producers||'')),metadataSection('Engineers',metadataCreditList(credits.engineers)||esc(track.engineers||''))].filter(Boolean).join('');const notes=Array.isArray(detail?.notes)?detail.notes:(track.notes?[track.notes]:[]);const notesHtml=notes.length?metadataSection('Archive notes',`<ul>${notes.map(note=>`<li>${esc(displayArchiveNote(note))}</li>`).join('')}</ul>`):'';const versions=detail?.versions?.entries||[];const sessions=detail?.versions?.sessions||[];const versionHtml=versions.length?metadataSection('Versions',`<ul>${versions.map(version=>{const url=safeJuicewrldUrl(version.url);return`<li>${url?`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(version.title||displayEdition(version.label)||version.id)}</a>`:esc(version.title||displayEdition(version.label)||version.id)}${version.label&&version.title?' · '+esc(displayEdition(version.label)):''}${version.roleLabel?' · '+esc(version.roleLabel):''}</li>`}).join('')}</ul>`):'';const sessionHtml=sessions.length?metadataSection('Sessions',`<ul>${sessions.map(session=>{const url=safeJuicewrldUrl(session.url);return`<li>${url?`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(session.title||displayEdition(session.label)||session.id)}</a>`:esc(session.title||displayEdition(session.label)||session.id)}${session.label&&session.title?' · '+esc(displayEdition(session.label)):''}</li>`}).join('')}</ul>`):'';const localSource=track.source==='juicewrldapi'?'https://juicewrldapi.com/juicewrld/songs/':'';return`<div class="songMetadataHero"><span class="coverTile" data-cover-track="${esc(track.id)}"><span>999</span><img alt="" loading="lazy"></span><div><strong>${esc(title)}</strong><div class="meta">${esc(displayArtists(track))}${track.album?' · '+esc(displayEdition(track.album)):''}</div></div></div>${statusText?`<p class="songMetadataStatus" role="status">${esc(statusText)}</p>`:''}<div class="songMetadataGrid">${fieldHtml||'<div class="songMetadataItem"><small>Catalog</small><span>Metadata is not available for this entry.</span></div>'}</div>${creditHtml}${notesHtml}${versionHtml}${sessionHtml}<section class="songMetadataBlock"><h3>Sources</h3><p>${detail?'Details from the source catalog.':entry?'Showing locally saved catalog data while source details load.':'Showing the song details saved in your library.'}${juicewrldArtwork?.retrievedOn?` Catalog index updated ${esc(juicewrldArtwork.retrievedOn)}.`:''}</p><p>${sourceUrl?`<a href="${esc(sourceUrl)}" target="_blank" rel="noopener noreferrer">Open source song page</a>`:''}${localSource?`${sourceUrl?' · ':''}<a href="${esc(localSource)}" target="_blank" rel="noopener noreferrer">View track directory ↗</a>`:''}${!sourceUrl&&!localSource?'<a href="https://juicewrld.io/developers" target="_blank" rel="noopener noreferrer">Source documentation ↗</a>':''}</p></section>`}
   const showMp3TagEditor=mountMp3TagEditor(document.querySelector('#mp3TagForm'),track=>readAudio(track.id));
   const showCorrectionDraft=mountCatalogCorrections(document.querySelector('#songCorrectionForm'),localStorage);
   const setTrackConnections=mountTrackConnections({panel:document.querySelector('#trackConnectionsPanel'),getTracks:()=>tracks,title:displayTitle,openTrack:openSongMetadata});
@@ -1654,7 +1674,15 @@ Karate||LQ`;
   tracks=tracks.map(t=>{const meta=t.status!=='session'&&t.title.toLowerCase()==='lucid dreams'?{altTitles:['Lucid Dreams (Forget Me)','Lucid Dreams (Pt. 1)'],era:'Goodbye & Good Riddance',producers:'Dominic Miller, Nick Mira',bpm:'84',key:'F# Minor'}:{};return{...meta,...t,favorite:!!t.favorite}});
   if(!localStorage.getItem('jw-high-tide-pair-v1')){let tide=tracks.find(t=>t.title.toLowerCase()==='high tide'&&!t.version);if(!tide){tide={id:crypto.randomUUID(),title:'High Tide',album:'',status:'unreleased',leakStatus:'leaked',single:false,version:'',url:'',hasAudio:false,favorite:false};tracks.push(tide)}Object.assign(tide,{altTitles:['Surfin\''],era:'AFF',producers:'CYLAD',recorded:'Apr 27, 2016',surfaced:'Aug 3, 2021',duration:'2:54',location:'Chicago, IL',key:'G minor'});const vKey='high tide|v1.1';if(!tracks.some(t=>`${t.title.toLowerCase()}|${(t.version||'').toLowerCase()}`===vKey)){tracks.push({id:crypto.randomUUID(),title:'High Tide',album:'',status:'unreleased',leakStatus:'leaked',single:false,version:'V1.1',altTitles:[],era:'OUT',producers:'Rex Kudo',engineers:'Max Lord',recorded:'Mar 9, 2019',previewed:'Mar 21, 2019',surfaced:'Aug 10, 2019',duration:'2:03',location:"St. Martin's Lane Hotel Recording Studio, Covent Garden, London",url:'',hasAudio:false,favorite:false})}localStorage.setItem(KEY,JSON.stringify(tracks));localStorage.setItem('jw-high-tide-pair-v1','1')}
   if(!localStorage.getItem('jw-remaster-seed-v1')){for(const line of remasterSeed.split('\n')){const [title,features,quality]=line.split('|');if(!tracks.some(t=>t.remaster&&t.title.toLowerCase()===title.toLowerCase()))tracks.push({id:crypto.randomUUID(),title,album:'',status:'unreleased',leakStatus:'unleaked',sourceCategory:'remaster',single:false,remaster:true,version:quality?`Remaster · ${quality}`:'Remaster',features,year:'',url:'',hasAudio:false,notes:''})}localStorage.setItem('jw-remaster-seed-v1','1')}
-  tracks.forEach(t=>{if(t.remaster){t.leakStatus='unleaked';t.sourceCategory='remaster'}});
+  tracks.forEach(track => {
+    if (track.remaster) {
+      track.leakStatus = 'unleaked';
+      track.sourceCategory = 'remaster';
+    } else if (hasCatalogLeakCorrection(track)) {
+      track.leakStatus = 'leaked';
+      track.sourceCategory = 'unreleased';
+    }
+  });
   localStorage.setItem(KEY,JSON.stringify(tracks));
   tracks=seedStudioSessions(tracks,localStorage,KEY);
   let audioDB;const audioDBReady=new Promise((resolve,reject)=>{const req=indexedDB.open('jw-local-audio',1);req.onupgradeneeded=()=>req.result.createObjectStore('files');req.onsuccess=()=>{audioDB=req.result;resolve(audioDB)};req.onerror=()=>reject(req.error)});
@@ -3069,7 +3097,7 @@ Karate||LQ`;
   async function scanLyricsCoverage(){const status=document.querySelector('#lyricsLibraryStatus');lyricsCoverageById=new Map(tracks.filter(track=>!track.hasLyrics).map(track=>[track.id,'missing']));const lyricTracks=tracks.filter(track=>track.hasLyrics);status.textContent=`Scanning ${lyricTracks.length} local lyric files…`;renderLyricsCoverageSummary();for(let start=0;start<lyricTracks.length;start+=40){const batch=lyricTracks.slice(start,start+40);await Promise.all(batch.map(async track=>{try{const text=await readLyrics(track.id);lyricsCoverageById.set(track.id,!text.trim()?'unreadable':parseLyrics(text).length?'synced':'text')}catch{lyricsCoverageById.set(track.id,'unreadable')}}));status.textContent=`Scanned ${Math.min(start+batch.length,lyricTracks.length)} of ${lyricTracks.length} local lyric files…`;renderLyricsCoverageSummary();renderLyricsCoverageRows()}renderLyricsCoverageSummary();renderLyricsCoverageRows();status.textContent='Coverage updated. Choose Read lyrics to open a song.';}
   const listeningBrowser=mountListeningBrowser({
     dialog:document.querySelector('#listeningDialog'), detailActions:document.querySelector('#songListeningActions'),
-    artwork:juicewrldArtwork.tracks, playCloud:playPublicCloudItem,
+    artwork:juicewrldArtwork.tracks, playCloud:playPublicCloudItem, localRecording:localDiscoveryTrack, playLocal:playTrack,
     onCloudChange:()=>{ discoveryHome?.refreshPlayback(); explorer?.refresh(); renderHistoryRows(); },
     pauseCurrent:()=>{const audio=document.querySelector('#audio');if (!audio.paused) audio.pause()}
   });
@@ -4732,7 +4760,9 @@ Karate||LQ`;
   mountNavigationShell();
   // Playback from Discovery requires the exact edition to have a local or cloud source.
   function localDiscoveryTrack(id) {
+    const nativeId = featuredSourceIds.get(id);
     return tracks.find(track => track.hasAudio && (
+      (nativeId && track.source === 'juicewrldapi' && String(track.sourceId) === nativeId) ||
       track.juicewrldIoId === id || (track.source === 'juicewrldio' && track.sourceId === id) ||
       (track.sourceUrl || track.catalogUrl || track.juicewrldUrl || '').replace(/\/$/, '') === 'https://juicewrld.io/song/' + id
     ));
@@ -4740,12 +4770,9 @@ Karate||LQ`;
   discoveryHome = mountDiscoveryHome({
     openRecording: id => listeningBrowser.openRecording(id),
     openCatalog: status => listeningBrowser.open('', status),
-    playable: id => listeningBrowser.hasCloud(id) || !!localDiscoveryTrack(id),
+    playable: listeningBrowser.canPlay,
     play: id => {
-      if (listeningBrowser.playEdition(id)) return;
-      const track = localDiscoveryTrack(id);
-      if (track) void playTrack(track);
-      else listeningBrowser.openRecording(id);
+      if (!listeningBrowser.playEdition(id)) listeningBrowser.openRecording(id);
     }
   });
   explorer = mountArchiveExplorer(document.getElementById('archiveExplorer'), {

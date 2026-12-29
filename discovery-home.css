@@ -107,7 +107,7 @@
 .discovery-era, .discovery-status { border-radius: 99px; padding: 4px 8px; background: #ffffff15; color: #e6e4ed; font-size: 11px; font-weight: 650; line-height: 1.2; }
 .discovery-era { max-width: 100%; overflow-wrap: anywhere; }
 .discovery-status { color: #ffcc7c; background: #51371eaa; }
-.discovery-recent { display: grid; align-content: center; gap: 3px; min-width: 0; }
+.discovery-recent { display: grid; align-content: start; gap: 3px; min-width: 0; max-height: 224px; overflow-y: auto; overscroll-behavior: contain; }
 .discovery-rail-title { margin: 0 0 5px 5px; font-size: 12px; color: #d1cbd4; }
 #homeHub button.discovery-recent-row { display: grid; grid-template-columns: 41px minmax(0,1fr); align-items: center; gap: 10px; width: 100%; padding: 3px 5px; border-radius: 6px; text-align: left; }
 #homeHub button.discovery-recent-row:hover { background: #ffffff0d; }

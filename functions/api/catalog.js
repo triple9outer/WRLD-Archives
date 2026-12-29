@@ -1,3 +1,5 @@
+import { effectiveApiCategory } from '../../catalog.mjs';
+
 const SONGS_URL = 'https://juicewrldapi.com/juicewrld/songs/?all=true&versions=true';
 const CATEGORIES = new Set(['released', 'unreleased', 'unsurfaced']);
 
@@ -29,6 +31,7 @@ function metadataOnly(song) {
   const name = cleanText(song.name, 180);
   if (!name) return null;
   const era = typeof song.era === 'object' ? song.era?.name : song.era;
+  const category = effectiveApiCategory(song.id, song.category);
   return {
     id: song.id == null ? '' : String(song.id),
     public_id: song.public_id == null ? null : String(song.public_id),
@@ -36,7 +39,8 @@ function metadataOnly(song) {
     ...(typeof song.path === 'string' || song.path === null ? {has_audio:Boolean(song.path?.trim())} : {}),
     ...(typeof song.has_lyrics === 'boolean' ? { has_lyrics:song.has_lyrics } : {}),
     ...(typeof song.has_synced_lyrics === 'boolean' ? { has_synced_lyrics:song.has_synced_lyrics } : {}),
-    category: song.category,
+    category,
+    ...(category !== song.category ? { upstream_category: song.category } : {}),
     version_title: cleanText(song.version_title, 100),
     track_titles: Array.isArray(song.track_titles) ? song.track_titles.map(title => cleanText(title, 180)).filter(Boolean) : [],
     album: typeof song.album === 'string' ? cleanText(song.album, 180) : '',

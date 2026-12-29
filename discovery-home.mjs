@@ -1,4 +1,5 @@
-import { listeningRecordings, listingStatusNames } from './listening-sources.mjs';
+import { listeningRecordings, listeningSourceById, listingStatusNames } from './listening-sources.mjs';
+import { LATEST_LEAKS } from './latest-leaks-config.mjs';
 
 const formatCount = new Intl.NumberFormat();
 const formatDate = new Intl.DateTimeFormat(undefined, {month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC'});
@@ -48,22 +49,6 @@ function dateLabel(day) {
   return formatDate.format(new Date(day + 'T00:00:00Z'));
 }
 
-function recentRecordings(records) {
-  const result = [];
-  const seen = new Set();
-  const dated = records.filter(row => row.status === 'leaked' && !row.isSessionEdit && /^\d{4}-\d{2}-\d{2}$/.test(row.surfaced))
-    .sort((a, b) => b.surfaced.localeCompare(a.surfaced) || a.title.localeCompare(b.title));
-  for (const row of dated) {
-    const family = row.family || row.id;
-    if (seen.has(family)) continue;
-    result.push(row);
-    seen.add(family);
-    if (result.length === 5) break;
-  }
-  if (!result.length) result.push(...records.filter(r => r.status === 'released').slice(0, 5));
-  return result;
-}
-
 function artwork(row, hero = false) {
   const frame = createElement('span', 'discovery-art');
   frame.setAttribute('aria-hidden', 'true');
@@ -107,9 +92,9 @@ export function mountDiscoveryHome({openRecording, openCatalog, playable, play})
   intro.append(heading, createElement('p', '', 'Explore releases, leaks, studio sessions, and alternate takes. Find the credits, lyrics, and recordings behind each song.'));
   root.append(intro);
 
-  const recent = recentRecordings(listeningRecordings);
+  const recent = LATEST_LEAKS.map(entry => listeningSourceById(entry.editionId)).filter(Boolean);
   const feature = createElement('section', 'discovery-feature');
-  feature.setAttribute('aria-label', 'Featured recordings');
+  feature.setAttribute('aria-label', 'Latest leaks');
   let selected = 0;
   let actionButton;
   function refreshPlayback() {
@@ -126,15 +111,14 @@ export function mountDiscoveryHome({openRecording, openCatalog, playable, play})
     const row = recent[selected];
     const main = createElement('div', 'discovery-main');
     const copy = createElement('div', 'discovery-copy');
+    const date = createElement('p', 'discovery-date', 'Latest leaks');
     if (row.surfaced) {
       const when = createElement('time', '', dateLabel(row.surfaced));
       when.dateTime = row.surfaced;
-      const date = createElement('p', 'discovery-date', 'Surfaced');
+      when.setAttribute('aria-label', 'Surfaced ' + when.textContent);
       date.append(when);
-      copy.append(date);
-    } else {
-      copy.append(createElement('p', 'discovery-date', 'Recording spotlight'));
     }
+    copy.append(date);
     const title = createElement('h2', 'discovery-title');
     const titleControl = control('discovery-title-action', 'Browse ' + row.title, () => openRecording(row.id));
     titleControl.textContent = row.title;
@@ -163,8 +147,8 @@ export function mountDiscoveryHome({openRecording, openCatalog, playable, play})
     if (recent.length > 1) {
       const rail = createElement('div', 'discovery-recent');
       rail.setAttribute('role', 'group');
-      rail.setAttribute('aria-label', 'Other recent recordings');
-      rail.append(createElement('div', 'discovery-rail-title', row.surfaced ? 'More recent recordings' : 'More recordings'));
+      rail.setAttribute('aria-label', 'Other recent leaks');
+      rail.append(createElement('div', 'discovery-rail-title', 'Recent leaks'));
       recent.forEach((entry, index) => {
         if (index === selected) return;
         const button = control('discovery-recent-row', 'Feature ' + entry.title, () => pick(index, true));

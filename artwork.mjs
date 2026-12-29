@@ -1,7 +1,15 @@
 import { publishedEmbeddedArtwork } from './published-artwork.mjs';
+import { LATEST_LEAKS } from './latest-leaks-config.mjs';
 
 const TRACK_EXT = /\.(mp3|m4a|mp4|flac|wav|aac|ogg|opus|aiff?|alac|avif|gif|jpe?g|png|webp)$/i;
 const juiceIndexes = new WeakMap();
+const featuredBySourceId = new Map(LATEST_LEAKS.filter(entry => entry.nativeSourceId && entry.cover)
+  .map(entry => [entry.nativeSourceId, entry]));
+
+function featuredArtwork(track) {
+  if (track?.source !== 'juicewrldapi' || track.status !== 'unreleased' || track.remaster) return null;
+  return featuredBySourceId.get(String(track.sourceId));
+}
 
 export function normalizeArtworkName(value) {
   return String(value || '')
@@ -112,6 +120,11 @@ export function resolveJuicewrldTrackEntry(track, { juicewrldArtwork } = {}) {
   if (!track || !['released', 'unreleased', 'session'].includes(track.status)) return null;
   const index = prepareJuiceIndex(juicewrldArtwork);
   if (!index) return null;
+  const featured = featuredArtwork(track);
+  if (featured) {
+    const original = index.songsById.get(featured.editionId);
+    if (original) return { ...original, cover: featured.cover };
+  }
   if (track.status === 'session') {
     const entry = track.source === 'juicewrldio' && index.songsById.get(track.sourceId);
     return entry?.status === 'session' ? entry : null;
@@ -264,6 +277,8 @@ export function resolveAlbumArtwork(album, { coverIndex, officialAlbumCovers, ap
 
 export function resolveTrackArtwork(track, { coverIndex, officialAlbumCovers, appleArtwork, juicewrldArtwork }) {
   if (!track) return '';
+  const featured = featuredArtwork(track);
+  if (featured) return featured.cover;
 
   if (track.status === 'session') return resolveJuicewrldTrackEntry(track, { juicewrldArtwork })?.cover || '';
   const storeArtwork = appleTrackArtwork(track, appleArtwork);

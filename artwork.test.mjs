@@ -85,3 +85,14 @@ test('Discord skips missing URL, browser blobs and HTML and uses real public ima
   assert.equal(await bundledEmbeddedCover(marker, {embeddedAssets:[publicPath]}), publicPath);
   assert.equal(await bundledEmbeddedCover(marker, {embeddedAssets:[]}), '');
 });
+
+test('a reported leak uses its bundled cover and preserves the edition’s artist credit', () => {
+  const track = {source: 'juicewrldapi', sourceId: '95906', status: 'unreleased', title: 'Time Zones'};
+  const cover = './assets/covers/time-zones.jpg';
+  assert.equal(resolveTrackArtwork(track, dependencies), cover);
+  const entry = resolveJuicewrldTrackEntry(track, dependencies);
+  assert.equal(entry.id, 'time-zones-drfl');
+  assert.equal(entry.coverArtist, 'Raiden');
+  assert.equal(entry.cover, cover);
+  assert.notEqual(resolveTrackArtwork({...track, sourceId: 'another-version'}, dependencies), cover);
+});

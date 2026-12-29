@@ -54,6 +54,46 @@ test('assigns only documented Outsiders versions', () => {
   assert.equal(normalizeApiSong(apiSong({ name: 'Off The Rip (v1)' })).album, 'The Outsiders');
 });
 
+test('leak corrections follow the three source editions through raw catalog and album refreshes', () => {
+  const songs = [
+    { id: 96493, name: 'Bring Back Actavis Plz', category: 'unsurfaced' },
+    { id: '95906', name: 'Time Zones', category: 'unsurfaced' },
+    { id: 95752, name: 'Two Of Me', category: 'unsurfaced' },
+    { id: 100, name: 'Two Of Me', category: 'unsurfaced' },
+  ];
+  const saved = songs.map(song => ({
+    ...normalizeApiSong(song), id: 'device-' + song.id, hasAudio: true, favorite: true, notes: 'My notes',
+    sourceCategory: 'unsurfaced', leakStatus: 'unleaked',
+  }));
+  const first = mergeApiCatalog(saved, songs);
+  assert.deepEqual(first.tracks, saved.map((track, i) => i === 3 ? track : {
+    ...track, sourceCategory: 'unreleased', leakStatus: 'leaked',
+  }));
+  assert.deepEqual(filterCatalogTracks(first.tracks, { leakStatus: 'leaked' }).map(track => track.sourceId).sort(),
+    ['95752', '95906', '96493']);
+  const albumRefresh = mergeApiAlbums(first.tracks, [{ title: 'Project', songs: songs.map(song => ({ song })) }]);
+  assert.deepEqual(mergeApiCatalog(albumRefresh.tracks, songs), { tracks: albumRefresh.tracks, added: 0, updated: 0 });
+  assert.equal(normalizeApiSong({ ...songs[0], category: 'released' }).status, 'released');
+  const remaster = mergeApiCatalog([{ ...saved[0], remaster: true }], [songs[0]]).tracks[0];
+  assert.equal(remaster.leakStatus, 'unleaked');
+});
+
+test('editorial leak tags do not grant remote playback before the provider lists a playable edition', () => {
+  const raw = { id: 95752, name: 'Two Of Me', category: 'unsurfaced', has_audio: true };
+  const projected = { ...raw, category: 'unreleased', upstream_category: 'unsurfaced' };
+  const old = { ...normalizeApiSong(raw), id: 'my-track', hasAudio: true, sourceCategory: 'unreleased' };
+  delete old.nativeSourceCategory;
+  assert.equal(nativeListeningUrl(old), '');
+  let tracks = [old];
+  for (const song of [raw, projected, { ...raw, category: 'unreleased' }, projected, { ...raw, category: 'released' }]) {
+    tracks = mergeApiCatalog(tracks, [song]).tracks;
+    const available = (song.upstream_category ?? song.category) !== 'unsurfaced';
+    assert.equal(nativeListeningUrl(tracks[0]), available ? 'https://player.juicewrldapi.com/track/95752' : '');
+    assert.equal(tracks[0].hasAudio, true);
+    assert.equal(tracks[0].id, 'my-track');
+  }
+});
+
 test('merges source metadata without losing local IDs or favorites, and keeps remasters unleaked', () => {
   const original = { id: 'local-id', title: 'Rental', version: 'V1', status: 'unreleased', album: '', hasAudio: true, favorite: true, remaster: true, leakStatus: 'leaked' };
   const result = mergeApiCatalog([original], [apiSong()], () => 'new-id');

@@ -1,7 +1,7 @@
-import { cloudListeningEdition, cloudRecordingFingerprint, featuredCloudTrack } from '../../cloud-listening.mjs';
+import { cloudRecordingRow, featuredCloudTrack } from '../../cloud-listening.mjs';
 import { cloudOriginalLrcMatch } from '../../cloud-original-lrc.mjs';
 import { exactEditionCover } from '../../exact-edition-covers.mjs';
-import { catalogLyricPage } from '../../catalog-lyric-pages.mjs';
+import catalogPages from '../../catalog-lyric-pages-data.mjs';
 import { editionIdentity } from '../../edition-identity.mjs';
 import editions from '../../original-lrc-recordings.mjs';
 import { publicRecordingLyricsKind } from '../../published-recording-lyrics.mjs';
@@ -84,27 +84,37 @@ function parseRange(value, size) {
   return { offset: start, length: end - start + 1, end };
 }
 
-const editionsById = new Map(editions.map(([id, title, version]) => [id, {title, version}]));
+let editionsById;
+function documentedEdition(id) {
+  // Build the fallback index only when a linked catalog page actually has art.
+  if (!editionsById) editionsById = new Map(editions.map(row => [row[0],row]));
+  return editionsById.get(id);
+}
 
-function recordingArtwork(item, featured) {
+function recordingArtwork(item, featured, recording) {
   // A reviewed fingerprint or ETag+length identifies the bytes independently of
   // the uploaded filename. For older public files, require both a linked native
   // catalog ID and a matching title/take before looking up the gallery.
-  let editionId = cloudListeningEdition(item);
-  if (!editionId && item.sourceId) {
-    const page = catalogLyricPage({source:'juicewrldapi', sourceId:item.sourceId});
-    const linkedId = page.slice(page.lastIndexOf('/') + 1);
-    const candidate = editionsById.get(linkedId);
+  let editionId = recording?.[2];
+  let art = editionId && exactEditionCover(editionId);
+  if (!editionId && Object.hasOwn(catalogPages,item.sourceId)) {
+    const linkedId = catalogPages[item.sourceId];
+    const cover = exactEditionCover(linkedId);
+    const candidate = cover && documentedEdition(linkedId);
     if (candidate) {
-      const requested = editionIdentity(item), documented = editionIdentity(candidate);
-      if (requested.base === documented.base && requested.edition === documented.edition) editionId = linkedId;
+      const [, title, version] = candidate;
+      let exact = item.title === title && item.version === version;
+      if (!exact) {
+        const requested=editionIdentity(item), documented=editionIdentity({title,version});
+        exact=requested.base===documented.base && requested.edition===documented.edition;
+      }
+      if (exact) { editionId=linkedId; art=cover; }
     }
   }
-  const art = editionId && exactEditionCover(editionId);
   return {
     coverUrl: featured?.cover ? new URL(featured.cover, 'https://wrld-archives.pages.dev/').href : art?.cover || '',
     coverEditionId: featured?.cover || art ? editionId : '',
-    coverFingerprint: featured?.cover || art ? cloudRecordingFingerprint(item) || item.fingerprint : '',
+    coverFingerprint: featured?.cover || art ? recording?.[0] || item.fingerprint : '',
     coverCredit: art?.coverCredit || '',
     coverSourceUrl: art?.url || ''
   };
@@ -139,13 +149,14 @@ function publicItem(object) {
     item.version = correction.version;
     item.album = '';
   }
-  const featured = featuredCloudTrack(item);
+  const recording = cloudRecordingRow(item);
+  const featured = featuredCloudTrack(item,recording?.[2] ?? null);
   if (featured) {
     item.sourceId = featured.nativeSourceId;
     if (featured.title) item.title = featured.title;
     if (featured.version) item.version = featured.version;
   }
-  return { ...item, ...recordingArtwork(item, featured) };
+  return Object.assign(item,recordingArtwork(item,featured,recording));
 }
 
 const recordingCorrections = new Map([
@@ -159,30 +170,32 @@ const recordingCorrections = new Map([
       previousSourceId: '94133', sourceId: '95224', title: 'Rockstar In His Prime', version: 'v1' }]
 ]);
 
-async function listPublicAudio(bucket) {
+async function listPublicAudio(bucket, pageSize, cursor) {
   const items = [];
-  let cursor;
-  for (let page = 0; page < 10; page++) {
-    const result = await bucket.list({
-      prefix: AUDIO_KEY_PREFIX,
-      limit: 1000,
-      include: ['customMetadata', 'httpMetadata'],
-      ...(cursor ? { cursor } : {})
-    });
-    for (const object of result.objects || []) {
+  do {
+    const result = await bucket.list({prefix:AUDIO_KEY_PREFIX,limit:pageSize || 1000,
+      include:['customMetadata','httpMetadata'],...(cursor ? {cursor} : {})});
+    for (const object of result.objects) {
       const item = publicItem(object);
       if (item) items.push(item);
     }
-    if (!result.truncated || !result.cursor) break;
-    cursor = result.cursor;
-  }
+    cursor = result.truncated ? result.cursor : undefined;
+  } while (!pageSize && cursor);
+
+  // A single known legacy duplicate can straddle an R2 page boundary.
   const duplicate = items.find(item => item.catalogId === '94930' && item.previousSourceId === '94930');
-  if (duplicate) {
-    const canonical = items.find(item => item.catalogId === '94205' &&
-      item.etag === duplicate.etag && item.size === duplicate.size);
-    if (canonical) {
-      canonical.legacyRecordingIds = [duplicate.catalogId];
-      items.splice(items.indexOf(duplicate), 1);
+  const canonical = items.find(item => item.catalogId === '94205');
+  if (duplicate || canonical) {
+    const peer = async id => {
+      if (!pageSize) return null;
+      const object = await bucket.head(AUDIO_KEY_PREFIX+id);
+      return object && publicItem(object);
+    };
+    const first = canonical || await peer('94205');
+    const other = duplicate || await peer('94930');
+    if (first && other?.previousSourceId === '94930' && first.etag === other.etag && first.size === other.size) {
+      if (canonical) canonical.legacyRecordingIds = [other.catalogId];
+      if (duplicate) items.splice(items.indexOf(duplicate), 1);
     }
   }
   if (items.length) {
@@ -219,7 +232,7 @@ async function listPublicAudio(bucket) {
       originalCursor = result.truncated ? result.cursor : undefined;
     } while (originalCursor);
   }
-  return items;
+  return pageSize ? {items,nextCursor:cursor || null} : {items};
 }
 
 function lyricsKey(id, etag) {
@@ -378,8 +391,11 @@ async function handleGet(request, env, url, headOnly = false) {
   }
   const catalogId = safeId(url.searchParams.get('id'));
   if (url.searchParams.get('list') === '1') {
-    const items = await listPublicAudio(env.AUDIO_BUCKET);
-    return json({ items }, 200, { 'cache-control': 'public, max-age=30' });
+    const size = url.searchParams.get('limit'), cursor = url.searchParams.get('cursor');
+    if (size !== null && (!/^\d{1,3}$/.test(size) || Number(size)<1 || Number(size)>128) ||
+        cursor !== null && (!size || !cursor || cursor.length>4096)) return json({error:'Invalid cloud library page.'},400);
+    const result = await listPublicAudio(env.AUDIO_BUCKET,Number(size),cursor);
+    return json(result, 200, { 'cache-control': 'public, max-age=30' });
   }
   if (!catalogId) return json({ error: 'A catalog track id or list=1 is required.' }, 400);
   const key = `${AUDIO_KEY_PREFIX}${catalogId}`;
@@ -465,7 +481,8 @@ async function multipartUpload(request, bucket, url) {
     }
     const key = AUDIO_KEY_PREFIX + id;
     const head = await bucket.head(key);
-    if (head?.customMetadata?.fingerprint === data.fingerprint && publicItem(head) && head.size === data.size) return json({ ok: true, existing: true, catalogId: id });
+    if (head?.customMetadata?.fingerprint === data.fingerprint && head.customMetadata.visibility === 'public' &&
+        head.customMetadata.rightsCleared === 'true' && head.size === data.size) return json({ ok: true, existing: true, catalogId: id });
     const upload = await bucket.createMultipartUpload(key, recordingOptions(data, name));
     return json({ ok: true, uploadId: upload.uploadId });
   }

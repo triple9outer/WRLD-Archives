@@ -3,19 +3,22 @@ import { LATEST_LEAKS } from './latest-leaks-config.mjs';
 import { matchOriginalRecording, indexCloudRecordingRows } from './cloud-original-lrc.mjs';
 
 const matchAudio = indexCloudRecordingRows(matches);
+export function cloudRecordingRow(item) {
+  return matchOriginalRecording(item) || matchAudio(item);
+}
 export function cloudListeningEdition(item) {
-  return (matchOriginalRecording(item) || matchAudio(item))?.[2] ?? null;
+  return cloudRecordingRow(item)?.[2] ?? null;
 }
 
 export function cloudRecordingFingerprint(item) {
-  return (matchOriginalRecording(item) || matchAudio(item))?.[0] || '';
+  return cloudRecordingRow(item)?.[0] || '';
 }
 
 const featuredTracks = new Map(LATEST_LEAKS.filter(entry => entry.nativeSourceId)
   .map(entry => [entry.editionId, entry]));
 
-export function featuredCloudTrack(item) {
-  const entry = featuredTracks.get(cloudListeningEdition(item));
+export function featuredCloudTrack(item, editionId = cloudListeningEdition(item)) {
+  const entry = featuredTracks.get(editionId);
   if (!entry || (item.sourceId && String(item.sourceId) !== entry.nativeSourceId)) return null;
   return entry;
 }

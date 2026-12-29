@@ -2227,12 +2227,21 @@ Karate||LQ`;
       try {
         const endpoint = cloudEndpoint();
         endpoint.searchParams.set('list', '1');
+        endpoint.searchParams.set('limit', '80');
         if(forceFresh)endpoint.searchParams.set('_', String(Date.now()));
-        const response = await fetch(endpoint, { credentials: 'omit', cache: 'no-store' });
-        if (!response.ok) throw Error('Cloud library unavailable');
-        const data = await response.json();
-        if (!Array.isArray(data.items)) throw Error('Missing cloud library');
-        indexCloudItems(data.items);
+        const items=[], cursors=new Set();
+        for (;;) {
+          const response=await fetch(endpoint,{credentials:'omit',cache:'no-store'});
+          if (!response.ok) throw Error('Cloud library unavailable');
+          const page=await response.json();
+          if (!Array.isArray(page.items)) throw Error('Missing cloud library');
+          items.push(...page.items);
+          if (!page.nextCursor) break;
+          if (typeof page.nextCursor!=='string' || cursors.has(page.nextCursor)) throw Error('Invalid cloud library cursor');
+          cursors.add(page.nextCursor);
+          endpoint.searchParams.set('cursor',page.nextCursor);
+        }
+        indexCloudItems(items);
         publicCatalogLive = true;
         const activeOffline = activeAudioFile && offlineIdentities.get(activeAudioFile);
         if (activeOffline && !sameRecording(activeOffline,cloudAudioByKey.get('catalog:'+activeOffline.catalogId))) {
@@ -2246,11 +2255,11 @@ Karate||LQ`;
           updateNowPlayingDetails(null);syncDesktopStage();
         }
         try {
-          await offlineStore.reconcile(data.items);
+          await offlineStore.reconcile(items);
           await updateOfflineIndex();
         } catch { offlineRecords = new Map(); }
         cloudAudioReady = true;
-        const count = new Set(data.items.map(item => item.catalogId).filter(Boolean)).size;
+        const count = new Set(items.map(item => item.catalogId).filter(Boolean)).size;
         document.querySelector('#cloudAudioCount').textContent = String(count);
         status.textContent = count ? count.toLocaleString() + (count === 1 ? ' song available' : ' songs available') : 'No songs have been published yet.';
         renderCloudAudioRows();

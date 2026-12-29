@@ -365,3 +365,35 @@ test('version-specific public audio links honor byte ranges, reject replaced con
   bucket.objects.get(key).customMetadata.visibility = 'private';
   assert.equal((await call()).status, 404);
 });
+
+test('cursor pages compose the complete public library including lyrics and legacy aliases across boundaries', async () => {
+  const bucket = new MemoryBucket(), size=5333323, etag='"bc43f49b5655c3bd21920c00cce030af"';
+  for (let i=0; i<800; i++) {
+    const id=i===100?'94205':i===450?'94930':'track-'+i;
+    const key='audio/'+id, legacy=['94205','94930'].includes(id);
+    bucket.objects.set(key,{key,size:legacy?size:i+1,httpEtag:legacy?etag:'"etag-'+i+'"',
+      customMetadata:{catalogId:id,title:'Title '+i,sourceId:id,visibility:i<80?'private':'public',rightsCleared:'true'}});
+  }
+  const lyricKey='lyrics/track-600/'+encodeURIComponent('"etag-600"');
+  bucket.objects.set(lyricKey,{key:lyricKey,httpEtag:'"lyrics"',customMetadata:{catalogId:'track-600',audioEtag:'"etag-600"',format:'lrc',lyricsRightsConfirmed:'true'}});
+  bucket.head=async key=>bucket.objects.get(key);
+  bucket.list=async({prefix,cursor,limit})=>{
+    const all=[...bucket.objects.values()].filter(item=>item.key.startsWith(prefix));
+    const offset=Number(cursor)||0, end=offset+Math.min(200,limit);
+    return {objects:all.slice(offset,end),truncated:end<all.length,cursor:end<all.length?String(end):undefined};
+  };
+  const list=async query=>onRequest(ctx(new Request('https://wrld.test/api/cloud-audio?list=1'+query),bucket));
+  const complete=await (await list('')).json();assert.equal(complete.items.length,719);
+  const pages=[];let cursor='';
+  do {
+    const page=await (await list('&limit=80'+(cursor?'&cursor='+cursor:''))).json();
+    assert.ok(page.items.length<=80);pages.push(page);cursor=page.nextCursor;
+  } while(cursor);
+  assert.equal(pages.length,10);
+  assert.equal(pages[0].items.length,0,'an all-private page still has a cursor');
+  const combined=pages.flatMap(page=>page.items);
+  assert.deepEqual(combined,complete.items);
+  assert.deepEqual(combined.find(row=>row.catalogId==='94205').legacyRecordingIds,['94930']);
+  assert.equal(combined.find(row=>row.catalogId==='track-600').publicLyricsKind,'timed');
+  for(const invalid of ['&limit=0','&limit=129','&limit=NaN','&cursor=xyz'])assert.equal((await list(invalid)).status,400);
+});

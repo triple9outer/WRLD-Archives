@@ -7,7 +7,9 @@ export async function filesFromDrop(transfer) {
   const files = [];
   async function walk(entry) {
     if (entry.isFile) {
-      files.push(await new Promise((ok, fail) => entry.file(ok,fail)));
+      const file = await new Promise((ok, fail) => entry.file(ok,fail));
+      if (entry.fullPath) Object.defineProperty(file,'relativePath',{value:entry.fullPath.replace(/^\//,'')});
+      files.push(file);
     } else if (entry.isDirectory) {
       const reader = entry.createReader();
       for (;;) {

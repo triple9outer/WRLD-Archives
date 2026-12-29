@@ -83,6 +83,7 @@ const SHELL = [
   './original-lrc-browser.mjs',
   './original-lrc-match.mjs',
   './local-audio-match.mjs',
+  './project-folder.mjs',
   './original-lrc-recordings.mjs',
   './listening-browser.mjs',
   './listening-versions.css',

@@ -21,7 +21,7 @@ function localIdentity(title, track) {
   return {base: identity.base, labels: [...labels]};
 }
 
-function matchingEdition(filename, tracks) {
+function matchingEdition(filename, tracks, exactCredits) {
   const requested = localIdentity(filename, {});
   if (!requested.base) return null;
   const specifiesFeatures = requested.labels.some(label => label.startsWith('feat '));
@@ -35,7 +35,7 @@ function matchingEdition(filename, tracks) {
       if (requested.base !== candidate.base) return false;
       const labels = new Set([...canonical.labels, ...candidate.labels]);
       return requested.labels.every(label => labels.has(label))
-        && [...labels].every(label => requested.labels.includes(label) || !specifiesFeatures && label.startsWith('feat '));
+        && [...labels].every(label => requested.labels.includes(label) || !exactCredits && !specifiesFeatures && label.startsWith('feat '));
     });
     if (!matches) continue;
     if (match) return null;
@@ -48,9 +48,9 @@ export function hasLocalAudioEdition(filename) {
   return editionHint.test(String(filename || '').replace(/_/g, ' '));
 }
 
-export function matchLocalAudioFile(filename, tracks, normalizeName) {
+export function matchLocalAudioFile(filename, tracks, normalizeName, exact = false) {
   const title = String(filename || '').replace(audioExtension, '').replace(/_/g, ' ');
-  if (hasLocalAudioEdition(title)) return matchingEdition(title, tracks);
+  if (exact || hasLocalAudioEdition(title)) return matchingEdition(title, tracks, exact);
 
   const name = normalizeName(filename);
   let match = null, bestScore = 0;

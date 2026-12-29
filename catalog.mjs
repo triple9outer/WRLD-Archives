@@ -255,7 +255,7 @@ export function filterCatalogTracks(tracks, options = {}) {
       ].join(' '));
       SEARCH_INDEX.set(track, haystack);
     }
-    return haystack.includes(normalizedQuery);
+    return haystack.includes(normalizedQuery) || Boolean(track.driveArchivePaths?.some(path=>normalizeCatalogKey(path).includes(normalizedQuery)));
   });
 
   const compareTitle = (a, b) => a.title.localeCompare(b.title, undefined, { sensitivity: 'base', numeric: true });

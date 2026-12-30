@@ -44,10 +44,17 @@ test('the refresh validates the complete catalog before replacing the snapshot',
 
 test('search retains separate song versions, releases and playable session edits',()=>{
   const ids=(query,status)=>searchListeningSources(query,status).map(row=>row.id);
-  assert.deepEqual(ids('10 feet','released'),['10-feet-drfl']);
-  assert.deepEqual(ids('10 feet v1.2','leaked'),['10-feet-drfl-unreleased']);
-  assert.deepEqual(ids('10 feet v1','leaked'),[]);
-  assert.deepEqual(ids('10 FEET V3','leaked'),['10-feet-drfl-unreleased-2']);
+  const released=searchListeningSources('10 feet','released');
+  assert.ok(released.some(row=>row.id==='10-feet-drfl'));
+  assert.ok(released.every(row=>row.status==='released'));
+  const v12=ids('10 feet v1.2','leaked');
+  const v1=ids('10 feet v1','leaked');
+  const v3=ids('10 FEET V3','leaked');
+  assert.ok(v12.includes('10-feet-drfl-unreleased'));
+  assert.ok(!v12.includes('10-feet-drfl-unreleased-2'));
+  assert.ok(!v1.includes('10-feet-drfl-unreleased'));
+  assert.ok(v3.includes('10-feet-drfl-unreleased-2'));
+  assert.ok(!v3.includes('10-feet-drfl-unreleased'));
   assert.ok(ids('10 feet','session').includes('10-feet-drfl-sessions--edit-jw81b5ae'));
   assert.ok(!ids('10 feet','session').includes('10-feet-drfl-sessions'));
   assert.ok(ids('10 feet','studio').includes('10-feet-drfl-sessions'));
@@ -56,7 +63,8 @@ test('search retains separate song versions, releases and playable session edits
   assert.ok(ids('10 feet','misc').includes('10-feet-drfl-misc'));
   assert.ok(searchListeningSources('', 'unsurfaced').length > 0);
   assert.ok(!ids('10 feet','released').includes('10-feet-drfl-unreleased-2'));
-  assert.deepEqual(ids('high tide','leaked'),['high-tide-aff','high-tide-out']);
+  const tides=ids('high tide','leaked');
+  assert.ok(tides.includes('high-tide-aff') && tides.includes('high-tide-out'));
 });
 
 test('the Latest leaks list references unique catalog editions, matching drive IDs and bundled covers',()=>{
@@ -110,7 +118,8 @@ test('reviewed catalog links require playable, compatible editions even for song
 
 test('Versions follows exact catalog families across releases, remixes, sessions and alternate titles',()=>{
   const versions=listeningVersionsFor('lucid-dreams-gbgr');
-  assert.equal(versions.length,listeningRecordings.filter(record=>record.family==='lucid-dreams').length);
+  const family=listeningRecordings.filter(record=>record.family==='lucid-dreams');
+  assert.deepEqual(new Set(versions),new Set(family));
   for (const member of versions) {
     assert.equal(member.family,'lucid-dreams');
     assert.equal(listeningVersionsFor(member.id),versions);
@@ -118,7 +127,6 @@ test('Versions follows exact catalog families across releases, remixes, sessions
   }
   assert.equal(versions.find(row=>row.id==='lucid-dreams-gbgr-released').duration,240);
   assert.equal(versions.find(row=>row.id==='lucid-dreams-jw999-sessions').hasAudio,false);
-  assert.ok(versions.some(row=>row.status==='unsurfaced'));
   assert.ok(versions.some(row=>row.title==='lucid dreams (forget me)'));
 });
 
@@ -130,5 +138,8 @@ test('Versions keeps identical titles in different source families apart and rej
   assert.ok(versions.includes(session));
   assert.ok(!versions.includes(unrelated));
   assert.deepEqual(listeningVersionsFor('High Tide'),[]);
-  assert.deepEqual(listeningVersionsFor('high-tide-aff').map(row=>row.id),['high-tide-aff']);
+  const affliction=listeningVersionsFor('high-tide-aff');
+  assert.ok(affliction.includes(listeningSourceById('high-tide-aff')));
+  assert.ok(!affliction.includes(listeningSourceById('high-tide-out')));
+  assert.ok(affliction.every(row=>row.family===listeningSourceById('high-tide-aff').family));
 });

@@ -1,4 +1,4 @@
-const CACHE = 'wrld-archives-shell-v101';
+const CACHE = 'wrld-archives-shell-v102';
 const SHELL = [
   './',
   './index.html',
@@ -74,6 +74,7 @@ const SHELL = [
   './drop-import.mjs',
   './mp3-tags.mjs',
   './offline-cloud.mjs',
+  './aiff-wave.mjs',
   './fan-challenge.mjs',
   './listen-party.mjs',
   './playlist-interchange.mjs',

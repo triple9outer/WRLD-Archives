@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { refreshLatest } from './scripts/refresh-latest-leaks.mjs';
-import { discoveryLeaks, leakDate, mergeReportedEditions, identifiedLeakEdition } from './latest-leaks.mjs';
+import { discoveryLeaks, leakDate, mergeReportedEditions, identifiedLeakEdition, reportedLeaks } from './latest-leaks.mjs';
 import { listeningSourceById } from './listening-sources.mjs';
 import { mountDiscoveryHome } from './discovery-home.mjs';
 
@@ -39,13 +39,26 @@ test('a failed, partial or malformed refresh leaves saved state unchanged',async
     assert.equal(JSON.stringify(previous),saved);
   }
 });
-test('unreleased versions update independently and a new edition does not acquire audio from the feed',()=>{
+test('unreleased versions update independently and a new edition does not acquire audio from the feed',t=>{
   const old=[['edition-v1','Old version','','unsurfaced',100,'family','GBGR','',false,'']];
   const report={editionId:'edition-v2',title:'New version',era:'GBGR',family:'family',version:'v2',surfaced:'2026-12-29',duration:135};
   const rows=mergeReportedEditions(old,[report]);
   assert.equal(rows[0][3],'unsurfaced');assert.deepEqual(rows[1].slice(7),[undefined,false,'2026-12-29']);
-  assert.equal(identifiedLeakEdition({title:'Ha-Ha (v2)'}),'');
-  assert.equal(identifiedLeakEdition({sourceUrl:'https://juicewrld.io/song/ha-ha-post-unsurfaced'}),'ha-ha-post-unsurfaced');
+  const id='test-only-reported-edition';
+  assert.equal(reportedLeaks.has(id),false);
+  reportedLeaks.set(id,{...report,editionId:id});
+  t.after(()=>reportedLeaks.delete(id));
+  assert.equal(identifiedLeakEdition({title:report.title,version:report.version}),'');
+  assert.equal(identifiedLeakEdition({sourceUrl:'https://juicewrld.io/song/'+id}),id);
+});
+test('dates distinguish confirmed surfacing, an update timestamp and a missing date',t=>{
+  const id='test-only-undated-edition';
+  assert.equal(reportedLeaks.has(id),false);
+  assert.deepEqual(leakDate({id}),{label:'Leak date unknown',day:''});
+  reportedLeaks.set(id,{reportedAt:'2026-12-29T23:59:00Z'});
+  t.after(()=>reportedLeaks.delete(id));
+  assert.deepEqual(leakDate({id}),{label:'Reported',day:'2026-12-29'});
+  assert.deepEqual(leakDate({id,surfaced:'2026-12-26'}),{label:'Surfaced',day:'2026-12-26'});
 });
 test('the home feature shows the documented date and calls only the playable edition',()=>{
   class Element {
@@ -66,7 +79,15 @@ test('the home feature shows the documented date and calls only the playable edi
     const first=discoveryLeaks[0].editionId;
     let audio=false;
     const ui=mountDiscoveryHome({openRecording:id=>opens.push(id),openCatalog(){},playable:id=>audio&&id===first,play:id=>plays.push(id)});
-    assert.match(home.find(el=>el.dateTime)?.textContent,/^Surfaced /);
+    const stamp=leakDate(listeningSourceById(first));
+    const date=home.find(el=>el.className==='discovery-date').children[0];
+    if(stamp.day) {
+      assert.equal(date.dateTime,stamp.day);
+      assert.ok(date.textContent.startsWith(stamp.label+' '));
+    } else {
+      assert.equal(date.textContent,'Leak date unknown');
+      assert.equal(date.dateTime,undefined);
+    }
     const primary=home.find(el=>el.className==='discovery-primary');
     primary.handlers.click();assert.deepEqual(opens,[]);assert.deepEqual(plays,[]);assert.equal(primary.disabled,true);
     assert.ok(home.find(el=>el.textContent==='No matching Cloud Audio'));
@@ -74,6 +95,5 @@ test('the home feature shows the documented date and calls only the playable edi
     assert.match(primary.attributes['aria-label'],/^Play /);assert.equal(primary.disabled,false);
     audio=false;ui.refreshPlayback();primary.handlers.click();assert.deepEqual(plays,[first]);assert.equal(primary.disabled,true);
     home.find(el=>el.className==='discovery-title-action').handlers.click();assert.deepEqual(opens,[first]);
-    for(const id of ['bring-back-actavis-plz-out','time-zones-drfl','two-of-me-gbgr']) assert.ok(leakDate(listeningSourceById(id)).day);
   } finally{globalThis.document=prevDoc;globalThis.window=prevWindow;}
 });

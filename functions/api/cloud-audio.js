@@ -1,3 +1,4 @@
+import { parseAIFF, waveRange, waveStream, AIFF_HEADER_LIMIT } from '../../aiff-wave.mjs';
 import { cloudRecordingRow, featuredCloudTrack } from '../../cloud-listening.mjs';
 import { cloudOriginalLrcMatch } from '../../cloud-original-lrc.mjs';
 import { exactEditionCover } from '../../exact-edition-covers.mjs';
@@ -380,6 +381,52 @@ async function handleOriginalLrc(request, env, url) {
   }});
 }
 
+async function readPublicRange(bucket, key, head, range) {
+  const stored = await bucket.get(key, {range, onlyIf:{etagMatches:head.etag || head.httpEtag.replace(/^"|"$/g, '')}});
+  if (!stored || stored.customMetadata?.visibility !== 'public' || stored.customMetadata?.rightsCleared !== 'true') {
+    if (stored?.body) await stored.body.cancel();
+    return {error:json({error:'This audio is not publicly available.'},404)};
+  }
+  if (!stored.body || stored.httpEtag !== head.httpEtag) {
+    if (stored.body) await stored.body.cancel();
+    return {error:json({error:'The recording at this link has changed.'},412)};
+  }
+  return {stored};
+}
+
+async function handleWavePlayback(request, bucket, key, head, headOnly) {
+  if (head.size < 12) return json({error:'The audio has an invalid AIFF header.'},415);
+  const prefix = await readPublicRange(bucket,key,head,{offset:0,length:Math.min(head.size,AIFF_HEADER_LIMIT)});
+  if (prefix.error) return prefix.error;
+  const header = new Uint8Array(await new Response(prefix.stored.body).arrayBuffer());
+  const format = parseAIFF(header,head.size);
+  if (!format) return json({error:'This AIFF encoding is unavailable for browser playback.'},415);
+
+  const range = parseRange(request.headers.get('Range'),format.waveSize);
+  if (range === false) return new Response(null, {status:416,headers:{
+    'content-range':`bytes */${format.waveSize}`,'accept-ranges':'bytes','cache-control':'no-store'
+  }});
+  const selected = waveRange(format,range?.offset,range?.length);
+  let source;
+  if (!headOnly && selected.length) {
+    const data = await readPublicRange(bucket,key,head,{offset:selected.offset,length:selected.length});
+    if (data.error) return data.error;
+    source = data.stored.body;
+  }
+  const headers = new Headers({'content-type':'audio/wav','accept-ranges':'bytes',
+    'content-length':String(range?.length ?? format.waveSize),'cache-control':'public, max-age=900',
+    'x-content-type-options':'nosniff',etag:head.httpEtag.slice(0,-1)+'-wav-v1"'});
+  if (range) headers.set('content-range',`bytes ${range.offset}-${range.end}/${format.waveSize}`);
+  let body = headOnly ? null : waveStream(format,selected,source);
+  if (body && typeof FixedLengthStream === 'function') {
+    const fixed = new FixedLengthStream(selected.end - selected.start);
+    // The transform propagates read and cancellation errors to the response.
+    body.pipeTo(fixed.writable).catch(() => {});
+    body = fixed.readable;
+  }
+  return new Response(body,{status:range?206:200,headers});
+}
+
 async function handleGet(request, env, url, headOnly = false) {
   if (!env?.AUDIO_BUCKET) return json({ error: 'Cloud audio storage hasn’t been connected yet.' }, 503);
   if (url.searchParams.has('originalLrc')) return handleOriginalLrc(request, env, url);
@@ -407,6 +454,11 @@ async function handleGet(request, env, url, headOnly = false) {
   const requestedEtag = url.searchParams.get('audioEtag');
   if (requestedEtag !== null && requestedEtag !== head.httpEtag) {
     return json({ error: 'The recording at this link has changed.' }, 412);
+  }
+  const originalType = (head.httpMetadata?.contentType || '').split(';')[0].trim().toLowerCase();
+  if (url.searchParams.get('playback') === '1' && (['audio/aiff','audio/x-aiff'].includes(originalType) ||
+      /\.aif[fc]?$/i.test(head.customMetadata?.fileName || ''))) {
+    return handleWavePlayback(request,env.AUDIO_BUCKET,key,head,headOnly);
   }
   const rangeHeader = request.headers.get('Range');
   const range = parseRange(rangeHeader, head.size);

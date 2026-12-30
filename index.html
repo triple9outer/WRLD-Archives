@@ -1954,13 +1954,24 @@ Karate||LQ`;
         file = await savedCloudAudio(cloud);
         if (request !== playbackRequest) return;
       }
-      const url = file ? URL.createObjectURL(file) : cloudItemAudioUrl(cloud) || t.url;
+      const playable = file && !cloud ? await localPlaybackBlob(file) : file;
+      if (request !== playbackRequest) return;
+      const url = playable ? URL.createObjectURL(playable) : cloudItemAudioUrl(cloud) || t.url;
       if (url) play(t, url, 0, null, null, file);
       else if (localError) throw localError;
       else alert('Add an authorized audio file or publish an authorized file to cloud storage before playing this entry.');
     } catch (error) {
       if (request === playbackRequest) alert('Could not read ' + t.title + ': ' + error.message);
     }
+  }
+  // Convert only the playback copy. The original file still identifies the recording
+  // for history, metadata, drive permissions and future edits.
+  async function localPlaybackBlob(file) {
+    if (!file || !(/\.aif[fc]?$/i.test(file.name || '') || /^audio\/(?:x-)?aiff?(?:;|$)/i.test(file.type || ''))) return file;
+    if (document.getElementById('audio').canPlayType('audio/aiff')) return file;
+    const wav = await waveBlob(file);
+    if (!wav) throw Error('This AIFF format is unsupported. Link a PCM WAV or MP3 copy of this recording.');
+    return wav;
   }
   const offlineStore = offlineCloudStore(audioDBReady);
   let offlineRecords = new Map(), offlineController = null, publicCatalogLive = false;
@@ -2227,6 +2238,22 @@ Karate||LQ`;
     }
     return null;
   }
+  // Keep the existing pages and retry just the failed cursor. Never index a partial library.
+  async function readCloudPage(endpoint) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      let response;
+      try {
+        response = await fetch(endpoint, {credentials:'omit', cache:'no-store', signal:AbortSignal.timeout(15000)});
+        if (!response.ok) throw Error('Cloud library unavailable');
+        const page = await response.json();
+        if (!Array.isArray(page.items)) throw Error('Missing cloud library');
+        return page;
+      } catch (error) {
+        if (attempt || !navigator.onLine || (response && !response.ok && response.status < 500)) throw error;
+        await new Promise(resolve => setTimeout(resolve, 450));
+      }
+    }
+  }
   async function loadCloudAudioCatalog(forceFresh=false) {
     if (cloudAudioLoading) {
       if (!forceFresh) return cloudAudioLoading;
@@ -2245,10 +2272,7 @@ Karate||LQ`;
         if(forceFresh)endpoint.searchParams.set('_', String(Date.now()));
         const items=[], cursors=new Set();
         for (;;) {
-          const response=await fetch(endpoint,{credentials:'omit',cache:'no-store'});
-          if (!response.ok) throw Error('Cloud library unavailable');
-          const page=await response.json();
-          if (!Array.isArray(page.items)) throw Error('Missing cloud library');
+          const page=await readCloudPage(endpoint);
           items.push(...page.items);
           if (!page.nextCursor) break;
           if (typeof page.nextCursor!=='string' || cursors.has(page.nextCursor)) throw Error('Invalid cloud library cursor');
@@ -2633,7 +2657,7 @@ Karate||LQ`;
   function setCrossfadeVolumes(progress){const primary=document.querySelector('#audio');crossfadeProgress=Math.max(0,Math.min(1,progress));if(audioGainNode&&audioContext){audioGainNode.gain.setTargetAtTime(playerVolume*(1-crossfadeProgress),audioContext.currentTime,.015);primary.volume=1}else primary.volume=playerVolume*(1-crossfadeProgress);if(secondaryAudioElement){if(secondaryGainNode&&audioContext){secondaryGainNode.gain.setTargetAtTime(playerVolume*crossfadeProgress,audioContext.currentTime,.015);secondaryAudioElement.volume=1}else secondaryAudioElement.volume=playerVolume*crossfadeProgress}}
   function cancelCrossfade(){crossfadeGeneration++;if(crossfadeFrame)cancelAnimationFrame(crossfadeFrame);crossfadeFrame=0;const oldUrl=crossfadeState?.objectUrl||crossfadePrepared?.objectUrl||'';crossfadeState=null;crossfadePrepared=null;crossfadePreparing=false;crossfadeActive=false;crossfadeProgress=0;autoMixQuietSince=0;crossfadeFailedForTrackId='';if(secondaryAudioElement){secondaryAudioElement.pause();secondaryAudioElement.removeAttribute('src');secondaryAudioElement.load();secondaryAudioElement.muted=false;secondaryAudioElement.volume=secondaryGainNode?1:0}const primary=document.querySelector('#audio');if(audioGainNode&&audioContext){audioGainNode.gain.setTargetAtTime(playerVolume,audioContext.currentTime,.015);primary.volume=1}else primary.volume=playerVolume;if(secondaryGainNode&&audioContext)secondaryGainNode.gain.setTargetAtTime(0,audioContext.currentTime,.015);if(oldUrl&&oldUrl!==currentObjectUrl)URL.revokeObjectURL(oldUrl)}
   function nextTrackForCrossfade(){if(reimaginedPlaybackActive)return nextQueuedTrack();if(ambientFreshQueue&&desktopStage.open){const id=queueIds.find(item=>item!==currentTrackId&&playableTrack(item));return id?playableTrack(id):null}return nextQueuedTrack()||nextPlayableLibraryTrack()}
-  async function resolveCrossfadeSource(track){const cloudUrl=cloudAudioUrl(track);if(cloudUrl){const file=await savedCloudAudio(cloudItemForTrack(track));if(file){const objectUrl=URL.createObjectURL(file);return{url:objectUrl,objectUrl,file}}return{url:cloudUrl,objectUrl:''}}try{const file=await readAudio(track.id,false);if(file){const objectUrl=URL.createObjectURL(file);return{url:objectUrl,objectUrl,file}}}catch{}if(track.url)return{url:track.url,objectUrl:''};return null}
+  async function resolveCrossfadeSource(track){const cloudUrl=cloudAudioUrl(track);if(cloudUrl){const file=await savedCloudAudio(cloudItemForTrack(track));if(file){const objectUrl=URL.createObjectURL(file);return{url:objectUrl,objectUrl,file}}return{url:cloudUrl,objectUrl:''}}try{const file=await readAudio(track.id,false);if(file){const objectUrl=URL.createObjectURL(await localPlaybackBlob(file));return{url:objectUrl,objectUrl,file}}}catch{}if(track.url)return{url:track.url,objectUrl:''};return null}
   function readAutoMixEnergy(){if(!audioAnalyser||audioContext?.state!=='running')return null;try{if(!crossfadeEnergyBuffer||crossfadeEnergyBuffer.length!==audioAnalyser.frequencyBinCount)crossfadeEnergyBuffer=new Uint8Array(audioAnalyser.frequencyBinCount);audioAnalyser.getByteFrequencyData(crossfadeEnergyBuffer);let total=0;for(const value of crossfadeEnergyBuffer)total+=value;return total/Math.max(1,crossfadeEnergyBuffer.length)}catch{return null}}
   function waitForCrossfadeBuffer(element){if(element.readyState>=2)return Promise.resolve();return new Promise(resolve=>{let finished=false;const done=()=>{if(finished)return;finished=true;clearTimeout(timer);element.removeEventListener('canplay',done);element.removeEventListener('error',done);resolve()};const timer=setTimeout(done,4000);element.addEventListener('canplay',done,{once:true});element.addEventListener('error',done,{once:true})})}
   const sectionLoop={start:null,end:null};
@@ -3627,8 +3651,14 @@ Karate||LQ`;
       alert('This recording is no longer available on this device.');
       return;
     }
+    let blob = resolved.file;
+    if (blob && entry.kind === 'file') {
+      try { blob = await localPlaybackBlob(blob); }
+      catch (error) { if (request === playbackRequest) alert(error.message); return; }
+      if (request !== playbackRequest) return;
+    }
     leaveProjectQueueIfNeeded(resolved.track);
-    play(resolved.track, resolved.file ? URL.createObjectURL(resolved.file) : resolved.url, entry.position, null, null, resolved.file);
+    play(resolved.track, blob ? URL.createObjectURL(blob) : resolved.url, entry.position, null, null, resolved.file);
   };
   window.addEventListener('pagehide',() => resumeHistory.checkpoint(true));
   document.addEventListener('visibilitychange',() => { if (document.hidden) resumeHistory.checkpoint(true); });
@@ -4040,14 +4070,57 @@ Karate||LQ`;
     const source = resumeSource(track, media.src, activeAudioFile);
     return source.kind === 'cloud' ? source : null;
   }
+  // The error event and the rejected play() promise can describe the same failure.
+  // Arm a single recovery for a deliberate selection, never for the retry itself.
+  let cloudRescue = null;
+  async function rescueCloudPlayback(media, source, attempt) {
+    const current = () => media === audioElement && attempt.request === playbackRequest &&
+      media.src === attempt.url && media.error && currentPlayingTrack()?.id === attempt.track.id;
+    const matchingItem = () => {
+      const item = cloudAudioByKey.get('catalog:' + source.sourceId);
+      return item && item.etag && item.etag === source.revision ? item : null;
+    };
+    const item = matchingItem();
+    if (!current() || !item) return false;
+    if (attempt.track.hasAudio && /^[a-f0-9]{64}$/.test(item.fingerprint)) {
+      try {
+        const file = await readAudio(attempt.track.id, false);
+        if (current() && file && file.size === item.size && await fingerprintAudioBlob(file) === item.fingerprint) {
+          if (!current() || !matchingItem()) return false;
+          const playable = await localPlaybackBlob(file);
+          if (!current() || !matchingItem()) return false;
+          play(attempt.track, URL.createObjectURL(playable), attempt.position, null, null, file);
+          return true;
+        }
+      } catch { /* A disconnected drive must not block a stream retry. */ }
+    }
+    if (!current() || !navigator.onLine || !publicCatalogLive || !matchingItem()) return false;
+    await resumeCurrentAudio(media, attempt.position);
+    return true;
+  }
   function cloudMediaFailed(media) {
-    if (!media.error || media.error.code === 1 || !currentCloudSource(media)) return;
+    if (!media.error || media.error.code === 1) return;
+    const source = currentCloudSource(media);
+    if (!source) return;
     if (!media.paused) media.pause();
+    if (cloudRescue?.request === playbackRequest && cloudRescue.url === media.src) {
+      if (cloudRescue.pending) return;
+      const attempt = cloudRescue;
+      attempt.pending = true;
+      attempt.position = Number.isFinite(media.currentTime) && media.currentTime > 0 ? media.currentTime : attempt.startAt;
+      setCloudPlaybackMessage('Checking this recording and retrying once…');
+      void rescueCloudPlayback(media, source, attempt).catch(() => false).then(recovered => {
+        if (cloudRescue === attempt) cloudRescue = null;
+        if (!recovered && attempt.request === playbackRequest && media === audioElement && media.error) cloudMediaFailed(media);
+      });
+      return;
+    }
     setCloudPlaybackMessage(navigator.onLine ? 'Cloud Audio could not play. Press Play to retry or skip to the next song.' :
       'Cloud Audio could not play offline. Reconnect and press Play to retry.');
   }
-  async function resumeCurrentAudio(media = audioElement) {
+  async function resumeCurrentAudio(media = audioElement, retryPosition) {
     const source = media.error && currentCloudSource(media);
+    if (source) cloudRescue = null;
     if (!source) return media.play();
     if (!navigator.onLine) { cloudMediaFailed(media); return; }
     const item = cloudAudioByKey.get('catalog:' + source.sourceId);
@@ -4058,7 +4131,7 @@ Karate||LQ`;
     // Reload on the same deck so seeking, volume, history and queue order survive a retry.
     const oldBlob = currentObjectUrl, url = oldBlob ? cloudItemAudioUrl(item) : media.src;
     if (!url) { cloudMediaFailed(media); return; }
-    const request = ++playbackRequest, position = media.currentTime;
+    const request = ++playbackRequest, position = retryPosition ?? media.currentTime;
     resumeHistory.detach();
     if (oldBlob) {
       if (onGitHubMirror) media.crossOrigin = 'anonymous';
@@ -4081,6 +4154,7 @@ Karate||LQ`;
     else media.pause();
   }
   function play(t,fileUrl,startAt=0,onStarted=null,onFailed=null,sourceFile=null){if(!t)return;const request=++playbackRequest;cloudPlaybackMessage='';resumeHistory.detach(crossfadeCommitting);clearSectionLoop();if(sleepTimerEndTrackId&&sleepTimerEndTrackId!==t.id)clearSleepTimer('Sleep timer canceled · song changed');if(!crossfadeCommitting)cancelCrossfade();if(ambientFreshQueue&&desktopStage.open&&!reimaginedPlaybackActive&&currentTrackId&&currentTrackId!==t.id){ambientSeenIds.add(currentTrackId);ambientSeenIds.add(t.id);queueIds=shuffleIds(queueIds.filter(id=>id!==currentTrackId&&id!==t.id&&!ambientSeenIds.has(id)));persistPlayback();persistAmbientSeen()}const source=fileUrl||t.url||'',a=audioForPlayback(source),oldObjectUrl=currentObjectUrl;a.pause();if(onGitHubMirror && source.startsWith(cloudEndpoint().href + '?')) a.crossOrigin='anonymous';else a.removeAttribute('crossorigin');a.src=source;resumeHistory.attach(a,resumeSource(t,source,sourceFile),startAt);currentObjectUrl=source.startsWith('blob:')?source:'';if(oldObjectUrl&&oldObjectUrl!==source)URL.revokeObjectURL(oldObjectUrl);currentTrackId=t.id;activePlaybackTrack=t;activeAudioFile=sourceFile;soundController?.track(soundRecordingKey(t,source));historyIds=[t.id,...historyIds.filter(id=>id!==t.id)].slice(0,100);persistPlayback();renderHomeFeatures();pendingPlayCountTrackId=t.id;renderPlayerPanels(true);document.querySelector('#nowTitle').textContent=displayTitle(t);document.querySelector('#visualizerTitle').textContent=displayTitle(t);document.querySelector('#nowArtist').textContent=displayArtists(t);updateNowPlayingDetails(t);syncDesktopStage();if(autoShowLyrics&&t.hasLyrics&&!desktopStage.open){const dialog=document.querySelector('#nowPlayingDialog');if(!dialog.open)dialog.showModal();if(captionSession)captionSession.openedForLyrics=true}
+    cloudRescue = !onFailed && currentCloudSource(a) ? {request, track:t, url:a.src, startAt} : null;
     const started = a.play();
     started.then(() => onStarted?.(), error => {
       if (onFailed) { onFailed(error); return; }

@@ -94,3 +94,68 @@ test('Next on a public-only item walks public editions exactly once and stops at
   state.currentTrackId='';
   assert.equal(next().id,'local');
 });
+
+function automatic({offline=false,read,hash='a'.repeat(64)}={}) {
+  const p=fixture({online:!offline,current:{...item,fingerprint:'a'.repeat(64),size:3000}});
+  p.state.currentPlayingTrack=()=>({id:'linked',title:'Linked track'});
+  p.state.cloudItemAudioUrl=()=>stream;
+  p.state.readAudio=read || (async()=>null);
+  p.state.fingerprintAudioBlob=async()=>hash;
+  p.state.localPlaybackBlob=async file=>file;
+  p.state.URL.createObjectURL=()=> 'blob:verified';
+  p.state.play=(track,url,position)=>p.events.push([track.id,url,position]);
+  const run=runInNewContext('cloudRescue={request:playbackRequest,track:{id:"linked",hasAudio:true},url:audioElement.src,startAt:8};cloudMediaFailed',p.state);
+  return {...p,run};
+}
+const settled=()=>new Promise(resolve=>setImmediate(resolve));
+
+test('one automatic retry handles duplicate errors, preserves position and cannot loop',async()=>{
+  const p=automatic();
+  p.run(p.media);p.run(p.media);await settled();
+  assert.deepEqual(p.events,['detach','load','resume at 13.5','play']);
+  p.media.error={code:2};p.media.paused=true;p.run(p.media);await settled();
+  assert.equal(p.events.filter(x=>x==='load').length,1);
+  assert.match(p.state.cloudPlaybackMessage,/Play to retry/);
+});
+test('with no network, a byte-identical linked copy can resume without a permission prompt',async()=>{
+  const calls=[];
+  const p=automatic({offline:true,read:async(id,allowPrompt)=>{calls.push([id,allowPrompt]);return {size:3000}}});
+  p.media.currentTime=0;
+  p.run(p.media);await settled();
+  assert.deepEqual(calls,[['linked',false]]);
+  assert.deepEqual(p.events,[['linked','blob:verified',8]]);
+});
+test('other takes, revoked editions and changes during local lookup never replace playback',async()=>{
+  for(const mode of ['wrong','changed','removed','new selection']){
+    let resolve;
+    const p=automatic({offline:true,hash:(mode==='wrong'?'b':'a').repeat(64),read:()=>new Promise(r=>{resolve=r})});
+    p.run(p.media);
+    if(mode==='changed')p.state.cloudAudioByKey.set('catalog:recording',{...item,etag:'replacement'});
+    if(mode==='removed')p.state.cloudAudioByKey.clear();
+    if(mode==='new selection')p.state.playbackRequest++;
+    resolve({size:3000});await settled();
+    assert.deepEqual(p.events,[],mode);
+  }
+});
+
+test('a transient list failure retries only its own page once and never retries access errors', async()=>{
+  const code=html.slice(html.indexOf('  async function readCloudPage('),html.indexOf('  async function loadCloudAudioCatalog('));
+  for(const status of [503,403,429,0]){
+    const calls=[],url='https://archive.test/api/cloud-audio?list=1&cursor=page3';
+    const read=runInNewContext(code+'\nreadCloudPage',{
+      AbortSignal,navigator:{onLine:true},setTimeout:fn=>fn(),fetch:async address=>{
+        calls.push(address);
+        if(calls.length===1){
+          if(!status)throw new TypeError('Network error');
+          return {ok:false,status};
+        }
+        return {ok:true,json:async()=>({items:[item]})};
+      }
+    });
+    if(status===503||status===0){
+      assert.deepEqual((await read(url)).items,[item]);assert.deepEqual(calls,[url,url]);
+    }else{
+      await assert.rejects(read(url));assert.deepEqual(calls,[url]);
+    }
+  }
+});

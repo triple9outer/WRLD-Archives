@@ -156,3 +156,31 @@ test('a superseded catalog lookup cannot start audio or report a missing recordi
     assert.deepEqual(p.alerts, []);
   }
 });
+
+test('local AIFF uses the playback conversion only when needed and keeps the original file identity',async()=>{
+  for(const support of ['', 'probably']){
+    const original={name:'Session.AIF',type:'audio/x-aiff'},converted={type:'audio/wav'};
+    let playback,identity;
+    const select=runInNewContext(source+'\nplayTrack',{
+      playbackRequest:0,cloudAudioReady:true,leaveProjectQueueIfNeeded(){},cloudItemForTrack:()=>null,
+      readAudio:async()=>original,document:{getElementById:()=>({canPlayType:()=>support})},
+      waveBlob:async file=>{assert.equal(file,original);return converted;},
+      URL:{createObjectURL(file){playback=file;return 'blob:local';}},
+      play(_track,_url,_pos,_start,_fail,file){identity=file;},alert:assert.fail
+    });
+    await select(track);
+    assert.equal(playback,support?original:converted);
+    assert.equal(identity,original);
+  }
+});
+test('a slow AIFF conversion cannot displace a later selection or leak an object URL',async()=>{
+  const conversion=deferred(),started=[];
+  const select=runInNewContext(source+'\nplayTrack',{
+    playbackRequest:0,cloudAudioReady:true,leaveProjectQueueIfNeeded(){},cloudItemForTrack:()=>null,
+    cloudItemAudioUrl:()=>'',readAudio:async()=>({name:'take.aiff'}),document:{getElementById:()=>({canPlayType:()=>''})},
+    waveBlob:()=>conversion.promise,URL:{createObjectURL:assert.fail},
+    play(song){started.push(song.id);},alert:assert.fail
+  });
+  const pending=select(track);await nextTurn();await select(linked);conversion.resolve({});await pending;
+  assert.deepEqual(started,[linked.id]);
+});

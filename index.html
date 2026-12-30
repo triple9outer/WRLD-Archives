@@ -4073,6 +4073,59 @@ Karate||LQ`;
   // The error event and the rejected play() promise can describe the same failure.
   // Arm a single recovery for a deliberate selection, never for the retry itself.
   let cloudRescue = null;
+  function cloudAttemptFor(media) {
+    return media === audioElement && cloudRescue?.request === playbackRequest &&
+      cloudRescue.url === media.src && currentPlayingTrack()?.id === cloudRescue.track.id ? cloudRescue : null;
+  }
+  function cloudRetryPosition(media, attempt) {
+    // Before metadata arrives, a pending resume seek is not reflected by currentTime.
+    if (media.readyState === 0 && media.currentTime === 0) return attempt?.startAt ?? 0;
+    return media.currentTime;
+  }
+  // A request can stop delivering bytes without ever raising a media error.
+  // Watch only an actively buffering stream, not a paused song or a saved file.
+  function watchCloudBuffering(media) {
+    let timer = null;
+    function cancel() {
+      clearTimeout(timer);
+      timer = null;
+    }
+    function buffering() {
+      return !media.paused && !media.ended && !media.error && !activeAudioFile && media.readyState < 3;
+    }
+    function wait() {
+      if (timer !== null || !buffering()) return;
+      const attempt = cloudAttemptFor(media);
+      if (!attempt || attempt.pending || attempt.stalled) return;
+      const time = media.currentTime;
+      timer = setTimeout(() => {
+        timer = null;
+        if (cloudAttemptFor(media) !== attempt || !buffering() || attempt.pending) return;
+        if (media.currentTime !== time) { wait(); return; }
+        const source = currentCloudSource(media);
+        if (!source) return;
+        const item = cloudAudioByKey.get('catalog:' + source.sourceId);
+        attempt.stalled = true;
+        attempt.position = cloudRetryPosition(media, attempt);
+        if (publicCatalogLive && (!item || item.etag !== source.revision)) {
+          media.pause();
+          setCloudPlaybackMessage('This recording changed or was removed. Open Cloud Audio to choose a recording.');
+        } else if (!attempt.retried && navigator.onLine && publicCatalogLive && item.etag) {
+          setCloudPlaybackMessage('Stream stalled. Retrying once…');
+          void resumeCurrentAudio(media);
+        } else {
+          media.pause();
+          setCloudPlaybackMessage(navigator.onLine ? 'Stream stalled. Press Play to retry or skip to the next song.' :
+            'Stream stalled. Reconnect and press Play to retry.');
+        }
+      }, 15000);
+    }
+    for (const event of ['waiting','stalled']) media.addEventListener(event, wait);
+    for (const event of ['playing','pause','ended','emptied','error']) media.addEventListener(event, cancel);
+    media.addEventListener('progress', () => {
+      if (timer !== null) { cancel(); wait(); }
+    });
+  }
   async function rescueCloudPlayback(media, source, attempt) {
     const current = () => media === audioElement && attempt.request === playbackRequest &&
       media.src === attempt.url && media.error && currentPlayingTrack()?.id === attempt.track.id;
@@ -4103,9 +4156,9 @@ Karate||LQ`;
     const source = currentCloudSource(media);
     if (!source) return;
     if (!media.paused) media.pause();
-    if (cloudRescue?.request === playbackRequest && cloudRescue.url === media.src) {
-      if (cloudRescue.pending) return;
-      const attempt = cloudRescue;
+    const attempt = cloudAttemptFor(media);
+    if (attempt && !attempt.retried && !attempt.stalled) {
+      if (attempt.pending) return;
       attempt.pending = true;
       attempt.position = Number.isFinite(media.currentTime) && media.currentTime > 0 ? media.currentTime : attempt.startAt;
       setCloudPlaybackMessage('Checking this recording and retrying once…');
@@ -4119,9 +4172,14 @@ Karate||LQ`;
       'Cloud Audio could not play offline. Reconnect and press Play to retry.');
   }
   async function resumeCurrentAudio(media = audioElement, retryPosition) {
-    const source = media.error && currentCloudSource(media);
-    if (source) cloudRescue = null;
+    const attempt = cloudAttemptFor(media);
+    const source = (media.error || attempt?.stalled) && currentCloudSource(media);
     if (!source) return media.play();
+    if (attempt?.stalled && !navigator.onLine) {
+      setCloudPlaybackMessage('Stream stalled. Reconnect and press Play to retry.');
+      return;
+    }
+    if (!attempt?.stalled) cloudRescue = null;
     if (!navigator.onLine) { cloudMediaFailed(media); return; }
     const item = cloudAudioByKey.get('catalog:' + source.sourceId);
     if ((publicCatalogLive || item) && (!item || (item.etag || '') !== source.revision)) {
@@ -4131,7 +4189,8 @@ Karate||LQ`;
     // Reload on the same deck so seeking, volume, history and queue order survive a retry.
     const oldBlob = currentObjectUrl, url = oldBlob ? cloudItemAudioUrl(item) : media.src;
     if (!url) { cloudMediaFailed(media); return; }
-    const request = ++playbackRequest, position = retryPosition ?? media.currentTime;
+    const request = ++playbackRequest;
+    const position = retryPosition ?? attempt?.position ?? cloudRetryPosition(media, attempt);
     resumeHistory.detach();
     if (oldBlob) {
       if (onGitHubMirror) media.crossOrigin = 'anonymous';
@@ -4140,6 +4199,7 @@ Karate||LQ`;
       currentObjectUrl = '';
       URL.revokeObjectURL(oldBlob);
     }
+    cloudRescue = {request, track:currentPlayingTrack(), url:media.src, startAt:position, retried:true};
     media.load();
     resumeHistory.attach(media, source, position);
     try { await media.play(); }
@@ -4618,6 +4678,7 @@ Karate||LQ`;
     for (const type of ['error','play','playing','pause','ended','volumechange','timeupdate','emptied','durationchange','loadedmetadata','seeking']) {
       el.addEventListener(type,event=>{if(el!==audioElement)event.stopImmediatePropagation();},true);
     }
+    watchCloudBuffering(el);
     for (const event of ['emptied','loadedmetadata','durationchange']) el.addEventListener(event,()=>syncSectionLoop());
     el.addEventListener('timeupdate',()=>loopSectionIfDue());
     el.addEventListener('play',syncPlayerCompactButton);el.addEventListener('pause',syncPlayerCompactButton);

@@ -138,6 +138,96 @@ test('other takes, revoked editions and changes during local lookup never replac
   }
 });
 
+function bufferingPlayer(options) {
+  const p = automatic(options);
+  const listeners = new EventTarget(), timers = new Set();
+  const emit = name => listeners.dispatchEvent(new Event(name));
+  Object.assign(p.media, {
+    error:null, paused:false, readyState:2,
+    addEventListener:listeners.addEventListener.bind(listeners),
+    pause() { this.paused=true; emit('pause'); }
+  });
+  Object.assign(p.state, {
+    setTimeout(fn,ms) { assert.equal(ms,15000); timers.add(fn); return fn; },
+    clearTimeout(fn) { timers.delete(fn); }
+  });
+  runInNewContext('watchCloudBuffering(audioElement)',p.state);
+  const expire = () => {
+    for (const fn of [...timers]) { timers.delete(fn); fn(); }
+  };
+  return {...p,emit,expire,timers};
+}
+
+test('a silent stall reloads once at the same time, then waits for an explicit Play', async()=>{
+  const p=bufferingPlayer();
+  p.emit('waiting'); p.emit('stalled');
+  assert.equal(p.timers.size,1);
+  p.expire();
+  assert.equal(p.media.src,stream);
+  assert.deepEqual(p.events,['detach','load','resume at 13.5','play']);
+  p.media.readyState=0;
+  p.emit('waiting'); p.expire();
+  assert.equal(p.media.paused,true);
+  assert.match(p.state.cloudPlaybackMessage,/Play to retry/);
+  assert.equal(p.events.length,4);
+  await p.resumeCurrentAudio();
+  assert.deepEqual(p.events.slice(4),['detach','load','resume at 13.5','play']);
+});
+
+test('a stall before metadata preserves the requested resume point and shares the media error retry limit',async()=>{
+  const p=bufferingPlayer();
+  p.media.currentTime=0; p.media.readyState=0;
+  p.emit('waiting'); p.expire();
+  assert.ok(p.events.includes('resume at 8'));
+  p.media.error={code:2}; p.run(p.media); await settled();
+  assert.equal(p.events.filter(e=>e==='load').length,1);
+  assert.match(p.state.cloudPlaybackMessage,/Play to retry/);
+  await p.resumeCurrentAudio();
+  assert.deepEqual(p.events.slice(4),['detach','load','resume at 8','play']);
+});
+
+test('progress extends the wait and a recovered, paused or replaced stream never reloads',()=>{
+  for(const change of ['playing','pause','ended','emptied','error','selection','deck','source','saved','buffered']){
+    const p=bufferingPlayer();
+    p.emit('waiting');
+    const first=[...p.timers][0];
+    p.emit('progress');
+    assert.equal(p.timers.has(first),false);
+    assert.equal(p.timers.size,1);
+    p.media.currentTime++;
+    p.expire();
+    assert.equal(p.timers.size,1);
+    if(change==='selection') p.state.playbackRequest++;
+    else if(change==='deck') p.state.audioElement={};
+    else if(change==='source') p.media.src='blob:different';
+    else if(change==='saved') p.state.activeAudioFile={};
+    else if(change==='buffered') p.media.readyState=4;
+    else p.emit(change);
+    p.expire();
+    assert.deepEqual(p.events,[],change);
+    assert.equal(p.state.cloudPlaybackMessage,'',change);
+  }
+});
+
+test('a stalled request cannot switch revisions or reload while offline',async()=>{
+  for(const change of ['removed','changed','offline']){
+    const p=bufferingPlayer({offline:change==='offline'});
+    p.emit('waiting');
+    if(change==='removed') p.state.cloudAudioByKey.clear();
+    if(change==='changed') p.state.cloudAudioByKey.set('catalog:recording',{...item,etag:'other'});
+    p.expire();
+    await p.resumeCurrentAudio();
+    assert.equal(p.media.paused,true);
+    assert.deepEqual(p.events,[]);
+    assert.match(p.state.cloudPlaybackMessage,change==='offline'?/Reconnect/:/changed or was removed/);
+    if(change==='offline'){
+      p.state.navigator.onLine=true;
+      await p.resumeCurrentAudio();
+      assert.deepEqual(p.events,['detach','load','resume at 13.5','play']);
+    }
+  }
+});
+
 test('a transient list failure retries only its own page once and never retries access errors', async()=>{
   const code=html.slice(html.indexOf('  async function readCloudPage('),html.indexOf('  async function loadCloudAudioCatalog('));
   for(const status of [503,403,429,0]){

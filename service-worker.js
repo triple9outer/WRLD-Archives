@@ -1,4 +1,4 @@
-const CACHE = 'wrld-archives-shell-v103';
+const CACHE = 'wrld-archives-shell-v104';
 const SHELL = [
   './',
   './index.html',

@@ -16,7 +16,11 @@ export async function visitRecentUpdates(previous,{kind='',request=fetch,now=Dat
     if(kind) url.searchParams.set('kind',kind);
     url.searchParams.set('limit','200');
     if(before) url.searchParams.set('before',before);
-    const response=await request(url,{redirect:'error',signal:AbortSignal.timeout(30000),headers:{Accept:'application/json'}});
+    const response=await request(url,{
+      redirect:'error',
+      signal:AbortSignal.timeout(30000),
+      headers:{Accept:'application/json','User-Agent':'WRLDArchivesCatalog/1.0 (+https://github.com/triple9outer/WRLD-Archives)'}
+    });
     if(!response.ok) throw Error('Update feed returned HTTP '+response.status);
     const body=await response.json();
     if(!Array.isArray(body?.data)||!body.meta||!Object.hasOwn(body.meta,'nextBefore')) throw Error('Invalid update feed page');

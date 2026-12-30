@@ -1,6 +1,38 @@
 export default {
-  "through": "2026-12-30T20:42:46.702Z",
+  "through": "2026-12-30T21:59:01.551Z",
   "entries": [
+    {
+      "id": 6741,
+      "kind": "song.updated",
+      "label": "Song metadata updated",
+      "title": "Bring Back Activis Plz (v1)",
+      "editionId": "bring-back-activis-plz-v1-out",
+      "at": "2026-12-30T21:59:01.551Z"
+    },
+    {
+      "id": 6728,
+      "kind": "song.updated",
+      "label": "Song metadata updated",
+      "title": "Bring Back Actavis Plz (v2)",
+      "editionId": "bring-back-actavis-plz-out",
+      "at": "2026-12-30T21:53:06.396Z"
+    },
+    {
+      "id": 6740,
+      "kind": "audio.added",
+      "label": "Audio listed by source",
+      "title": "Bring Back Activis Plz (v1)",
+      "editionId": "bring-back-activis-plz-v1-out",
+      "at": "2026-12-30T21:48:54.520Z"
+    },
+    {
+      "id": 6739,
+      "kind": "song.added",
+      "label": "Song added",
+      "title": "Bring Back Activis Plz (v1)",
+      "editionId": "bring-back-activis-plz-v1-out",
+      "at": "2026-12-30T21:48:20.876Z"
+    },
     {
       "id": 6738,
       "kind": "suggestion.approved",
@@ -77,17 +109,9 @@ export default {
       "id": 6729,
       "kind": "audio.added",
       "label": "Audio listed by source",
-      "title": "Bring Back Actavis Plz",
+      "title": "Bring Back Actavis Plz (v2)",
       "editionId": "bring-back-actavis-plz-out",
       "at": "2026-12-30T12:25:51.037Z"
-    },
-    {
-      "id": 6728,
-      "kind": "song.updated",
-      "label": "Song metadata updated",
-      "title": "Bring Back Actavis Plz",
-      "editionId": "bring-back-actavis-plz-out",
-      "at": "2026-12-30T12:23:40.621Z"
     },
     {
       "id": 6723,
@@ -296,30 +320,6 @@ export default {
       "title": "Rain Dance (v4)",
       "editionId": "rain-dance-post",
       "at": "2026-12-30T02:50:44.020Z"
-    },
-    {
-      "id": 6701,
-      "kind": "suggestion.approved",
-      "label": "Catalog correction",
-      "title": "Time Zones",
-      "editionId": "time-zones-drfl",
-      "at": "2026-12-30T02:50:00.122Z"
-    },
-    {
-      "id": 6700,
-      "kind": "suggestion.approved",
-      "label": "Catalog correction",
-      "title": "Blown Away (v1.1)",
-      "editionId": "blown-away-drfl",
-      "at": "2026-12-30T02:49:38.697Z"
-    },
-    {
-      "id": 6699,
-      "kind": "suggestion.approved",
-      "label": "Catalog correction",
-      "title": "24 Hours (v1.5)",
-      "editionId": "24-hours-wod",
-      "at": "2026-12-30T02:47:50.053Z"
     }
   ]
 };

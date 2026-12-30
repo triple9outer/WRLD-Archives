@@ -1,6 +1,17 @@
 export default {
-  "through": "2026-12-29T23:20:15.513Z",
+  "through": "2026-12-30T10:18:00.606Z",
   "entries": [
+    {
+      "editionId": "moshpit-wod",
+      "title": "MoshPit (feat. Juice WRLD) [v1]",
+      "version": "v1",
+      "family": "moshpit",
+      "era": "WOD",
+      "project": "",
+      "duration": 111,
+      "surfaced": "",
+      "reportedAt": "2026-12-30T10:18:00.606Z"
+    },
     {
       "editionId": "ha-ha-post-unsurfaced",
       "title": "Ha-Ha (v2)",

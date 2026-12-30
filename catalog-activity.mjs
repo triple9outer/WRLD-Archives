@@ -1,6 +1,22 @@
 export default {
-  "through": "2026-12-30T16:35:43.042Z",
+  "through": "2026-12-30T20:42:46.702Z",
   "entries": [
+    {
+      "id": 6738,
+      "kind": "suggestion.approved",
+      "label": "Catalog correction",
+      "title": "MoshPit (feat. Juice WRLD) [v1]",
+      "editionId": "moshpit-wod",
+      "at": "2026-12-30T20:42:46.702Z"
+    },
+    {
+      "id": 6737,
+      "kind": "suggestion.approved",
+      "label": "Catalog correction",
+      "title": "Floating (v1.2)",
+      "editionId": "floating-drfl",
+      "at": "2026-12-30T20:12:49.485Z"
+    },
     {
       "id": 6736,
       "kind": "song.updated",
@@ -304,22 +320,6 @@ export default {
       "title": "24 Hours (v1.5)",
       "editionId": "24-hours-wod",
       "at": "2026-12-30T02:47:50.053Z"
-    },
-    {
-      "id": 6698,
-      "kind": "suggestion.approved",
-      "label": "Catalog correction",
-      "title": "Happy Home",
-      "editionId": "happy-home-out",
-      "at": "2026-12-30T02:47:21.939Z"
-    },
-    {
-      "id": 6697,
-      "kind": "suggestion.approved",
-      "label": "Catalog correction",
-      "title": "Under Her Skin",
-      "editionId": "under-her-skin-drfl-2",
-      "at": "2026-12-30T02:47:05.918Z"
     }
   ]
 };

@@ -1,8 +1,10 @@
 import { listeningRecordings, listeningSourceById, listingStatusNames } from './listening-sources.mjs';
-import { LATEST_LEAKS } from './latest-leaks-config.mjs';
+import { discoveryLeaks, leakDate } from './latest-leaks.mjs';
+import activity from './catalog-activity.mjs';
 
 const formatCount = new Intl.NumberFormat();
 const formatDate = new Intl.DateTimeFormat(undefined, {month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC'});
+const activityTime = new Intl.DateTimeFormat(undefined, {month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit'});
 const eraNames = {
   JUTE: 'Juiced Up', AFF: 'Affliction', HIH: 'Heartbroken in Hollywood', JW999: 'JuiceWRLD 9 9 9',
   BDM: 'Bingedrinkingmusic', ND: "Nothing’s Different", GBGR: 'Goodbye & Good Riddance', WOD: 'WRLD on Drugs',
@@ -64,6 +66,39 @@ function artwork(row, hero = false) {
   return frame;
 }
 
+function activityList(entries, openRecording) {
+  const list = createElement('ul', 'discovery-activity-list');
+  for (const entry of entries) {
+    const row = createElement('li', 'discovery-activity-row');
+    const recording = entry.editionId && listeningSourceById(entry.editionId);
+    const title = recording
+      ? control('discovery-activity-link', 'View ' + entry.title, () => openRecording(recording.id))
+      : createElement('strong');
+    title.textContent = entry.title;
+    const info = createElement('div', 'discovery-activity-info');
+    info.append(createElement('small', '', entry.label), title);
+    const when = createElement('time', '', activityTime.format(new Date(entry.at)));
+    when.dateTime = entry.at;
+    row.append(info, when);
+    list.append(row);
+  }
+  return list;
+}
+
+function catalogActivity(openRecording) {
+  const section = createElement('section', 'discovery-activity');
+  const heading = createElement('h2', '', 'Catalog updates');
+  heading.id = 'discoveryActivityHeading';
+  section.setAttribute('aria-labelledby', heading.id);
+  section.append(heading, activityList(activity.entries.slice(0, 3), openRecording));
+  if (activity.entries.length > 3) {
+    const older = createElement('details');
+    older.append(createElement('summary', '', 'More updates'), activityList(activity.entries.slice(3), openRecording));
+    section.append(older);
+  }
+  return section;
+}
+
 export function mountDiscoveryHome({openRecording, openCatalog, playable, play}) {
   const home = document.getElementById('homeHub');
   const root = createElement('section', 'discovery-home');
@@ -88,19 +123,22 @@ export function mountDiscoveryHome({openRecording, openCatalog, playable, play})
   intro.append(heading, createElement('p', '', 'Explore releases, leaks, studio sessions, and alternate takes. Find the credits, lyrics, and recordings behind each song.'));
   root.append(intro);
 
-  const recent = LATEST_LEAKS.map(entry => listeningSourceById(entry.editionId)).filter(Boolean);
+  const recent = discoveryLeaks.map(entry => listeningSourceById(entry.editionId)).filter(Boolean);
   const feature = createElement('section', 'discovery-feature');
   feature.setAttribute('aria-label', 'Latest leaks');
   let selected = 0;
-  let actionButton;
+  let actionButton, availability;
   function refreshPlayback() {
     if (!actionButton) return;
     const row = recent[selected];
     const canPlay = Boolean(playable(row.id));
-    const label = canPlay ? 'Play ' + row.title : 'View versions of ' + row.title;
+    const label = canPlay ? 'Play ' + row.title : 'Cloud Audio unavailable for ' + row.title;
+    actionButton.disabled=!canPlay;
+    availability.textContent=canPlay ? '' : 'No matching Cloud Audio';
+    availability.hidden=canPlay;
     actionButton.setAttribute('aria-label', label);
     actionButton.title = label;
-    actionButton.replaceChildren(icon(canPlay ? 'play' : 'details'));
+    actionButton.replaceChildren(icon('play'));
   }
   function pick(index, focusTitle = false) {
     selected = (index + recent.length) % recent.length;
@@ -108,21 +146,22 @@ export function mountDiscoveryHome({openRecording, openCatalog, playable, play})
     const main = createElement('div', 'discovery-main');
     const copy = createElement('div', 'discovery-copy');
     const date = createElement('p', 'discovery-date', 'Latest leaks');
-    if (row.surfaced) {
-      const when = createElement('time', '', dateLabel(row.surfaced));
-      when.dateTime = row.surfaced;
-      when.setAttribute('aria-label', 'Surfaced ' + when.textContent);
+    const stamp=leakDate(row);
+    if (stamp.day) {
+      const when=createElement('time','',stamp.label+' '+dateLabel(stamp.day));
+      when.dateTime=stamp.day;
       date.append(when);
-    }
+    } else date.append(createElement('span','',stamp.label));
     copy.append(date);
     const title = createElement('h2', 'discovery-title');
     const titleControl = control('discovery-title-action', 'Browse ' + row.title, () => openRecording(row.id));
     titleControl.textContent = row.title;
     title.append(titleControl);
     const tools = createElement('div', 'discovery-tools');
-    actionButton = control('discovery-primary', '', () => playable(row.id) ? play(row.id) : openRecording(row.id));
+    actionButton = control('discovery-primary', '', () => { if (playable(row.id)) play(row.id); });
+    availability=createElement('span','discovery-status');
     refreshPlayback();
-    tools.append(actionButton);
+    tools.append(actionButton,availability);
     if (row.era) {
       const era = createElement('span', 'discovery-era', eraNames[row.era] || row.era);
       tools.append(era);
@@ -150,7 +189,8 @@ export function mountDiscoveryHome({openRecording, openCatalog, playable, play})
         const button = control('discovery-recent-row', 'Feature ' + entry.title, () => pick(index, true));
         const text = createElement('span', 'discovery-row-copy');
         text.append(createElement('strong', '', entry.title));
-        if (entry.surfaced) text.append(createElement('small', '', dateLabel(entry.surfaced)));
+        const stamp=leakDate(entry);
+        text.append(createElement('small','',stamp.day ? stamp.label+' '+dateLabel(stamp.day) : stamp.label));
         button.append(artwork(entry), text);
         rail.append(button);
       });
@@ -194,6 +234,7 @@ export function mountDiscoveryHome({openRecording, openCatalog, playable, play})
     stats.append(pair);
   }
   root.append(stats);
+  if (activity.entries.length) root.append(catalogActivity(openRecording));
 
   // Move the existing controls together so saved shortcut visibility and handlers follow them.
   const shortcutsHeading = home.querySelector('.homeShortcutsHead');

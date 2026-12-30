@@ -1,4 +1,4 @@
-const CACHE = 'wrld-archives-shell-v100';
+const CACHE = 'wrld-archives-shell-v101';
 const SHELL = [
   './',
   './index.html',
@@ -17,6 +17,9 @@ const SHELL = [
   './credits-browser.mjs',
   './discovery-home.mjs',
   './latest-leaks-config.mjs',
+  './latest-leaks.mjs',
+  './latest-leaks-feed.mjs',
+  './catalog-activity.mjs',
   './assets/covers/bring-back-actavis-plz.jpg',
   './assets/covers/time-zones.jpg',
   './assets/covers/two-of-me.jpg',

@@ -1,0 +1,39 @@
+name: Refresh latest leaks
+on:
+  schedule:
+    - cron: '13,43 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+concurrency:
+  group: refresh-latest-leaks
+  cancel-in-progress: false
+jobs:
+  refresh:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Read recording updates and catalog activity
+        run: |
+          node scripts/refresh-latest-leaks.mjs
+          node scripts/refresh-catalog-activity.mjs
+      - name: Verify catalog and app shell
+        run: |
+          node --test catalog-activity.test.mjs latest-leaks.test.mjs listening-sources.test.mjs cloud-listening.test.mjs
+          node scripts/validate.mjs
+      - name: Publish changed metadata
+        run: |
+          if git diff --quiet -- latest-leaks-feed.mjs catalog-activity.mjs; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- latest-leaks-feed.mjs catalog-activity.mjs
+          git commit -m 'Refresh recent catalog activity and confirmed leaks'
+          git push origin HEAD:main

@@ -218,3 +218,13 @@ The feature discussions come from the [JuiceWRLD.io ideas board](https://juicewr
 | Studio, raw vocals, live recordings and other media | Catalog filters expose documented recording types. The library can play authorized files. | New source material requires the actual recording or images and publication permission. A separate DAW, galleries and third-party service changes remain outside the released features. |
 
 In WRLD Archives Discord, use [catalog corrections](https://discord.com/channels/1557617083779514428/1581255248301924463) for song details, [app help](https://discord.com/channels/1557617083779514428/1581255201246023690) for playback or sign-in problems, and [feature requests](https://discord.com/channels/1557617083779514428/1581255241611874334) for suggestions.
+
+
+### Latest leak monitoring
+
+The **Refresh latest leaks** workflow checks the source’s confirmed surfacing events at 13 and 43 minutes past each hour. You can also run it in GitHub Actions. Each run reads edition metadata and checkpoints the newest observed event in `latest-leaks-feed.mjs`. Failed checks leave the previous snapshot in place. GitHub may delay scheduled runs. The workflow needs repository contents write access, and the Pages project must continue deploying from `main`.
+
+An initial check covers the preceding 24 hours. Subsequent checks follow the source cursor back to the last checkpoint with a two-day overlap. The monitor ignores older catalog backfills whose documented surfacing predates the report by more than seven days. Home shows up to eight automatically reported editions alongside the manually maintained entries in `latest-leaks-config.mjs`. The full set remains searchable under **Versions & sessions**. The date on each card identifies whether it came from the documented surfacing date or the source report. The Latest Leaks play button uses an exact public Cloud Audio match. The title opens recording details, including when the cloud edition is unavailable. Drive recordings remain playable from the library and Versions & sessions.
+
+
+The same half-hourly check refreshes **Catalog updates** on Home. Its most recent 40 source reports cover songs, studio sessions, projects, cover updates, catalog corrections, and notices that files or lyrics have been listed. The recorded date is when the source reported the change. A listing on this feed does not publish media to Cloud Audio. The workflow saves both metadata snapshots only after both checks and validation succeed.

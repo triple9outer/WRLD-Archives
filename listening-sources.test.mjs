@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {statSync} from 'node:fs';
+import {reportedLeaks} from './latest-leaks.mjs';
 import {LATEST_LEAKS} from './latest-leaks-config.mjs';
 import {catalogLyricPage} from './catalog-lyric-pages.mjs';
 import {listeningRecordings,listeningSourceById,listeningSourceForTrack,listeningVersionsFor,searchListeningSources} from './listening-sources.mjs';
@@ -85,7 +86,7 @@ test('the Latest leaks list references unique catalog editions, matching drive I
 test('the three corrected editions appear in Leaked without inventing dates or new source playback associations',()=>{
   for (const id of ['bring-back-actavis-plz-out','time-zones-drfl','two-of-me-gbgr']) {
     const row=listeningSourceById(id);
-    assert.equal(row.surfaced,'',id);
+    assert.equal(row.surfaced,reportedLeaks.get(id)?.surfaced || '',id);
     assert.ok(searchListeningSources(row.title,'leaked').includes(row));
     assert.ok(!searchListeningSources(row.title,'unsurfaced').includes(row));
     if (row.sourceStatus==='unsurfaced') {

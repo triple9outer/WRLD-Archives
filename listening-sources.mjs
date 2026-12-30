@@ -1,4 +1,5 @@
 import rows from './listening-sources-data.mjs';
+import { mergeReportedEditions } from './latest-leaks.mjs';
 import { exactEditionCover } from './exact-edition-covers.mjs';
 import { LATEST_LEAKS } from './latest-leaks-config.mjs';
 
@@ -13,7 +14,7 @@ const searchText=value=>String(value || '').normalize('NFKD').replace(/\p{M}/gu,
 
 // Archive corrections are edition-specific and survive provider snapshot refreshes.
 const featuredEditions=new Map(LATEST_LEAKS.map(entry=>[entry.editionId,entry]));
-export const listeningRecordings=rows.map(([id,title,version,sourceStatus,duration,family,era,project,hasAudio,surfaced])=>({
+export const listeningRecordings=mergeReportedEditions(rows).map(([id,title,version,sourceStatus,duration,family,era,project,hasAudio,surfaced])=>({
   id,title:featuredEditions.get(id)?.title || title,version,sourceStatus,duration,family,era,project,hasAudio,
   status:sourceStatus==='unsurfaced' && featuredEditions.has(id) ? 'leaked' : sourceStatus,
   surfaced:surfaced || '',cover:featuredEditions.get(id)?.cover || exactEditionCover(id)?.cover || '',

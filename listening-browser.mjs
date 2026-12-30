@@ -1,4 +1,5 @@
 import { listingStatusNames, listeningRecordings, listeningSourceById, listeningSourceForTrack, listeningVersionsFor, searchListeningSources } from './listening-sources.mjs';
+import { identifiedLeakEdition } from './latest-leaks.mjs';
 import { cloudListeningEdition } from './cloud-listening.mjs';
 import { mountReleasePlayer } from './release-embed.mjs';
 import { displayEdition, nativeListeningUrl } from './catalog.mjs';
@@ -191,6 +192,13 @@ export function mountListeningBrowser({dialog,detailActions,playCloud,localRecor
       showVersions(record);
     },
     hasCloud: id => !!cloudBySource.get(id),
+    playCloudEdition(id) {
+      const item=cloudBySource.get(id);
+      if (!item) return false;
+      preview.close();
+      void playCloud(item,undefined,{cloudOnly:true});
+      return true;
+    },
     canPlay, playEdition,
     setDetail(track,reviewedPage,nativeTrack=track) {
       detail=listeningSourceForTrack(track,reviewedPage);nativePage=nativeListeningUrl(nativeTrack);drawDetail();
@@ -198,7 +206,7 @@ export function mountListeningBrowser({dialog,detailActions,playCloud,localRecor
     setCloudItems(items) {
       cloudBySource.clear();
       for (const item of items) {
-        const id=cloudListeningEdition(item);
+        const id=cloudListeningEdition(item) || identifiedLeakEdition(item);
         if (!id) continue;
         const prior=cloudBySource.get(id);
         if (prior===undefined) cloudBySource.set(id,item);

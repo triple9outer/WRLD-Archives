@@ -1438,6 +1438,7 @@
   import { mountArchiveExplorer } from './archive-explorer.mjs';
   import { mountDiscoveryHome } from './discovery-home.mjs';
   import { LATEST_LEAKS } from './latest-leaks-config.mjs';
+  import { identifiedLeakEdition } from './latest-leaks.mjs';
   const featuredSourceIds = new Map(LATEST_LEAKS.map(entry => [entry.editionId, entry.nativeSourceId]));
   import { mountStudioShell } from './studio-shell.mjs';
   import { mountLyricLineSearch } from './lyric-line-search.mjs';
@@ -2072,11 +2073,11 @@ Karate||LQ`;
     };
     return {...track, publishedCloudId: item.catalogId, coverEditionId:item.coverEditionId, coverUrl:item.coverEditionId ? item.coverUrl : ''};
   }
-  async function playPublicCloudItem(item, url = cloudItemAudioUrl(item)) {
+  async function playPublicCloudItem(item, url = cloudItemAudioUrl(item), options) {
     if (!url) return;
     const request = ++playbackRequest;
     const saved = await savedCloudAudio(item);
-    if (request === playbackRequest) play(playbackTrackForCloud(item), saved ? URL.createObjectURL(saved) : url, 0, null, null, saved);
+    if (request === playbackRequest) play(playbackTrackForCloud(item,options), saved ? URL.createObjectURL(saved) : url, 0, null, null, saved);
   }
   function renderCloudAudioRows() {
     const list = document.querySelector('#cloudAudioRows');
@@ -4994,6 +4995,7 @@ Karate||LQ`;
     const nativeId = featuredSourceIds.get(id);
     return tracks.find(track => track.hasAudio && (
       (nativeId && track.source === 'juicewrldapi' && String(track.sourceId) === nativeId) ||
+      (track.source === 'juicewrldapi' && identifiedLeakEdition(track)===id) ||
       track.juicewrldIoId === id || (track.source === 'juicewrldio' && track.sourceId === id) ||
       (track.sourceUrl || track.catalogUrl || track.juicewrldUrl || '').replace(/\/$/, '') === 'https://juicewrld.io/song/' + id
     ));
@@ -5001,10 +5003,8 @@ Karate||LQ`;
   discoveryHome = mountDiscoveryHome({
     openRecording: id => listeningBrowser.openRecording(id),
     openCatalog: status => listeningBrowser.open('', status),
-    playable: listeningBrowser.canPlay,
-    play: id => {
-      if (!listeningBrowser.playEdition(id)) listeningBrowser.openRecording(id);
-    }
+    playable: listeningBrowser.hasCloud,
+    play: id => listeningBrowser.playCloudEdition(id)
   });
   explorer = mountArchiveExplorer(document.getElementById('archiveExplorer'), {
     getTracks: () => tracks,

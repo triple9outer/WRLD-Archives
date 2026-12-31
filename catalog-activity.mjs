@@ -1,6 +1,14 @@
 export default {
-  "through": "2026-12-31T12:56:29.247Z",
+  "through": "2026-12-31T13:10:43.745Z",
   "entries": [
+    {
+      "id": 6750,
+      "kind": "song.updated",
+      "label": "Song metadata updated",
+      "title": "Rebel*",
+      "editionId": "rebel-wod",
+      "at": "2026-12-31T13:10:43.745Z"
+    },
     {
       "id": 6749,
       "kind": "suggestion.approved",
@@ -312,14 +320,6 @@ export default {
       "title": "On Tour (v1.3)",
       "editionId": "on-tour-wod",
       "at": "2026-12-30T03:21:57.512Z"
-    },
-    {
-      "id": 6710,
-      "kind": "song.updated",
-      "label": "Song metadata updated",
-      "title": "Oh Yeah, I Did (v1)",
-      "editionId": "oh-yeah-i-did-wod",
-      "at": "2026-12-30T03:20:31.677Z"
     }
   ]
 };

@@ -1,6 +1,14 @@
 export default {
-  "through": "2026-12-31T07:03:28.745Z",
+  "through": "2026-12-31T12:56:29.247Z",
   "entries": [
+    {
+      "id": 6749,
+      "kind": "suggestion.approved",
+      "label": "Catalog correction",
+      "title": "Party By Myself (v1.5)",
+      "editionId": "party-by-myself-out",
+      "at": "2026-12-31T12:56:29.247Z"
+    },
     {
       "id": 6748,
       "kind": "audio.added",
@@ -312,14 +320,6 @@ export default {
       "title": "Oh Yeah, I Did (v1)",
       "editionId": "oh-yeah-i-did-wod",
       "at": "2026-12-30T03:20:31.677Z"
-    },
-    {
-      "id": 6709,
-      "kind": "song.updated",
-      "label": "Song metadata updated",
-      "title": "Oh Yeah, I Did (v2)",
-      "editionId": "oh-yeah-i-did-post",
-      "at": "2026-12-30T03:19:06.208Z"
     }
   ]
 };

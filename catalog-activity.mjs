@@ -1,6 +1,14 @@
 export default {
-  "through": "2026-12-30T23:29:55.223Z",
+  "through": "2026-12-31T01:20:46.024Z",
   "entries": [
+    {
+      "id": 6747,
+      "kind": "suggestion.approved",
+      "label": "Catalog correction",
+      "title": "MoshPit (feat. Juice WRLD) [v1.7]",
+      "editionId": "moshpit-drfl-unreleased",
+      "at": "2026-12-31T01:20:46.024Z"
+    },
     {
       "id": 6746,
       "kind": "suggestion.approved",
@@ -312,14 +320,6 @@ export default {
       "title": "No Me Ame (feat. Juice WRLD) [v2]",
       "editionId": "no-me-ame-post-unsurfaced",
       "at": "2026-12-30T03:17:59.689Z"
-    },
-    {
-      "id": 6707,
-      "kind": "song.updated",
-      "label": "Song metadata updated",
-      "title": "No Me Ame (feat. Juice WRLD) [v1]",
-      "editionId": "no-me-ame-out",
-      "at": "2026-12-30T03:15:24.957Z"
     }
   ]
 };
